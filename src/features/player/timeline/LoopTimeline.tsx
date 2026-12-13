@@ -483,6 +483,7 @@ const Handle = ({ handle, color, time, duration, isActive, onKeyDown }: HandlePr
   const isEnd = handle === 'end';
   const clock = formatClock(time, { tenths: true });
   const tabWidth = isActive ? 20 : 16;
+  const gripLeft = (tabWidth - GRIP_WIDTH) / 2;
   return (
     <Box
       data-handle={handle}
@@ -525,20 +526,22 @@ const Handle = ({ handle, color, time, duration, isActive, onKeyDown }: HandlePr
         transition="width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)"
         sx={{
           [isEnd ? 'left' : 'right']: '-1px',
-          // Two grip lines, drawn as borders: a border is snapped to whole
-          // device pixels, so both lines come out the same width wherever
-          // the tab lands (a gradient stripe at a fractional x does not).
-          '&::before': {
+          // Two grip lines, each its own solid box at a whole-px offset. A
+          // box is snapped to whole device pixels, so both lines come out the
+          // same width wherever the tab lands (a gradient stripe at a
+          // fractional x does not).
+          '&::before, &::after': {
             content: '""',
             position: 'absolute',
             top: '15px',
             bottom: '15px',
-            left: `${(tabWidth - GRIP_WIDTH) / 2}px`,
-            width: `${GRIP_WIDTH}px`,
-            boxSizing: 'border-box',
-            borderInline: `${GRIP_LINE}px solid white`,
+            width: `${GRIP_LINE}px`,
+            borderRadius: 'm3.full',
+            bg: 'white',
             opacity: 0.9,
           },
+          '&::before': { left: `${gripLeft}px` },
+          '&::after': { left: `${gripLeft + GRIP_WIDTH - GRIP_LINE}px` },
         }}
         style={{ backgroundColor: color }}
       />
