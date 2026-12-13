@@ -28,14 +28,8 @@ const VideoLinkForm = () => {
     <form onSubmit={openVideo} noValidate>
       <InputGroup>
         <Input
-          rounded="full"
-          variant="filled"
-          bg="bg.muted"
-          _hover={{ bg: 'bg.mutedHover' }}
-          _focus={{ bg: 'bg.muted', borderColor: 'border.focus' }}
-          _placeholder={{ opacity: 1, color: 'fg.placeholder' }}
-          borderColor={isInvalid ? 'red.500' : 'transparent'}
-          pr="2.75rem"
+          variant="bar"
+          pe="14"
           type="url"
           aria-label="YouTube link"
           aria-invalid={isInvalid}
@@ -46,12 +40,13 @@ const VideoLinkForm = () => {
             setIsInvalid(false);
           }}
         />
-        <InputRightElement>
+        {/* The bar's height, so the button sits in its middle. */}
+        <InputRightElement h="12" w="12">
           <IconButton
             type="submit"
             aria-label="Open video"
-            icon={<Icon as={ArrowRight} boxSize="16px" />}
-            size="sm"
+            icon={<Icon as={ArrowRight} boxSize="20px" />}
+            size="md"
             variant="loud"
           />
         </InputRightElement>

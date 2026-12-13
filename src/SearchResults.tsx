@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef } from 'react';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Box,
@@ -7,20 +7,14 @@ import {
   Container,
   Flex,
   Heading,
-  Icon,
-  IconButton,
-  Input,
-  InputGroup,
-  InputRightElement,
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { MagnifyingGlass } from '@phosphor-icons/react';
 import SearchQuotaError from './SearchQuotaError';
-import HintRow from './components/HintRow';
+import SongSearchBar from './components/SongSearchBar';
 import SongListRow, { SongPill } from './features/songs/SongListRow';
 import { useSavedSongsQuery } from './features/sections/queries';
-import { SearchQuotaExceededError, searchPath, searchVideos } from './lib/youtube';
+import { SearchQuotaExceededError, searchVideos } from './lib/youtube';
 import { searchTermForAnalytics, track } from './lib/analytics';
 
 const countLabel = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -42,20 +36,6 @@ const LoadingRows = () => (
 
 const SearchResults = () => {
   const { query = '' } = useParams();
-  const navigate = useNavigate();
-  const [draft, setDraft] = useState(query);
-
-  // The pro tip turns into an error when someone searches for nothing.
-  const [isSearchValid, setIsSearchValid] = useState(true);
-  const [searchErrorMessage, setSearchErrorMessage] = useState('');
-  const [hasSearchSubmitAttempt, setHasSearchSubmitAttempt] = useState(false);
-
-  // A new search from this page lands here again; start from its query.
-  useEffect(() => {
-    setDraft(query);
-    setIsSearchValid(true);
-    setHasSearchSubmitAttempt(false);
-  }, [query]);
 
   // Cached for the session: going back to a search costs no quota.
   const search = useQuery({
@@ -79,20 +59,6 @@ const SearchResults = () => {
     () => new Map((savedSongs.data ?? []).map((song) => [song.videoId, song.loops.length])),
     [savedSongs.data],
   );
-
-  const handleSearch = () => {
-    setHasSearchSubmitAttempt(true);
-    if (!draft.trim()) {
-      setIsSearchValid(false);
-      setSearchErrorMessage('Please enter a song title & artist');
-      return;
-    }
-    navigate(searchPath(draft));
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') handleSearch();
-  };
 
   if (search.error instanceof SearchQuotaExceededError) {
     return (
@@ -156,40 +122,9 @@ const SearchResults = () => {
             {query}
           </Text>
         </Heading>
-        <InputGroup mb="2">
-          <Input
-            mb="1"
-            rounded="full"
-            variant="filled"
-            bg="bg.muted"
-            _hover={{ bg: 'bg.mutedHover' }}
-            _focus={{ bg: 'bg.muted', borderColor: 'border.focus' }}
-            pr="2.5rem"
-            type="search"
-            aria-label="Search YouTube"
-            placeholder="Enter a song title & artist"
-            _placeholder={{ opacity: 1, color: 'fg.placeholder' }}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={handleKeyDown}
-            borderColor={!isSearchValid && hasSearchSubmitAttempt ? 'red.500' : 'transparent'}
-          />
-          <InputRightElement>
-            <IconButton
-              onClick={handleSearch}
-              aria-label="Search YouTube"
-              icon={<Icon as={MagnifyingGlass} boxSize="18px" />}
-              size="sm"
-              color="fg.strong"
-              bg="none"
-              _hover={{ color: 'fg.onInverse', bg: 'bg.inverse' }}
-            />
-          </InputRightElement>
-        </InputGroup>
+        {/* Keyed by the search, so a new one starts from its own query. */}
         <Box mb={8}>
-          <HintRow tone={isSearchValid ? 'tip' : 'error'} badge={isSearchValid ? 'pro tip' : 'try again'}>
-            {isSearchValid ? 'Be specific. Include a title and artist.' : searchErrorMessage}
-          </HintRow>
+          <SongSearchBar key={query} initialValue={query} />
         </Box>
         {results}
       </Container>

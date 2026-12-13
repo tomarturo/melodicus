@@ -44,7 +44,7 @@ test('searching again stays in the app and escapes the query', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'A song' })).toBeVisible();
   await page.evaluate(() => ((window as unknown as { stayedInApp: boolean }).stayedInApp = true));
 
-  const field = page.getByRole('searchbox', { name: 'Search YouTube' });
+  const field = page.getByRole('searchbox', { name: 'Search for a song, or paste a link' });
   await field.fill('AC/DC #1');
   await field.press('Enter');
   await expect(page).toHaveURL(/\/search\/AC%2FDC%20%231$/);
@@ -55,10 +55,10 @@ test('searching again stays in the app and escapes the query', async ({ page }) 
 test('an empty search turns the pro tip into an error', async ({ page }) => {
   await mockSearch(page, (route) => route.fulfill({ json: { items: [] } }));
   await page.goto('/search/something');
-  await page.getByRole('searchbox', { name: 'Search YouTube' }).fill('   ');
-  await page.getByRole('button', { name: 'Search YouTube' }).click();
+  await page.getByRole('searchbox', { name: 'Search for a song, or paste a link' }).fill('   ');
+  await page.getByRole('search').getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('try again')).toBeVisible();
-  await expect(page.getByText('Please enter a song title & artist')).toBeVisible();
+  await expect(page.getByText('Enter a song title & artist, or paste a YouTube link.')).toBeVisible();
 });
 
 test('no results and a failed search each say so, and a failure can be retried', async ({ page }) => {

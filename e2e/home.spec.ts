@@ -25,16 +25,34 @@ test('a new visitor sees how it works, the demo and what they get', async ({ pag
 
 test('Find your song goes back up to the song search, ready to type', async ({ page }) => {
   await page.goto('/');
-  // Start from the other tab, so the button has to switch back.
-  await page.getByRole('tab', { name: 'Paste a link' }).click();
   const button = page.getByRole('button', { name: 'Find your song' });
   await button.scrollIntoViewIfNeeded();
   await button.click();
 
-  await expect(page.getByRole('tab', { name: 'Find a song' })).toHaveAttribute('aria-selected', 'true');
-  const search = page.getByPlaceholder('Enter a song title & artist');
+  const search = page.getByRole('searchbox', { name: 'Search for a song, or paste a link' });
   await expect(search).toBeFocused();
   await expect(search).toBeInViewport();
+});
+
+test('the one search bar searches for a song, or opens a pasted YouTube link', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox', { name: 'Search for a song, or paste a link' });
+
+  await page.getByRole('search').getByRole('button', { name: 'Search' }).click();
+  await expect(page.getByText('Enter a song title & artist, or paste a YouTube link.')).toBeVisible();
+
+  await search.fill('https://www.youtube.com/@someone');
+  await search.press('Enter');
+  await expect(page.getByText('That link isn’t a YouTube video.')).toBeVisible();
+
+  await search.fill('youtu.be/dQw4w9WgXcQ');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/video\/dQw4w9WgXcQ$/);
+
+  await page.goto('/');
+  await search.fill('little wing');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/search\/little%20wing$/);
 });
 
 test('someone with saved songs sees their recent songs instead', async ({ page }) => {

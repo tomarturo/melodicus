@@ -1,0 +1,78 @@
+import { useState, type FormEvent, type Ref } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Box, Icon, IconButton, Input, InputGroup, InputRightElement } from '@chakra-ui/react';
+import { MagnifyingGlass } from '@phosphor-icons/react';
+import { searchPath } from '../lib/youtube';
+import { readSongInput } from '../features/search/songInput';
+import HintRow from './HintRow';
+
+interface SongSearchBarProps {
+  /** What's in the bar to begin with, such as the search on the results page. */
+  initialValue?: string;
+  inputRef?: Ref<HTMLInputElement>;
+}
+
+const ERRORS = {
+  empty: 'Enter a song title & artist, or paste a YouTube link.',
+  badLink: 'That link isn’t a YouTube video.',
+} as const;
+
+/**
+ * One bar for finding a song: a song title and artist searches YouTube, a
+ * YouTube link opens the video. With its pro tip below, which turns into
+ * the reason when what was entered won't do.
+ */
+const SongSearchBar = ({ initialValue = '', inputRef }: SongSearchBarProps) => {
+  const navigate = useNavigate();
+  const [value, setValue] = useState(initialValue);
+  const [error, setError] = useState<keyof typeof ERRORS | null>(null);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const input = readSongInput(value);
+    if (input.kind === 'empty' || input.kind === 'badLink') {
+      setError(input.kind);
+      return;
+    }
+    if (input.kind === 'video') {
+      navigate(`/video/${input.videoId}`);
+      return;
+    }
+    localStorage.setItem('recentSearchQuery', input.query);
+    navigate(searchPath(input.query));
+  };
+
+  return (
+    <Box as="form" role="search" onSubmit={submit} noValidate w="100%">
+      <InputGroup>
+        <Input
+          ref={inputRef}
+          variant="bar"
+          type="search"
+          enterKeyHint="search"
+          aria-label="Search for a song, or paste a link"
+          placeholder="Search for a song, or paste a link"
+          // The submit button's width, and a little air.
+          pe="14"
+          value={value}
+          aria-invalid={error !== null}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setError(null);
+          }}
+        />
+        {/* The bar's height, so the button sits in its middle. */}
+        <InputRightElement h="12" w="12">
+          <IconButton type="submit" aria-label="Search" icon={<Icon as={MagnifyingGlass} boxSize="20px" />} variant="loud" size="md" />
+        </InputRightElement>
+      </InputGroup>
+      <Box mt="3">
+        <HintRow tone={error ? 'error' : 'tip'} badge={error ? 'try again' : 'pro tip'}>
+          {error ? ERRORS[error] : 'Be specific. Include a title and artist.'}
+        </HintRow>
+      </Box>
+    </Box>
+  );
+};
+
+export default SongSearchBar;
