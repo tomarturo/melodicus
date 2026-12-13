@@ -1,6 +1,7 @@
 /**
- * The six loop colours, picked by hand in the loop player prototype so the
- * blocks stay distinct from each other on the tonal band, in light and dark.
+ * The six loop colours, from the loop player prototype, chosen to stay
+ * distinct from each other, and from the purple primary, on the tonal band in
+ * light and dark.
  * A loop's colour comes from its place in start-time order, so loops don't
  * store one.
  */
@@ -9,7 +10,9 @@ export const LOOP_COLORS = [
   { light: '#C2255C', dark: '#FAA2C1' }, // pink
   { light: '#0B7285', dark: '#66D9E8' }, // teal
   { light: '#D9480F', dark: '#FFA94D' }, // orange
-  { light: '#6741D9', dark: '#B197FC' }, // violet
+  // Green, at the same tones as the others: the prototype's violet here was
+  // nearly the purple primary, so a violet loop looked like the + tile.
+  { light: '#257729', dark: '#8BD283' }, // green
   { light: '#8F5D00', dark: '#FFD43B' }, // amber
 ] as const;
 

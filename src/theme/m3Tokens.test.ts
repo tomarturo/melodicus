@@ -4,6 +4,21 @@ import { M3_SOURCES, m3Dark, m3Light } from './m3Tokens';
 import { LOOP_COLORS, loopColorToken } from './loopColors';
 import { theme } from './index';
 
+/** WCAG relative luminance of a hex colour. */
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** WCAG contrast ratio between two hex colours. */
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
 describe('Material 3 colour tokens', () => {
   it('match what the generator produces', () => {
     // Fails when scheme.mjs changed without running scripts/m3-tokens/generate.mjs.
@@ -28,24 +43,25 @@ describe('Material 3 colour tokens', () => {
   });
 
   it('keep text readable on its fills', () => {
-    // WCAG contrast of 4.5:1 for each "on" colour against its fill.
-    const luminance = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((i) => {
-        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const contrast = (a: string, b: string) => {
-      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-      return (hi + 0.05) / (lo + 0.05);
-    };
+    // WCAG's 4.5:1 for each "on" colour against its fill.
     for (const scheme of [m3Light, m3Dark]) {
       expect(contrast(scheme.onPrimary, scheme.primary)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(scheme.onPrimaryContainer, scheme.primaryContainer)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(scheme.onSurface, scheme.surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(scheme.onSurfaceVariant, scheme.surfaceContainerHighest)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(scheme.onErrorContainer, scheme.errorContainer)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('loop colours', () => {
+  it('stand out from the page and the band', () => {
+    // WCAG's 3:1 for shapes: a loop's edge and its card's dot.
+    for (const color of LOOP_COLORS) {
+      expect(contrast(color.light, m3Light.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(color.light, m3Light.surfaceContainer)).toBeGreaterThanOrEqual(3);
+      expect(contrast(color.dark, m3Dark.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(color.dark, m3Dark.surfaceContainer)).toBeGreaterThanOrEqual(3);
     }
   });
 });
