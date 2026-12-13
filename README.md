@@ -44,7 +44,7 @@ Built with React, TypeScript, Vite, Chakra UI, TanStack Query, Supabase and wave
 | `src/` | The app |
 | `api/` | Vercel functions: the YouTube search and video proxy, which keeps the API key on the server, and the daily Supabase keep-alive |
 | `supabase/` | Database migrations, and the login email templates with their setup steps (`supabase/templates/README.md`) |
-| `scripts/` | Generators for the social card and the app icons |
+| `scripts/` | Generators for the social card, the app icons and the Material 3 colour tokens (`node scripts/m3-tokens/generate.mjs`) |
 | `e2e/` | Playwright tests |
 
 ## Deployment

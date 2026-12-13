@@ -33,6 +33,8 @@ const VideoControls = ({ isPlaying, playbackRate, onPlayPause, onRestartLoop, on
       iconSpacing={{ base: 0, md: 2 }}
       px={{ base: 0, md: 5 }}
       h={CONTROL_HEIGHT}
+      // Half the height, so the corners can spring tighter when pressed.
+      borderRadius={{ base: '22px', md: '20px' }}
       minW={{ base: CONTROL_HEIGHT.base, md: LABELLED_MIN_WIDTH }}
       onClick={onRestartLoop}
     >
@@ -41,7 +43,8 @@ const VideoControls = ({ isPlaying, playbackRate, onPlayPause, onRestartLoop, on
       </Box>
     </Button>
     <Button
-      variant="pill"
+      // Tonal: the one standing control that leads.
+      variant="tonal"
       size="md"
       aria-label="Play or Pause"
       leftIcon={<Icon as={isPlaying ? Pause : Play} weight="fill" boxSize="20px" />}
@@ -50,6 +53,7 @@ const VideoControls = ({ isPlaying, playbackRate, onPlayPause, onRestartLoop, on
       // The biggest target, round on phones.
       minW={{ base: PLAY_HEIGHT, md: LABELLED_MIN_WIDTH }}
       h={PLAY_HEIGHT}
+      borderRadius="24px"
       onClick={onPlayPause}
     >
       <Box as="span" display={labelFromTablet}>

@@ -95,6 +95,7 @@ const WaveformTimeline = ({
             // Set through sx so it adds to the variant's hover instead of replacing it.
             sx={{ '&:hover': { borderStyle: 'solid' } }}
             h="30px"
+            borderRadius="15px"
             px="3"
             fontSize="xs"
             fontWeight="medium"
