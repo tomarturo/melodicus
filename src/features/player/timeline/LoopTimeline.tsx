@@ -374,7 +374,7 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
                     style={{
                       ...block(loop),
                       backgroundColor: tint(loop.color, selected ? 16 : 10),
-                      boxShadow: `${selected ? `inset 0 0 0 1.5px ${loop.color}` : `inset 0 0 0 1px ${tint(loop.color, 50)}`}, var(--chakra-shadows-segment)`,
+                      boxShadow: `${selected ? `inset 0 0 0 1.5px ${loop.color}` : `inset 0 0 0 1px ${tint(loop.color, 80)}`}, var(--chakra-shadows-segment)`,
                     }}
                   />
                 );

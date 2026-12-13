@@ -1,9 +1,9 @@
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { Box, Flex, Icon, IconButton } from '@chakra-ui/react';
 import { MagnifyingGlassMinus, MagnifyingGlassPlus } from '@phosphor-icons/react';
 import type { EditSession } from '../loopSession';
 import { tint, type TimelineLoop } from './LoopTimeline';
-import { MAX_ZOOM_LEVEL, timeToX, xToTime } from './timelineGeometry';
+import { MAX_ZOOM_LEVEL, loopDepths, timeToX, xToTime } from './timelineGeometry';
 import { onScrollFrame } from './onScrollFrame';
 import type { TimelineView } from './useTimelineView';
 
@@ -19,8 +19,16 @@ interface TimelineOverviewProps {
 const MARK_STRENGTH = 80;
 
 /**
+ * A mark's height by how deeply it's nested, as the timeline insets its
+ * blocks: a solo stands out above and below its parts. Six pixels is the
+ * least that still reads as a shape.
+ */
+const MARK_HEIGHTS = [16, 10, 6, 6];
+
+/**
  * The whole song in miniature, which doubles as the timeline's scroll bar:
- * the loops as marks (only the selected or edited one in its colour), and a
+ * the loops as marks in their colours, shorter the more deeply they're nested
+ * (the selected or edited one at full strength, with a ring), and a
  * window over the part the timeline shows. Drag the window, or press
  * anywhere on the bar, to scroll there. Zoom out and in sit at either end.
  * Zoomed all the way out the timeline shows everything, so there's no window.
@@ -81,8 +89,14 @@ const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: Timelin
     view.handsOn();
   };
 
-  const marks = edit ? [...loops.filter((loop) => loop.id !== edit.sectionId), { ...edit.draft, id: 'draft', color: draftColor }] : loops;
+  const others = useMemo(() => (edit ? loops.filter((loop) => loop.id !== edit.sectionId) : loops), [loops, edit]);
+  const draft = edit ? { ...edit.draft, id: 'draft', color: draftColor } : null;
+  const marks = draft ? [...others, draft] : others;
   const isMarked = (id: string) => (edit ? id === 'draft' : id === selectedId);
+  // The same depths as the timeline: the other loops keep theirs while a draft
+  // moves, and the draft takes the depth it would have if saved.
+  const depths = useMemo(() => loopDepths(others), [others]);
+  const depthOf = (id: string) => (draft && id === 'draft' ? (loopDepths([...others, draft]).get('draft') ?? 0) : (depths.get(id) ?? 0));
 
   return (
     <Flex align="center" gap="6px" px="4" flex="none">
@@ -124,22 +138,28 @@ const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: Timelin
         {duration > 0 &&
           marks.map((loop) => {
             const marked = isMarked(loop.id);
+            const depth = depthOf(loop.id);
+            const height = MARK_HEIGHTS[Math.min(depth, MARK_HEIGHTS.length - 1)]!;
             return (
               <Box
                 key={loop.id}
                 aria-hidden
                 position="absolute"
                 top="50%"
-                h={marked ? '16px' : '10px'}
-                mt={marked ? '-8px' : '-5px'}
                 minW="4px"
                 borderRadius="m3.full"
                 pointerEvents="none"
                 style={{
                   left: `${(loop.start_time / duration) * 100}%`,
                   width: `${((loop.end_time - loop.start_time) / duration) * 100}%`,
+                  height: `${height}px`,
+                  marginTop: `${-height / 2}px`,
                   backgroundColor: marked ? loop.color : tint(loop.color, MARK_STRENGTH),
-                  zIndex: marked ? 1 : 0,
+                  // Selection is colour and a ring in the panel's colour, not
+                  // height: height says how deeply a loop is nested.
+                  boxShadow: marked ? '0 0 0 1.5px var(--chakra-colors-m3-surface)' : undefined,
+                  // Parts in front of the loops they're in; the draft on top.
+                  zIndex: loop.id === 'draft' ? 10 : depth,
                 }}
               />
             );
