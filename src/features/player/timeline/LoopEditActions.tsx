@@ -1,5 +1,4 @@
-import { Button, Flex, Icon } from '@chakra-ui/react';
-import { Trash } from '@phosphor-icons/react';
+import { Button, Flex } from '@chakra-ui/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import type { ButtonSize } from '../../../theme/shape';
 
@@ -32,7 +31,6 @@ const LoopEditActions = ({ canDelete, isSaving, size, wide, onDelete, onCancel, 
           size={size}
           flexShrink={0}
           fontSize="16px"
-          leftIcon={<Icon as={Trash} boxSize="20px" />}
           isDisabled={isSaving}
           onClick={onDelete}
         >

@@ -19,9 +19,9 @@ import {
  * - neutral: the warm off-white of the content panels (bg.panel). Every
  *   surface, outline and text colour comes from its palette, so they stay warm
  *   rather than tinted purple. Its tone 98 is the off-white itself.
- * - ink: the near-black of the page frame and sidebar. Pinned as the text
- *   colour on light surfaces and as the dark theme's surface, where Material's
- *   nearest tones would be a shade off.
+ * - ink: the near-black of the page frame and sidebar. Not part of the
+ *   scheme: the frame keeps it, and the panels' text and the dark surface are
+ *   tuned below.
  */
 export const SOURCES = { primary: '#805AD5', neutral: '#FAF9F6', ink: '#161719' };
 
@@ -65,10 +65,38 @@ function buildScheme(sources, isDark) {
   });
 }
 
-/** Roles set to one of the source colours exactly, after generation. */
-const PINNED = {
-  light: { onSurface: 'ink' },
-  dark: { surface: 'ink' },
+/**
+ * Roles set by hand after generation, where the generated tone isn't the one
+ * the design needs.
+ * Light: warm text, a touch softer than ink, Notion-style; and secondary text
+ * dark enough for small type (5.5:1 on the panel, 5.2:1 on a card's wash).
+ * Dark: surfaces lifted off the frame's near-black, so the rounded panel still
+ * reads inside it; a crisper purple; and the containers set so Save and Delete
+ * are drawn alike, a dark fill with a light label.
+ */
+export const TUNED = {
+  light: {
+    onSurface: '#1F1E1C',
+    onSurfaceVariant: '#67655F',
+  },
+  dark: {
+    primary: '#A78BFA',
+    onPrimary: '#14082E',
+    primaryContainer: '#2A2147',
+    onPrimaryContainer: '#DCD0FF',
+    errorContainer: '#401A1C',
+    onErrorContainer: '#FFB4AB',
+    surface: '#131316',
+    surfaceContainerLowest: '#0E0E10',
+    surfaceContainerLow: '#17171A',
+    surfaceContainer: '#1B1B1F',
+    surfaceContainerHigh: '#222226',
+    surfaceContainerHighest: '#2A2A2F',
+    onSurface: '#EDEDEF',
+    onSurfaceVariant: '#9C9CA6',
+    outline: '#5E5E68',
+    outlineVariant: '#2E2E34',
+  },
 };
 
 /** Every role's colour as an uppercase hex string, for light and dark. */
@@ -76,12 +104,9 @@ export function buildTokens(sources = SOURCES) {
   const colors = new MaterialDynamicColors();
   const resolve = (isDark) => {
     const scheme = buildScheme(sources, isDark);
-    const pinned = PINNED[isDark ? 'dark' : 'light'];
+    const tuned = TUNED[isDark ? 'dark' : 'light'];
     return Object.fromEntries(
-      ROLES.map((role) => [
-        role,
-        pinned[role] ? sources[pinned[role]].toUpperCase() : hexFromArgb(colors[role]().getArgb(scheme)).toUpperCase(),
-      ]),
+      ROLES.map((role) => [role, (tuned[role] ?? hexFromArgb(colors[role]().getArgb(scheme))).toUpperCase()]),
     );
   };
   return { light: resolve(false), dark: resolve(true) };

@@ -56,7 +56,7 @@ const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
         aria-label="Share"
         icon={<Icon as={ShareFat} boxSize="20px" />}
         onClick={dialog.onOpen}
-        variant="pill"
+        variant="standard"
         size="md"
         flexShrink={0}
       />

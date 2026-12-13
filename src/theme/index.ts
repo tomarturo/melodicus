@@ -38,6 +38,30 @@ const semanticTokens = {
     ...m3Colors,
     ...loopColors,
     ink: { default: INK },
+    // Edges and fills: hairline strokes and a faint wash, in place of tonal
+    // grey fills, with a gentle shadow (see shadows) marking elevation.
+    hairline: { default: 'rgba(31, 30, 28, 0.07)', _dark: 'rgba(255, 255, 255, 0.08)' },
+    'hairline.strong': { default: 'rgba(31, 30, 28, 0.09)', _dark: 'rgba(255, 255, 255, 0.13)' },
+    wash: { default: 'rgba(31, 30, 28, 0.035)', _dark: 'rgba(255, 255, 255, 0.035)' },
+    // Filled buttons' edges: a small step from their fill, like the neutral
+    // buttons' stroke over theirs. Darker in light; lighter in dark, where
+    // there's no shadow and a darker edge would vanish.
+    'edge.tonal': {
+      default: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 25%, var(--chakra-colors-m3-primaryContainer))',
+      _dark: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 25%, var(--chakra-colors-m3-primaryContainer))',
+    },
+    'edge.danger': {
+      default: 'color-mix(in srgb, #1F1E1C 15%, var(--chakra-colors-m3-error))',
+      _dark: 'color-mix(in srgb, #FFFFFF 22%, var(--chakra-colors-m3-error))',
+    },
+    'edge.dangerTonal': {
+      default: 'color-mix(in srgb, var(--chakra-colors-m3-error) 25%, var(--chakra-colors-m3-errorContainer))',
+      _dark: 'color-mix(in srgb, var(--chakra-colors-m3-error) 25%, var(--chakra-colors-m3-errorContainer))',
+    },
+    'edge.inverse': { default: 'color-mix(in srgb, #1F1E1C 10%, var(--chakra-colors-bg-panel))' },
+    // The wash over the panel, as a solid colour.
+    'wash.solid': { default: '#F2F1EE', _dark: '#1B1B1E' },
+    tick: { default: 'rgba(31, 30, 28, 0.18)', _dark: 'rgba(255, 255, 255, 0.14)' },
     'ink.hover': { default: '#2B2C30' },
     'ink.active': { default: '#3A3B40' },
     // The content panels' colours point at the Material 3 roles (m3.*), each
@@ -77,7 +101,7 @@ const semanticTokens = {
 
     // The dark frame keeps its own colours: Material has no role for it.
     // The dark frame around the panels: page background and sidebar.
-    'chrome.bg': { default: INK },
+    'chrome.bg': { default: INK, _dark: '#060607' },
     'chrome.raised': { default: '#1F2023' },
     'chrome.fg': { default: 'whiteAlpha.900' },
     'chrome.fgMuted': { default: 'whiteAlpha.600' },
@@ -85,13 +109,31 @@ const semanticTokens = {
     'chrome.active': { default: 'whiteAlpha.200' },
     'chrome.border': { default: 'whiteAlpha.200' },
   },
+  // A gentle lift under controls, cards and loop segments, with the light
+  // stroke marking the edge. Light only: dark relies on its strokes, as a
+  // shadow doesn't show against near-black.
+  shadows: {
+    raised: {
+      default: '0 1px 2px rgba(31, 30, 28, 0.06), 0 2px 6px rgba(31, 30, 28, 0.05)',
+      _dark: '0 0 #0000',
+    },
+    // The raised shadow as a filter, for shapes cut out with clip-path.
+    drop: {
+      default: 'drop-shadow(0 1px 1px rgba(31, 30, 28, 0.07)) drop-shadow(0 2px 4px rgba(31, 30, 28, 0.06))',
+      _dark: 'none',
+    },
+    segment: {
+      default: '0 1px 2px rgba(31, 30, 28, 0.07), 0 3px 8px rgba(31, 30, 28, 0.06)',
+      _dark: '0 0 #0000',
+    },
+  },
 };
 
 /*
  * Button styles, Material 3 Expressive. Each works at any Chakra size: sm in
  * the row under the timeline, md in dialogs, lg for the homepage's big calls
  * to action (Open the demo, Find your song).
- *   loud:   filled, primary purple. The main action: the one answering what
+ *   loud:   light purple with a purple label and stroke. The main action: the one answering what
  *           the person just did (Save loop, Update), the Share button, and
  *           every dialog's confirming action (Save loop, Copy link, Log in),
  *           except a destructive one, which is danger.
@@ -133,13 +175,21 @@ const DISABLED_FILL = stateLayer('m3.onSurface', 'transparent', 10);
 const DISABLED_LABEL = stateLayer('m3.onSurface', 'transparent', 38);
 const disabledFilled = { bg: DISABLED_FILL, color: DISABLED_LABEL, borderColor: 'transparent' };
 
-/** A filled button: `base` fill, `on` label, state layers of the label colour. */
-const filled = (base: string, on: string) => ({
+/**
+ * A filled button: `base` fill, `on` label, state layers of the label colour,
+ * and an `edge`: a 1px stroke a small step from the fill, so every button is
+ * drawn the same way, stroke and shadow.
+ */
+const filled = (base: string, on: string, edge?: string) => ({
   bg: base,
+  ...(edge && { border: '1px solid', borderColor: edge }),
   color: on,
-  _hover: { bg: stateLayer(on, base, 8), _disabled: disabledFilled },
+  // Hover only where there's a pointer that hovers, so a tap doesn't leave it tinted.
+  '@media (hover: hover)': { _hover: { bg: stateLayer(on, base, 8), _disabled: disabledFilled } },
   _active: { bg: stateLayer(on, base, 10) },
   _disabled: disabledFilled,
+  // Every filled button sits at the same gentle elevation.
+  boxShadow: 'raised',
 });
 
 /** A size: its height and padding, and its shapes as CSS variables that baseStyle reads. */
@@ -155,18 +205,21 @@ const components = {
   // Material 3 Expressive's selected shape.
   LoopCard: {
     baseStyle: {
-      borderRadius: 'm3.largeIncreased',
-      border: '2px solid transparent',
-      bg: 'm3.surfaceContainer',
+      borderRadius: 'm3.large',
+      border: '1px solid',
+      borderColor: 'hairline.strong',
+      bg: 'wash',
+      boxShadow: 'raised',
       // Its own text colour, so it reads the same on any background.
       color: 'm3.onSurface',
-      transitionProperty: 'border-radius, background-color, border-color',
-      transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
-      transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
+      transitionProperty: 'border-radius, background-color, border-color, box-shadow',
+      transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
+      transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
       _selected: {
-        borderRadius: 'm3.extraLarge',
+        borderRadius: 'm3.largeIncreased',
         borderColor: 'var(--card-color)',
-        bg: 'color-mix(in srgb, var(--card-color) 20%, var(--chakra-colors-m3-surface))',
+        boxShadow: 'inset 0 0 0 0.5px var(--card-color), var(--chakra-shadows-raised)',
+        bg: 'color-mix(in srgb, var(--card-color) 9%, var(--chakra-colors-m3-surface))',
       },
     },
   },
@@ -200,24 +253,43 @@ const components = {
       '2xl': buttonSize('2xl', { fontSize: '2xl' }),
     },
     variants: {
-      loud: filled('m3.primary', 'm3.onPrimary'),
-      loudInverse: filled('bg.panel', 'ink'),
-      tonal: filled('m3.primaryContainer', 'm3.onPrimaryContainer'),
-      pill: filled('m3.surfaceContainerHighest', 'm3.onSurface'),
+      // Drawn like dangerTonal: a light fill, the colour in the label and a
+      // visible stroke, so it carries the same stroke-and-shadow elevation
+      // as every other button. Primary on primaryContainer is 5.0:1 (5.5:1 in dark).
+      loud: filled('m3.primaryContainer', 'm3.primary', 'edge.tonal'),
+      loudInverse: filled('bg.panel', 'ink', 'edge.inverse'),
+      tonal: filled('m3.primaryContainer', 'm3.onPrimaryContainer', 'edge.tonal'),
+      pill: {
+        ...filled('wash', 'm3.onSurface'),
+        border: '1px solid',
+        borderColor: 'hairline.strong',
+        boxShadow: 'raised',
+      },
       quiet: {
         bg: 'transparent',
         color: 'm3.onSurfaceVariant',
         border: '1px',
         borderColor: 'm3.outlineVariant',
-        _hover: {
-          bg: stateLayer('m3.onSurfaceVariant', 'transparent', 8),
-          _disabled: { bg: 'transparent' },
+        '@media (hover: hover)': {
+          _hover: {
+            bg: stateLayer('m3.onSurfaceVariant', 'transparent', 8),
+            _disabled: { bg: 'transparent' },
+          },
         },
         _active: { bg: stateLayer('m3.onSurfaceVariant', 'transparent', 10) },
         _disabled: { bg: 'transparent', color: DISABLED_LABEL, borderColor: stateLayer('m3.onSurface', 'transparent', 12) },
       },
-      danger: filled('m3.error', 'm3.onError'),
-      dangerTonal: filled('m3.errorContainer', 'm3.onErrorContainer'),
+      // Material's standard icon button: the icon alone, no fill, stroke or
+      // shadow, with state layers. Header actions such as Share.
+      standard: {
+        bg: 'transparent',
+        color: 'm3.onSurface',
+        '@media (hover: hover)': { _hover: { bg: stateLayer('m3.onSurface', 'transparent', 8) } },
+        _active: { bg: stateLayer('m3.onSurface', 'transparent', 10) },
+        _disabled: { bg: 'transparent', color: DISABLED_LABEL },
+      },
+      danger: filled('m3.error', 'm3.onError', 'edge.danger'),
+      dangerTonal: filled('m3.errorContainer', 'm3.onErrorContainer', 'edge.dangerTonal'),
     },
   },
 };
@@ -228,7 +300,27 @@ const styles = {
     // the content panel shows beneath them: the dark ones otherwise run into
     // the dark frame around it.
     '[id^="chakra-toast-manager-bottom"]': { marginBottom: '32px !important' },
+    // Increase contrast (the device setting): edges and secondary text
+    // darken. !important, and the dark rule's extra specificity, so these win
+    // over the colour mode's own values.
+    '@media (prefers-contrast: more)': {
+      ':root': {
+        '--chakra-colors-hairline': 'rgba(31, 30, 28, 0.28) !important',
+        '--chakra-colors-hairline-strong': 'rgba(31, 30, 28, 0.38) !important',
+        '--chakra-colors-m3-onSurfaceVariant': '#4A4844 !important',
+      },
+      ':root[data-theme="dark"]': {
+        '--chakra-colors-hairline': 'rgba(255, 255, 255, 0.28) !important',
+        '--chakra-colors-hairline-strong': 'rgba(255, 255, 255, 0.38) !important',
+        '--chakra-colors-m3-onSurfaceVariant': '#C8C8D0 !important',
+      },
+    },
   },
 };
 
-export const theme = extendTheme({ config, semanticTokens, components, styles, radii: m3Radii });
+const fonts = {
+  body: `'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`,
+  heading: `'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`,
+};
+
+export const theme = extendTheme({ config, semanticTokens, components, styles, fonts, radii: m3Radii });
