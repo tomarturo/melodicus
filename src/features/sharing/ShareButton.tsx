@@ -59,6 +59,7 @@ const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
         variant="loud"
         boxSize="32px"
         minW="32px"
+        borderRadius="16px"
       />
       <Modal isOpen={dialog.isOpen} onClose={dialog.onClose}>
         <ModalOverlay />
