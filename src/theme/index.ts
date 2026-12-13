@@ -237,8 +237,9 @@ const components = {
   },
   // Tabs drawn as Material 3 Expressive's connected button group, single
   // select: neutral pills 2px apart, round on the outer ends and tighter where
-  // they meet. The selected one fills tonal and springs fully round. Still
-  // tabs underneath, for the arrow keys and screen readers.
+  // they meet. The selected one fills dark, ink on the light page, and
+  // springs fully round: not the tonal purple, which is how a call to action
+  // looks here. Still tabs underneath, for the arrow keys and screen readers.
   Tabs: {
     variants: {
       connected: {
@@ -257,7 +258,7 @@ const components = {
           transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
           transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
           _selected: {
-            ...filled('m3.primaryContainer', 'm3.onPrimaryContainer', 'edge.tonal'),
+            ...filled('m3.inverseSurface', 'm3.inverseOnSurface', 'm3.inverseSurface'),
             borderRadius: 'var(--shape-round)',
           },
           '&:not([aria-selected=true]):active': { borderRadius: 'var(--shape-round)' },
@@ -279,7 +280,7 @@ const components = {
         gap: '1.5',
         h: '7',
         px: '2.5',
-        borderRadius: 'm3.small',
+        borderRadius: 'm3.medium',
         border: '1px solid',
         borderColor: 'hairline.strong',
         bg: 'wash',
