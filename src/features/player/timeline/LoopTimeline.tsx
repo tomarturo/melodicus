@@ -469,6 +469,10 @@ interface HandleProps {
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 }
 
+/** The grip's two lines and the gap between them, in whole px. */
+const GRIP_LINE = 2;
+const GRIP_WIDTH = GRIP_LINE * 2 + 4;
+
 /**
  * One of the draft's edges: a thin line with a grip tab on its outside,
  * bigger while held, and a wide invisible hit area for fingers. A slider for
@@ -478,6 +482,7 @@ interface HandleProps {
 const Handle = ({ handle, color, time, duration, isActive, onKeyDown }: HandleProps) => {
   const isEnd = handle === 'end';
   const clock = formatClock(time, { tenths: true });
+  const tabWidth = isActive ? 20 : 16;
   return (
     <Box
       data-handle={handle}
@@ -511,7 +516,7 @@ const Handle = ({ handle, color, time, duration, isActive, onKeyDown }: HandlePr
         position="absolute"
         top="50%"
         transform="translateY(-50%)"
-        w={isActive ? '20px' : '16px'}
+        w={`${tabWidth}px`}
         h={isActive ? '58px' : '48px'}
         // A tab on the outside of the line: rounder away from the loop.
         borderLeftRadius={isEnd ? 'm3.extraSmall' : 'm3.medium'}
@@ -520,17 +525,19 @@ const Handle = ({ handle, color, time, duration, isActive, onKeyDown }: HandlePr
         transition="width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)"
         sx={{
           [isEnd ? 'left' : 'right']: '-1px',
-          // Two grip lines.
+          // Two grip lines, drawn as borders: a border is snapped to whole
+          // device pixels, so both lines come out the same width wherever
+          // the tab lands (a gradient stripe at a fractional x does not).
           '&::before': {
             content: '""',
             position: 'absolute',
             top: '15px',
             bottom: '15px',
-            left: isActive ? '7px' : '5px',
-            width: '6px',
-            borderRadius: '1px',
+            left: `${(tabWidth - GRIP_WIDTH) / 2}px`,
+            width: `${GRIP_WIDTH}px`,
+            boxSizing: 'border-box',
+            borderInline: `${GRIP_LINE}px solid white`,
             opacity: 0.9,
-            background: 'linear-gradient(90deg, white 0 1.5px, transparent 1.5px 4.5px, white 4.5px)',
           },
         }}
         style={{ backgroundColor: color }}
