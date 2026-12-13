@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { VIDEO_ID, mockSupabase, mockYouTube } from './fixtures';
+import { VIDEO_ID, VIDEO_TITLE, mockSupabase, mockYouTube, signIn } from './fixtures';
 
 // The new loop player, behind its flag (?player=next, remembered on the device):
 // the timeline, the loop cards, edit mode and the playback controls.
@@ -384,4 +384,179 @@ test('loops from a share link offer Save song above the timeline', async ({ page
     ['Intro', 10, 20],
     ['Solo', 30, 45.5],
   ]);
+});
+
+// Ported from the old player's specs (loops, player and selection), for the new page.
+
+const fakeRate = (page: Page) => page.evaluate(() => (window as unknown as { __fakeYt: { player: { rate: number } } }).__fakeYt.player.rate);
+const fakeSeeks = (page: Page) => page.evaluate(() => (window as unknown as { __fakeYt: { seeks: number[] } }).__fakeYt.seeks);
+const timelineScroll = (page: Page) =>
+  page.getByTestId('loop-timeline').evaluate((el) => ({ left: el.scrollLeft, width: el.clientWidth, content: el.scrollWidth }));
+const playheadInView = async (page: Page) => {
+  const view = (await page.getByTestId('loop-timeline').boundingBox())!;
+  const head = await page.getByTestId('playhead').boundingBox();
+  return !!head && head.x + head.width > view.x && head.x < view.x + view.width;
+};
+const zoomAllTheWayIn = async (page: Page) => {
+  const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+  while (await zoomIn.isEnabled()) await zoomIn.click();
+};
+/** Opens a song with nothing saved, signed in, against the fake database. */
+const openSignedIn = async (page: Page, options?: Parameters<typeof mockSupabase>[2]) => {
+  const db = await mockSupabase(page, undefined, options);
+  await signIn(page);
+  await page.goto(`/video/${VIDEO_ID}`);
+  await expect(page.getByTestId('loop-timeline')).toBeVisible();
+  await page.waitForFunction(() => (window as unknown as { __fakeYt?: { player: unknown } }).__fakeYt?.player);
+  return db;
+};
+
+test('a guest saves, renames and deletes a loop, and the song shows under My songs', async ({ page }) => {
+  // Wide enough for the sidebar, where My songs is.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await mockSupabase(page);
+  await openWith(page, []);
+  await page.getByRole('button', { name: 'New loop' }).click();
+  await page.getByRole('textbox', { name: 'Loop name' }).fill('Chorus');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(selected(page)).toHaveText('Chorus');
+
+  await editLoop(page, 'Chorus');
+  await page.getByRole('textbox', { name: 'Loop name' }).fill('Last chorus');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(selected(page)).toHaveText('Last chorus');
+
+  await page.getByRole('link', { name: 'My songs' }).click();
+  await expect(page.getByRole('heading', { name: VIDEO_TITLE })).toBeVisible();
+
+  await page.goBack();
+  await editLoop(page, 'Last chorus');
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(card(page, 'Last chorus')).toHaveCount(0);
+  expect(await savedHere(page)).toEqual([]);
+});
+
+test('tapping Save twice while a slow save is in flight saves the loop once', async ({ page }) => {
+  const db = await openSignedIn(page, { writeDelayMs: 800 });
+  await page.getByRole('button', { name: 'New loop' }).click();
+  await page.getByRole('textbox', { name: 'Loop name' }).fill('Once');
+  // Both clicks land before React can re-render the button as busy.
+  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expect(selected(page)).toHaveText('Once');
+  expect(db.tables.saved_sections).toHaveLength(1);
+  expect(db.tables.saved_songs).toHaveLength(1);
+});
+
+test('a failed save shows an error that a tap elsewhere doesn’t close, and keeps the edit to try again', async ({ page }) => {
+  await openSignedIn(page);
+  // Loops can't be written. Added after the fake database, so it's tried first.
+  await page.route('https://e2e.supabase.co/rest/v1/saved_sections**', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'database is down' }) })
+      : route.fallback(),
+  );
+  await page.getByRole('button', { name: 'New loop' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  const alert = page.getByRole('alert').filter({ hasText: 'Couldn’t save the loop' });
+  await expect(alert).toBeVisible();
+  // Unlike other notices, an error stays through a tap elsewhere, and its own time.
+  await page.getByTestId('loop-range').click();
+  await page.waitForTimeout(5000);
+  await expect(alert).toBeVisible();
+  // Still editing, so Save is there to try again.
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+  await alert.getByRole('button', { name: 'Close' }).click();
+  await expect(alert).toHaveCount(0);
+});
+
+test('playback jumps back to the loop start at the loop end', async ({ page }) => {
+  await openWith(page, [{ id: 'r1', name: 'Riff', start_time: 10, end_time: 11.5 }]);
+  await card(page, 'Riff').click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect.poll(async () => (await fakeSeeks(page)).filter((time) => time === 10).length, { timeout: 6000 }).toBeGreaterThanOrEqual(3);
+  const time = await playerTime(page);
+  expect(time).toBeGreaterThanOrEqual(10);
+  expect(time).toBeLessThan(11.6);
+});
+
+test('a scroll by hand stops the view following the playhead, until it has been left alone', async ({ page }) => {
+  await openWith(page, []);
+  await zoomAllTheWayIn(page);
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect.poll(() => playheadInView(page)).toBe(true);
+
+  const view = (await page.getByTestId('loop-timeline').boundingBox())!;
+  await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
+  await page.mouse.wheel(4000, 0);
+  await expect.poll(() => playheadInView(page)).toBe(false);
+  // Playback goes on, but the view stays where it was put…
+  const left = (await timelineScroll(page)).left;
+  await page.waitForTimeout(1500);
+  expect((await timelineScroll(page)).left).toBe(left);
+  expect(await playheadInView(page)).toBe(false);
+  // …and goes back to the playhead once it's been left alone a while.
+  await expect.poll(() => playheadInView(page), { timeout: 4000 }).toBe(true);
+});
+
+test('choosing a card brings the view back to its loop, even after a scroll by hand', async ({ page }) => {
+  await openWith(page);
+  await zoomAllTheWayIn(page);
+  await page.getByTestId('loop-timeline').evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+  await expect(block(page, 'b')).not.toBeInViewport();
+  await card(page, 'Chorus hook').click();
+  await expect(block(page, 'b')).toBeInViewport();
+});
+
+test('zooming back out from the song’s end leaves nothing to scroll past it', async ({ page }) => {
+  await openWith(page, []);
+  await zoomAllTheWayIn(page);
+  await page.getByTestId('loop-timeline').evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+  const zoomOut = page.getByRole('button', { name: 'Zoom out' });
+  while (await zoomOut.isEnabled()) await zoomOut.click();
+  await expect.poll(async () => {
+    const scroll = await timelineScroll(page);
+    return scroll.content - scroll.width;
+  }).toBeLessThanOrEqual(1);
+});
+
+test('the speed survives rotating an iPad, and each control exists once', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await openWith(page);
+  const speed = page.getByRole('button', { name: /^Speed/ });
+  await page.getByRole('button', { name: 'Faster' }).click();
+  await page.getByRole('button', { name: 'Faster' }).click();
+  await expect(speed).toHaveAccessibleName('Speed 1.5×. Reset to 1×');
+
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(speed).toHaveAccessibleName('Speed 1.5×. Reset to 1×');
+  await page.getByRole('button', { name: 'Faster' }).click();
+  await expect(speed).toHaveAccessibleName('Speed 1.75×. Reset to 1×');
+  expect(await fakeRate(page)).toBe(1.75);
+
+  for (const name of ['Share', 'Play', 'Back to start', 'Slower', 'Faster']) {
+    await expect(page.getByRole('button', { name, exact: true }), name).toHaveCount(1);
+  }
+  await expect(speed).toHaveCount(1);
+});
+
+test('Share opens a copy-link dialog, carrying the saved loops when there are any', async ({ page }) => {
+  await openWith(page, [{ id: 's', name: 'Solo', start_time: 30, end_time: 45 }]);
+  await page.getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByRole('dialog', { name: 'Share this song and its loops' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Share link' })).toHaveValue(new RegExp(`/video/${VIDEO_ID}#v1=30-45:Solo$`));
+});
+
+test('Share without loops shares the song on its own', async ({ page }) => {
+  await openWith(page, []);
+  await page.getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByRole('dialog', { name: 'Share this song' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Share link' })).toHaveValue(new RegExp(`/video/${VIDEO_ID}$`));
 });
