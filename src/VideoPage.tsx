@@ -8,6 +8,7 @@ import { useNotify } from './lib/notify';
 import { pageBefore, storageOf, track } from './lib/analytics';
 import { isSaveableLoop } from './features/player/loopLogic';
 import { draftToSection, isDraftChanged, useLoopSession } from './features/player/loopSession';
+import { trackLoopSessionEvent } from './features/player/loopAnalytics';
 import { currentPlayer } from './features/player/playerFlag';
 import LoopPlayerPage from './features/player/page/LoopPlayerPage';
 import { usePlayerController, usePlayerState, useVideoDetails } from './features/player/usePlayer';
@@ -59,7 +60,7 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
   // button as disabled is still ignored rather than saving the loop twice.
   const isSavingRef = useRef(false);
   const incomingShare = useIncomingShare();
-  const [loopSession, loopState] = useLoopSession(controller);
+  const [loopSession, loopState] = useLoopSession(controller, trackLoopSessionEvent);
   const isSavingEditRef = useRef(false);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const storage = storageOf(repo.kind);
@@ -312,7 +313,7 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
         }
       }
       if (saved) loopSession.finishEdit(saved);
-      else loopSession.cancelEdit(sections);
+      else loopSession.closeEdit(sections);
       notify({ tone: 'success', title: edit.sectionId === null ? 'Loop saved' : 'Changes saved' });
     } catch (error) {
       // Still in edit mode, so Save is the way to try again.
@@ -337,7 +338,7 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
   const handleDeleteFromEdit = () => {
     const sectionId = loopSession.getState().edit?.sectionId;
     if (!sectionId) return;
-    loopSession.cancelEdit(sections);
+    loopSession.closeEdit(sections);
     handleDeleteSection(sectionId);
   };
 
@@ -380,8 +381,7 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
           onDeleteFromEdit={handleDeleteFromEdit}
           onSelectLoop={(section) => {
             if (section) {
-              track('loop_play');
-              loopSession.select(section);
+              loopSession.select(section, 'card');
             } else {
               loopSession.selectFullTrack();
             }

@@ -91,7 +91,11 @@ recommended event names are marked ★. Loop and song events carry
 | `loop_retime` | A loop's start and end are updated | `storage` |
 | `loop_delete` | A loop is deleted | `storage` |
 | `loop_delete_undo` | Undo brings a deleted loop back | `storage` |
-| `loop_play` | A loop pill is tapped | — |
+| `loop_select` | A loop is chosen to play, from a card (or the arrow keys, which step through the cards) or a tap on the timeline. New player only | `source: 'card' \| 'timeline'` |
+| `loop_play` | A loop is chosen to play: a loop pill on the old player; on the new player, alongside every `loop_select`. Kept for one release after the new player ships, then removed | — |
+| `loop_edit_open` | Edit mode opens: a loop's Edit button, or the + tile for a new loop. New player only | `is_new` |
+| `loop_edit_cancel` | Cancel in edit mode (not Delete, which leaves edit mode too) | `changed`: whether the name or bounds had been changed |
+| `loop_edit_cancel_undo` | Undo after Cancel brings the edit back | — |
 | `playback_rate_change` | The speed is changed | `rate` |
 | `share` ★ | A share link is copied | `method: 'link'`, `content_type: 'song'`, `loop_count` |
 | `share_import` | Loops from a share link are saved to My songs | `storage`, `loop_count` |
@@ -112,14 +116,20 @@ Notes:
   address, a link or domain, or a phone number is sent as `(not recorded)`,
   because GA's terms forbid personal data and its values can't be deleted one
   by one. Searches with `result_count` 0 show what Melodicus fails to find.
+- **Saving in edit mode** (new player) sends `loop_create` for a new loop, or
+  `loop_rename` and `loop_retime` for a saved one, depending on what changed:
+  one Save can send both. A Save with nothing changed sends nothing.
+- **Selections and edit mode** are reported by `LoopSession`, the one place that
+  sees every selection whatever started it, and turned into events by
+  `trackLoopSessionEvent` (`src/features/player/loopAnalytics.ts`).
 - **`from_page`** is the page shown before the video: `home`, `search`,
   `saved_songs`, `video` (from the sidebar's song list on another video), or
   `direct` for the first page of a visit.
 
 **To do in the GA admin (once):**
 - **Admin → Custom definitions → Create custom dimension** (scope: Event) for
-  `search_term`, `storage`, `from_page`, `from_share_link`, `video_title`, `named` and
-  `rate`. Parameters can't be used in reports until they're registered, and
+  `search_term`, `storage`, `from_page`, `from_share_link`, `video_title`, `named`,
+  `rate`, `source`, `is_new` and `changed`. Parameters can't be used in reports until they're registered, and
   only from then on, so do this the day this ships.
 - **Admin → Key events:** mark `sign_up`, `loop_create` and `share`. Each
   event only appears in that list after it has been received once.

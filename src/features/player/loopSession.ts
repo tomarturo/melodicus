@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { LoopTimes, NewSection, Section } from '../sections/types';
 import type { PlayerController } from './playerController';
 import { newLoopRange } from './timeline/timelineGeometry';
@@ -62,13 +62,32 @@ export const draftToSection = ({ name, start_time, end_time }: LoopDraft): NewSe
  *   - Editing plays the draft, which repeats as it's moved, so you hear each change.
  * Saving is the page's job (it has the storage), which then calls finishEdit.
  */
+/**
+ * What someone did, for analytics. The session reports these because it is
+ * the one place that sees every selection, whether it came from a card or a
+ * tap on the timeline.
+ */
+export type LoopSessionEvent =
+  | { type: 'select'; source: SelectSource }
+  | { type: 'edit_open'; isNew: boolean }
+  | { type: 'edit_cancel'; changed: boolean }
+  | { type: 'edit_cancel_undo' };
+
+/** Where a selection came from: a card (or the arrow keys, which step through the cards) or the timeline. */
+export type SelectSource = 'card' | 'timeline';
+
+export type LoopSessionReporter = (event: LoopSessionEvent) => void;
+
 export class LoopSession {
   private state: LoopSessionState = { selectedId: null, edit: null, focus: { seq: 0, target: null } };
   /** The selected loop's bounds, to find it again if its id changes (see syncSections). */
   private selectedTimes: LoopTimes | null = null;
   private listeners = new Set<Listener>();
 
-  constructor(private readonly controller: PlayerController) {}
+  constructor(
+    private readonly controller: PlayerController,
+    private readonly report: LoopSessionReporter = () => {},
+  ) {}
 
   // Arrow functions so they can be passed to useSyncExternalStore unbound.
   getState = (): LoopSessionState => this.state;
@@ -80,8 +99,9 @@ export class LoopSession {
   };
 
   /** Selects a saved loop and plays it from its start. */
-  select(section: Section) {
+  select(section: Section, source: SelectSource = 'card') {
     if (this.state.edit) return;
+    this.report({ type: 'select', source });
     this.setSelected(section, true);
     this.controller.jumpToLoop(section.start_time, section.end_time, section.id);
   }
@@ -110,7 +130,7 @@ export class LoopSession {
       return;
     }
     if (hit && hit.id !== selectedId) {
-      this.select(hit);
+      this.select(hit, 'timeline');
       return;
     }
     const { duration } = this.controller.getState();
@@ -136,6 +156,7 @@ export class LoopSession {
       draft = { name: '', ...newLoopRange(this.controller.getTime(), duration) };
     }
     const returnToId = this.state.selectedId;
+    this.report({ type: 'edit_open', isNew: !section });
     this.update({
       selectedId: section ? section.id : returnToId,
       edit: { sectionId: section?.id ?? null, draft, original: draft, returnToId },
@@ -174,11 +195,22 @@ export class LoopSession {
   }
 
   /**
-   * Leaves edit mode without saving. A saved loop goes back to its saved
-   * bounds and stays selected; a new loop returns to what was selected before.
-   * Returns the session, for Undo (see reopenEdit).
+   * Cancel: leaves edit mode without saving (see closeEdit). Returns the
+   * session, for Undo (see reopenEdit).
    */
   cancelEdit(sections: Section[]): EditSession | null {
+    const { edit } = this.state;
+    if (!edit) return null;
+    this.report({ type: 'edit_cancel', changed: isDraftChanged(edit) });
+    return this.closeEdit(sections);
+  }
+
+  /**
+   * Leaves edit mode without saving, when the person didn't ask to cancel
+   * (Delete, say). A saved loop goes back to its saved bounds and stays
+   * selected; a new loop returns to what was selected before.
+   */
+  closeEdit(sections: Section[]): EditSession | null {
     const { edit } = this.state;
     if (!edit) return null;
     const back = sections.find((section) => section.id === (edit.sectionId ?? edit.returnToId)) ?? null;
@@ -192,6 +224,7 @@ export class LoopSession {
   /** Undo after a Cancel: back into edit mode with the draft as it was. */
   reopenEdit(session: EditSession) {
     if (this.state.edit) return;
+    this.report({ type: 'edit_cancel_undo' });
     this.update({
       edit: session,
       selectedId: session.sectionId ?? session.returnToId,
@@ -248,9 +281,14 @@ export class LoopSession {
   }
 }
 
-/** One LoopSession for the page's controller, and its state. */
-export function useLoopSession(controller: PlayerController): [LoopSession, LoopSessionState] {
-  const [session] = useState(() => new LoopSession(controller));
+/** One LoopSession for the page's controller, and its state. `report` may change between renders. */
+export function useLoopSession(controller: PlayerController, report?: LoopSessionReporter): [LoopSession, LoopSessionState] {
+  // The session is made once, so it reports through a holder that follows `report`.
+  const [reporter] = useState(() => ({ current: report }));
+  useEffect(() => {
+    reporter.current = report;
+  });
+  const [session] = useState(() => new LoopSession(controller, (event) => reporter.current?.(event)));
   const state = useSyncExternalStore(session.subscribe, session.getState);
   return [session, state];
 }

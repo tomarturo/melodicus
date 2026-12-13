@@ -43,7 +43,13 @@ export type AnalyticsEvent =
   | { name: 'loop_retime'; params: { storage: Storage } }
   | { name: 'loop_delete'; params: { storage: Storage } }
   | { name: 'loop_delete_undo'; params: { storage: Storage } }
+  // A loop chosen to play. loop_play is the old name, still sent alongside
+  // loop_select for one release so reports built on it carry on.
+  | { name: 'loop_select'; params: { source: 'card' | 'timeline' } }
   | { name: 'loop_play'; params?: undefined }
+  | { name: 'loop_edit_open'; params: { is_new: boolean } }
+  | { name: 'loop_edit_cancel'; params: { changed: boolean } }
+  | { name: 'loop_edit_cancel_undo'; params?: undefined }
   | { name: 'playback_rate_change'; params: { rate: number } }
   | { name: 'share'; params: { method: 'link'; content_type: 'song'; loop_count: number } }
   // Loops from a share link saved to My songs (Save song, or changing one of them).
