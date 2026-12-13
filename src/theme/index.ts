@@ -236,11 +236,11 @@ const components = {
     },
   },
   // Tabs as Material 3's own site draws them: one rounded track, the
-  // selected tab a pill in the light purple that slides along it, between a segmented control
-  // and a tab bar. The selected label goes bold (and its icon filled, in the
-  // page). The pill is the indicator part, with the TabIndicator inside the
-  // TabList; the track has a fixed width, since the indicator is only
-  // measured when the selection changes.
+  // selected tab a pill in the light purple that slides along it, between a
+  // segmented control and a tab bar. The selected label goes bold. The pill
+  // is the indicator part, with the TabIndicator inside the TabList; the
+  // track has a fixed width, since the indicator is only measured when the
+  // selection changes.
   Tabs: {
     variants: {
       segmented: {
@@ -257,7 +257,6 @@ const components = {
           flex: '1',
           h: '12',
           px: '4',
-          gap: '2',
           borderRadius: 'm3.full',
           fontSize: '15px',
           fontWeight: '500',

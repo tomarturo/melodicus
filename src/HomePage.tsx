@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import getYoutubeID from 'get-youtube-id';
 import { ArrowForwardIcon, SearchIcon } from '@chakra-ui/icons';
 import { Icon, IconButton, Container, Heading, Text, Input, InputGroup, InputRightElement, Tabs, TabList, TabIndicator, TabPanels, Tab, TabPanel, VStack, Flex, Link } from '@chakra-ui/react'
-import { ArrowUpRight, ClipboardText, MagnifyingGlass } from '@phosphor-icons/react';
+import { ArrowUpRight } from '@phosphor-icons/react';
 import { searchPath } from './lib/youtube';
 import HintRow from './components/HintRow';
 import HomeStory from './features/home/HomeStory';
@@ -141,11 +141,9 @@ const HomePage = () => {
               maxW='2xl'>
               <TabList w='320px' maxW='100%' mx='auto' mb='2'>
                 <Tab>
-                  <Icon as={MagnifyingGlass} weight={tabIndex === 0 ? 'fill' : 'regular'} boxSize='18px' />
                   Find a song
                 </Tab>
                 <Tab>
-                  <Icon as={ClipboardText} weight={tabIndex === 1 ? 'fill' : 'regular'} boxSize='18px' />
                   Paste a link
                 </Tab>
                 {/* After the tabs, so they're there to measure when it does. */}
