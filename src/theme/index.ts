@@ -69,6 +69,26 @@ const semanticTokens = {
     hairline: { default: 'rgba(31, 30, 28, 0.07)', _dark: 'rgba(255, 255, 255, 0.08)' },
     'hairline.strong': { default: 'rgba(31, 30, 28, 0.09)', _dark: 'rgba(255, 255, 255, 0.13)' },
     wash: { default: 'rgba(31, 30, 28, 0.035)', _dark: 'rgba(255, 255, 255, 0.035)' },
+    // Filled buttons' edges: a small step from their fill, like the neutral
+    // buttons' stroke over theirs. Darker in light; lighter in dark, where
+    // there's no shadow and a darker edge would vanish.
+    'edge.loud': {
+      default: 'color-mix(in srgb, #1F1E1C 15%, var(--chakra-colors-m3-primary))',
+      _dark: 'color-mix(in srgb, #FFFFFF 22%, var(--chakra-colors-m3-primary))',
+    },
+    'edge.tonal': {
+      default: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 25%, var(--chakra-colors-m3-primaryContainer))',
+      _dark: 'color-mix(in srgb, #FFFFFF 12%, var(--chakra-colors-m3-primaryContainer))',
+    },
+    'edge.danger': {
+      default: 'color-mix(in srgb, #1F1E1C 15%, var(--chakra-colors-m3-error))',
+      _dark: 'color-mix(in srgb, #FFFFFF 22%, var(--chakra-colors-m3-error))',
+    },
+    'edge.dangerTonal': {
+      default: 'color-mix(in srgb, var(--chakra-colors-m3-error) 25%, var(--chakra-colors-m3-errorContainer))',
+      _dark: 'color-mix(in srgb, #FFFFFF 12%, var(--chakra-colors-m3-errorContainer))',
+    },
+    'edge.inverse': { default: 'color-mix(in srgb, #1F1E1C 10%, var(--chakra-colors-bg-panel))' },
     // The wash over the panel, as a solid colour.
     'wash.solid': { default: '#F2F1EE', _dark: '#1B1B1E' },
     tick: { default: 'rgba(31, 30, 28, 0.18)', _dark: 'rgba(255, 255, 255, 0.14)' },
@@ -184,9 +204,14 @@ const DISABLED_FILL = stateLayer('m3.onSurface', 'transparent', 10);
 const DISABLED_LABEL = stateLayer('m3.onSurface', 'transparent', 38);
 const disabledFilled = { bg: DISABLED_FILL, color: DISABLED_LABEL, borderColor: 'transparent' };
 
-/** A filled button: `base` fill, `on` label, state layers of the label colour. */
-const filled = (base: string, on: string) => ({
+/**
+ * A filled button: `base` fill, `on` label, state layers of the label colour,
+ * and an `edge`: a 1px stroke a small step from the fill, so every button is
+ * drawn the same way, stroke and shadow.
+ */
+const filled = (base: string, on: string, edge?: string) => ({
   bg: base,
+  ...(edge && { border: '1px solid', borderColor: edge }),
   color: on,
   // Hover only where there's a pointer that hovers, so a tap doesn't leave it tinted.
   '@media (hover: hover)': { _hover: { bg: stateLayer(on, base, 8), _disabled: disabledFilled } },
@@ -257,9 +282,9 @@ const components = {
       '2xl': buttonSize('2xl', { fontSize: '2xl' }),
     },
     variants: {
-      loud: filled('m3.primary', 'm3.onPrimary'),
-      loudInverse: filled('bg.panel', 'ink'),
-      tonal: filled('m3.primaryContainer', 'm3.onPrimaryContainer'),
+      loud: filled('m3.primary', 'm3.onPrimary', 'edge.loud'),
+      loudInverse: filled('bg.panel', 'ink', 'edge.inverse'),
+      tonal: filled('m3.primaryContainer', 'm3.onPrimaryContainer', 'edge.tonal'),
       pill: {
         ...filled('wash', 'm3.onSurface'),
         border: '1px solid',
@@ -289,8 +314,8 @@ const components = {
         _active: { bg: stateLayer('m3.onSurface', 'transparent', 10) },
         _disabled: { bg: 'transparent', color: DISABLED_LABEL },
       },
-      danger: filled('m3.error', 'm3.onError'),
-      dangerTonal: filled('m3.errorContainer', 'm3.onErrorContainer'),
+      danger: filled('m3.error', 'm3.onError', 'edge.danger'),
+      dangerTonal: filled('m3.errorContainer', 'm3.onErrorContainer', 'edge.dangerTonal'),
     },
   },
 };
