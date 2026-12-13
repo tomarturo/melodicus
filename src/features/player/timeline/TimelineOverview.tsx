@@ -110,6 +110,7 @@ const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: Timelin
         borderRadius="m3.large"
         border="1px solid"
         borderColor="hairline.strong"
+        boxShadow="raised"
         overflow="hidden"
         cursor={zoomedOut ? 'default' : 'pointer'}
         sx={{ touchAction: 'none', '&:focus-visible': { outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '2px' } }}

@@ -159,7 +159,9 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
         minW="0"
         gap="2"
         overflowX="auto"
-        py="1"
+        // Room for the cards' shadows, which the scroller would clip.
+        py="2.5"
+        my="-1.5"
         pl="4"
         pr="2"
         sx={{

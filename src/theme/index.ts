@@ -65,8 +65,8 @@ const semanticTokens = {
     ...loopColors,
     ink: { default: INK },
     // Exploration: hairlines and faint washes in place of tonal grey fills.
-    hairline: { default: 'rgba(31, 30, 28, 0.10)', _dark: 'rgba(255, 255, 255, 0.08)' },
-    'hairline.strong': { default: 'rgba(31, 30, 28, 0.16)', _dark: 'rgba(255, 255, 255, 0.13)' },
+    hairline: { default: 'rgba(31, 30, 28, 0.07)', _dark: 'rgba(255, 255, 255, 0.08)' },
+    'hairline.strong': { default: 'rgba(31, 30, 28, 0.09)', _dark: 'rgba(255, 255, 255, 0.13)' },
     wash: { default: 'rgba(31, 30, 28, 0.035)', _dark: 'rgba(255, 255, 255, 0.035)' },
     tick: { default: 'rgba(31, 30, 28, 0.18)', _dark: 'rgba(255, 255, 255, 0.14)' },
     'ink.hover': { default: '#2B2C30' },
@@ -115,6 +115,18 @@ const semanticTokens = {
     'chrome.hover': { default: 'whiteAlpha.100' },
     'chrome.active': { default: 'whiteAlpha.200' },
     'chrome.border': { default: 'whiteAlpha.200' },
+  },
+  // Exploration: a gentle lift under controls, cards and loop segments, with
+  // the lighter stroke marking the edge. Light only: shadows vanish on dark.
+  shadows: {
+    raised: {
+      default: '0 1px 2px rgba(31, 30, 28, 0.06), 0 2px 6px rgba(31, 30, 28, 0.05)',
+      _dark: '0 0 #0000',
+    },
+    segment: {
+      default: '0 1px 2px rgba(31, 30, 28, 0.07), 0 3px 8px rgba(31, 30, 28, 0.06)',
+      _dark: '0 0 #0000',
+    },
   },
 };
 
@@ -190,6 +202,7 @@ const components = {
       border: '1px solid',
       borderColor: 'hairline.strong',
       bg: 'wash',
+      boxShadow: 'raised',
       // Its own text colour, so it reads the same on any background.
       color: 'm3.onSurface',
       transitionProperty: 'border-radius, background-color, border-color, box-shadow',
@@ -198,7 +211,7 @@ const components = {
       _selected: {
         borderRadius: 'm3.largeIncreased',
         borderColor: 'var(--card-color)',
-        boxShadow: 'inset 0 0 0 0.5px var(--card-color)',
+        boxShadow: 'inset 0 0 0 0.5px var(--card-color), var(--chakra-shadows-raised)',
         bg: 'color-mix(in srgb, var(--card-color) 9%, var(--chakra-colors-m3-surface))',
       },
     },
@@ -240,6 +253,7 @@ const components = {
         ...filled('wash', 'm3.onSurface'),
         border: '1px solid',
         borderColor: 'hairline.strong',
+        boxShadow: 'raised',
       },
       quiet: {
         bg: 'transparent',
