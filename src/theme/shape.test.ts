@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { toCSSVar } from '@chakra-ui/react';
 import { describe, expect, it } from 'vitest';
-import { BUTTON_SHAPES, CORNER } from './shape';
+import { BUTTON_SHAPES, CORNER, MORPH_SHAPES } from './shape';
 import { theme } from './index';
 
 describe('button shapes', () => {
@@ -69,5 +69,12 @@ describe('buttons take their shape from their size', () => {
         .map((tag) => `${file}: ${tag.split('\n')[0]}`),
     );
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('morphing shapes', () => {
+  it('share a point count, so one can animate into another', () => {
+    const counts = Object.values(MORPH_SHAPES).map((shape) => shape.split(',').length);
+    expect(new Set(counts).size).toBe(1);
   });
 });

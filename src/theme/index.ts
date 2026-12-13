@@ -149,6 +149,25 @@ const buttonSize = (size: ButtonSize, rest: Record<string, unknown> = {}) => {
 };
 
 const components = {
+  // A loop in the loop player's card row: a selectable surface in its loop's
+  // colour (--card-color). Selected (data-selected), it fills with the colour,
+  // takes its edge, and its corners open from large-increased to extra-large:
+  // Material 3 Expressive's selected shape.
+  LoopCard: {
+    baseStyle: {
+      borderRadius: 'm3.largeIncreased',
+      border: '2px solid transparent',
+      bg: 'm3.surfaceContainer',
+      transitionProperty: 'border-radius, background-color, border-color',
+      transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
+      transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
+      _selected: {
+        borderRadius: 'm3.extraLarge',
+        borderColor: 'var(--card-color)',
+        bg: 'color-mix(in srgb, var(--card-color) 20%, var(--chakra-colors-m3-surface))',
+      },
+    },
+  },
   // Every dialog: the content panel's off-white and its rounded corners.
   Modal: {
     baseStyle: {

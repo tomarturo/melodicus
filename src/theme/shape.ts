@@ -71,3 +71,28 @@ export const m3Radii = {
     full: '9999px',
   },
 };
+
+// ─── Morphing shapes ──────────────────────────────────────────────────────
+
+/** Points in every morphing shape's outline. They all share the count, so CSS can animate one into another. */
+const MORPH_POINTS = 72;
+
+/** A closed outline as a CSS polygon: `radius(angle)` is the distance from the centre, 1 at the edge of the box. */
+const outline = (radius: (angle: number) => number) =>
+  `polygon(${Array.from({ length: MORPH_POINTS }, (_, i) => {
+    const angle = (i / MORPH_POINTS) * Math.PI * 2;
+    const r = 50 * radius(angle);
+    return `${(50 + r * Math.cos(angle)).toFixed(2)}% ${(50 + r * Math.sin(angle)).toFixed(2)}%`;
+  }).join(', ')})`;
+
+/**
+ * Material 3 Expressive shapes for clip-path, which morph into each other
+ * with a spring when one replaces another: the circle, and the 9-sided
+ * cookie. Play rests as a circle and becomes the cookie while playing.
+ */
+export const MORPH_SHAPES = {
+  circle: outline(() => 1),
+  cookie9: outline((angle) => 0.9 + 0.1 * Math.cos(9 * angle)),
+} as const;
+
+export type MorphShape = keyof typeof MORPH_SHAPES;

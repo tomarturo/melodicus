@@ -12,6 +12,10 @@ const PRESS_GROW = '10px';
  * springs fully round and a little wider. Give it a `size` and `variant` (it
  * passes them to its buttons, like Chakra's ButtonGroup); the corners come
  * from the size's shapes (theme/shape.ts), never from here.
+ *
+ * A button wider than it is tall at rest sets that width as --rest-width
+ * (with its minW), so pressing it widens it rather than shrinking it to the
+ * size's height.
  */
 const ConnectedButtonGroup = ({ children, sx, ...rest }: ButtonGroupProps) => (
   <ButtonGroup
@@ -29,7 +33,7 @@ const ConnectedButtonGroup = ({ children, sx, ...rest }: ButtonGroupProps) => (
       '& > button:last-of-type': { borderRightRadius: 'var(--shape-round)' },
       '& > button:not(:disabled):active': {
         borderRadius: 'var(--shape-round)',
-        minW: `calc(var(--button-height) + ${PRESS_GROW})`,
+        minW: `calc(var(--rest-width, var(--button-height)) + ${PRESS_GROW})`,
       },
       ...sx,
     }}
