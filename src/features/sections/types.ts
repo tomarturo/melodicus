@@ -28,7 +28,15 @@ export const SavedSongSchema = z.object({
 export type SavedSong = z.infer<typeof SavedSongSchema>;
 
 /** A saved song as listed: with its loops' names, in the order they play. */
-export type SavedSongWithLoops = SavedSong & { loops: Array<Pick<Section, 'name' | 'start_time'>> };
+export type SavedSongWithLoops = SavedSong & { loops: Array<Pick<Section, 'name' | 'start_time' | 'end_time'>> };
+
+/**
+ * The order loops play and take their colours in: by start, and the longer
+ * first when two start together. The player and the song lists share it, so a
+ * loop has the same colour everywhere.
+ */
+export const byPlayingOrder = (a: Pick<Section, 'start_time' | 'end_time'>, b: Pick<Section, 'start_time' | 'end_time'>) =>
+  a.start_time - b.start_time || b.end_time - a.end_time;
 
 /** Identifies the video a loop belongs to. Supabase requires the title. */
 export interface VideoRef {

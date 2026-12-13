@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import getYoutubeID from 'get-youtube-id';
 import { ArrowForwardIcon, SearchIcon } from '@chakra-ui/icons';
-import { Icon, IconButton, Container, Heading, Text, Input, InputGroup, InputRightElement, Tabs, TabList, TabIndicator, TabPanels, Tab, TabPanel, VStack, Flex, Link } from '@chakra-ui/react'
+import { Icon, IconButton, Container, Heading, Text, Input, InputGroup, InputRightElement, Tabs, TabList, TabPanels, Tab, TabPanel, VStack, Flex, Link } from '@chakra-ui/react'
 import { ArrowUpRight } from '@phosphor-icons/react';
 import { searchPath } from './lib/youtube';
 import HintRow from './components/HintRow';
@@ -134,28 +134,15 @@ const HomePage = () => {
               <Text fontSize='xl' color='fg.default' align="center">Any song on YouTube. Unlimited loops. Slow down the hard parts.</Text>
             </Flex>
             <Tabs
+              variant='connected'
               index={tabIndex}
               onChange={setTabIndex}
               w='100%'
-              align='center'
-              isFitted maxW='2xl'>
-              <TabList
-                borderBottomColor="blackAlpha.300">
-                <Tab
-                  color='fg.muted'
-                  _selected={{ color: 'fg.default', fontWeight: 'semibold' }}
-                >Find a song</Tab>
-                <Tab
-                  color='fg.muted'
-                  _selected={{ color: 'fg.default', fontWeight: 'semibold' }}
-                >Paste a link</Tab>
+              maxW='2xl'>
+              <TabList maxW='sm' mx='auto' mb='2'>
+                <Tab flex='1'>Find a song</Tab>
+                <Tab flex='1'>Paste a link</Tab>
               </TabList>
-              <TabIndicator
-                mt="-1.5px"
-                height="2px"
-                bg="bg.inverseStrong"
-                borderRadius="1px"
-              />
               <TabPanels>
                 <TabPanel px='0'>
                   <InputGroup size='md' mb='2'>

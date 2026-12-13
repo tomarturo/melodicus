@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   SavedSongSchema,
+  byPlayingOrder,
   SectionSchema,
   newSectionId,
   withoutDuplicates,
@@ -51,7 +52,7 @@ const parseEach = <T>(value: unknown, schema: z.ZodType<T>): T[] => {
  * guests get a saved-songs page too.
  */
 const loopsInOrder = (sections: Section[]) =>
-  [...sections].sort((a, b) => a.start_time - b.start_time).map(({ name, start_time }) => ({ name, start_time }));
+  [...sections].sort(byPlayingOrder).map(({ name, start_time, end_time }) => ({ name, start_time, end_time }));
 
 export class LocalSectionsRepo implements SectionsRepository {
   readonly kind = 'local' as const;

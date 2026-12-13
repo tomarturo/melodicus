@@ -235,6 +235,62 @@ const components = {
       },
     },
   },
+  // Tabs drawn as Material 3 Expressive's connected button group, single
+  // select: neutral pills 2px apart, round on the outer ends and tighter where
+  // they meet. The selected one fills tonal and springs fully round. Still
+  // tabs underneath, for the arrow keys and screen readers.
+  Tabs: {
+    variants: {
+      connected: {
+        tablist: { gap: '2px', justifyContent: 'center' },
+        tab: {
+          ...shapeVars(BUTTON_SHAPES.md),
+          h: 'var(--button-height)',
+          px: '5',
+          fontSize: '15px',
+          fontWeight: '600',
+          ...filled('wash', 'm3.onSurfaceVariant', 'hairline.strong'),
+          borderRadius: 'var(--shape-inner)',
+          '&:first-of-type': { borderLeftRadius: 'var(--shape-round)' },
+          '&:last-of-type': { borderRightRadius: 'var(--shape-round)' },
+          transitionProperty: 'border-radius, background-color, border-color, color',
+          transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
+          transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
+          _selected: {
+            ...filled('m3.primaryContainer', 'm3.onPrimaryContainer', 'edge.tonal'),
+            borderRadius: 'var(--shape-round)',
+          },
+          '&:not([aria-selected=true]):active': { borderRadius: 'var(--shape-round)' },
+          _focusVisible: { outline: '2px solid', outlineColor: 'm3.primary', outlineOffset: '2px', boxShadow: 'raised' },
+        },
+        tabpanel: { px: '0' },
+      },
+    },
+  },
+  // A loop named in a song list (My songs, the home page's recent songs): a
+  // small LoopCard, with the same surface and the same colour square by
+  // start-time order (--chip-color). Not interactive.
+  LoopChip: {
+    parts: ['chip', 'dot'],
+    baseStyle: {
+      chip: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '1.5',
+        h: '7',
+        px: '2.5',
+        borderRadius: 'm3.small',
+        border: '1px solid',
+        borderColor: 'hairline.strong',
+        bg: 'wash',
+        color: 'm3.onSurface',
+        fontSize: '13px',
+        fontWeight: '500',
+        whiteSpace: 'nowrap',
+      },
+      dot: { flex: 'none', boxSize: '8px', borderRadius: '2px', bg: 'var(--chip-color)' },
+    },
+  },
   // Every dialog: the content panel's off-white and its rounded corners.
   // Dialogs (docs/dialogs-and-sheets-plan.md): decisions the app needs, and,
   // from tablet width up, the sheets too. Material's extra-large corners,

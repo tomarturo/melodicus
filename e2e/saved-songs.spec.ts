@@ -60,8 +60,7 @@ test('Remove hides a song with an Undo, and Undo brings it back', async ({ page 
   await seedGuest(page);
   await page.goto('/saved-songs');
 
-  await page.getByRole('button', { name: 'Options for Little Wing' }).click();
-  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove Little Wing' }).click();
   await expect(page.getByRole('heading', { name: 'Little Wing' })).toHaveCount(0);
   await expect(page.getByText('1 song', { exact: true })).toBeVisible();
 
@@ -77,8 +76,7 @@ test('a removed song is deleted once its Undo runs out', async ({ page }) => {
   await seedGuest(page);
   await page.goto('/saved-songs');
 
-  await page.getByRole('button', { name: 'Options for Little Wing' }).click();
-  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove Little Wing' }).click();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('melodicus:v1:sections:aaa')), { timeout: 8000 })
     .toBeNull();

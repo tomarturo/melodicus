@@ -1,4 +1,4 @@
-import type { Section } from '../../sections/types';
+import { byPlayingOrder, type Section } from '../../sections/types';
 
 /**
  * Where to scroll so the playhead stays in view, or null to stay put. Rather
@@ -44,6 +44,6 @@ function drawableSections(sections: Section[]): Section[] {
  */
 export function outerFirst(sections: Section[]): Section[] {
   return drawableSections(sections).sort(
-    (a, b) => a.start_time - b.start_time || b.end_time - a.end_time || a.id.localeCompare(b.id),
+    (a, b) => byPlayingOrder(a, b) || a.id.localeCompare(b.id),
   );
 }
