@@ -32,7 +32,8 @@ export const shareLinkFor = (origin: string, videoId: string, sections: Section[
   sections.length > 0 ? buildShareUrl(origin, videoId, sections) : `${origin}/video/${encodeURIComponent(videoId)}`;
 
 /**
- * An icon button that opens a copy-link dialog. With saved loops the link
+ * An icon button that opens a copy-link dialog. It takes its size and style
+ * from the button group it's in. With saved loops the link
  * brings them along; without, it shares the song on its own.
  */
 const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
@@ -56,8 +57,6 @@ const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
         aria-label="Share"
         icon={<Icon as={ShareFat} boxSize="20px" />}
         onClick={dialog.onOpen}
-        variant="standard"
-        size="md"
         flexShrink={0}
       />
       <Modal isOpen={dialog.isOpen} onClose={dialog.onClose}>

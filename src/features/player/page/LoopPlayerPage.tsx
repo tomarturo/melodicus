@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useMediaQuery } from '@chakra-ui/react';
-import { Minus, Pause, Play, Plus, SkipBack } from '@phosphor-icons/react';
+import { Info, Minus, Pause, Play, Plus, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import ActionBanner from '../../../components/ActionBanner';
 import MorphButton from '../../../components/MorphButton';
@@ -139,7 +139,7 @@ const LoopPlayerPage = ({
           ) : (
             <Flex flex="1" minW="0" align="center" gap="4">
               <SongTitle title={title ?? ''} compact={compact} />
-              <ShareButton videoId={videoId} savedSections={sections} />
+              <HeaderActions videoId={videoId} sections={sections} />
             </Flex>
           )}
         </Flex>
@@ -298,6 +298,19 @@ const LoopNameInput = ({ edit, compact, onRename }: EditHeaderProps) => (
       }
     }}
   />
+);
+
+/**
+ * The song's actions in the header, as a connected pair over its colour wash:
+ * Details, then Share. Details is to open the song's thumbnail and what we
+ * know about it (see docs/song-details-plan.md); the sheet itself waits for
+ * the dialog and bottom sheet work.
+ */
+const HeaderActions = ({ videoId, sections }: { videoId: string; sections: Section[] }) => (
+  <ConnectedButtonGroup size="md" variant="glass" role="group" aria-label="Song" flexShrink={0}>
+    <IconButton aria-label="Song details" icon={<Icon as={Info} boxSize="20px" />} />
+    <ShareButton videoId={videoId} savedSections={sections} />
+  </ConnectedButtonGroup>
 );
 
 /** The speeds on offer, slowest first. */
