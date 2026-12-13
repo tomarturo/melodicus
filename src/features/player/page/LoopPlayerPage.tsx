@@ -6,7 +6,7 @@ import ActionBanner from '../../../components/ActionBanner';
 import MorphButton from '../../../components/MorphButton';
 import { loopColorVar } from '../../../theme/loopColors';
 import type { ButtonSize } from '../../../theme/shape';
-import { formatLoopRange } from '../../../utils/formatTime';
+import { formatLoopLength, formatLoopRange } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
 import ShareButton from '../../sharing/ShareButton';
 import { SongArt, SongWash } from './SongArt';
@@ -245,7 +245,24 @@ const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
   );
 };
 
+/** The loop's range over its name, and its length at the end, where the song view has Share. */
 const EditHeader = ({ edit, compact, onRename }: { edit: EditSession; compact: boolean; onRename: (name: string) => void }) => (
+  <Flex flex="1" minW="0" align="center" justify="space-between" gap="4">
+    <EditTitle edit={edit} compact={compact} onRename={onRename} />
+    <Text
+      data-testid="loop-length"
+      flex="none"
+      fontSize="15px"
+      fontWeight="500"
+      color="m3.onSurfaceVariant"
+      sx={{ fontVariantNumeric: 'tabular-nums' }}
+    >
+      {formatLoopLength(edit.draft.start_time, edit.draft.end_time)}
+    </Text>
+  </Flex>
+);
+
+const EditTitle = ({ edit, compact, onRename }: { edit: EditSession; compact: boolean; onRename: (name: string) => void }) => (
   // As wide as a long name needs, not the whole of a desktop window.
   <Box flex="1" minW="0" maxW="720px">
     <Text {...HEADER_KICKER} data-testid="loop-range" sx={{ fontVariantNumeric: 'tabular-nums' }}>

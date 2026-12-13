@@ -63,6 +63,7 @@ export const SongWash = ({ videoId, ...rest }: { videoId: string } & BoxProps) =
   return (
     <Box
       aria-hidden
+      data-song-wash
       position="absolute"
       overflow="hidden"
       pointerEvents="none"

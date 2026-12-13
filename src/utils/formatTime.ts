@@ -48,6 +48,11 @@ export const formatLoopRange = (start: number, end: number): string => {
     const rounded = Math.round(time * 10) / 10;
     return formatClock(rounded, { tenths: rounded % 1 !== 0 });
   };
+  return `${clock(start)} → ${clock(end)}`;
+};
+
+/** A loop's length, to the tenth where it has one: "12 s", "9.5 s". */
+export const formatLoopLength = (start: number, end: number): string => {
   const length = Math.round((end - start) * 10) / 10;
-  return `${clock(start)} → ${clock(end)} · ${length % 1 ? length.toFixed(1) : length} s`;
+  return `${length % 1 ? length.toFixed(1) : length} s`;
 };

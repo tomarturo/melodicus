@@ -135,7 +135,8 @@ test('a new loop is the seconds just played; its end snaps to another loop’s e
   await page.evaluate(() => (window as unknown as { __fakeYt: { player: { seekTo(t: number): void } } }).__fakeYt.player.seekTo(70));
   await page.waitForTimeout(100);
   await page.getByRole('button', { name: 'New loop' }).click();
-  await expect(page.getByTestId('loop-range')).toHaveText('1:02 → 1:10 · 8 s');
+  await expect(page.getByTestId('loop-range')).toHaveText('1:02 → 1:10');
+  await expect(page.getByTestId('loop-length')).toHaveText('8 s');
   // Not one of the saved loops: no Delete.
   await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
 
@@ -146,7 +147,8 @@ test('a new loop is the seconds just played; its end snaps to another loop’s e
   await expect(page.getByTestId('snap-guide')).toBeVisible();
   await page.mouse.up();
   await expect(page.getByTestId('snap-guide')).toHaveCount(0);
-  await expect(page.getByTestId('loop-range')).toHaveText('1:02 → 1:14 · 12 s');
+  await expect(page.getByTestId('loop-range')).toHaveText('1:02 → 1:14');
+  await expect(page.getByTestId('loop-length')).toHaveText('12 s');
 
   await page.getByRole('textbox', { name: 'Loop name' }).fill('Hook again');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -162,12 +164,12 @@ test('a handle moves by keyboard; Cancel discards the change, and Undo brings it
   await end.focus();
   for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Shift+ArrowRight');
-  await expect(page.getByTestId('loop-range')).toHaveText('0:08 → 0:17.5 · 9.5 s');
+  await expect(page.getByTestId('loop-range')).toHaveText('0:08 → 0:17.5');
 
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByTestId('loop-range')).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByTestId('loop-range')).toHaveText('0:08 → 0:17.5 · 9.5 s');
+  await expect(page.getByTestId('loop-range')).toHaveText('0:08 → 0:17.5');
 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Changes saved')).toBeVisible();
