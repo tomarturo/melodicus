@@ -45,7 +45,8 @@ const DARK_OVERRIDES: Partial<Record<M3Role, string>> = {
 // Exploration: Notion-warm light text, a touch softer than ink.
 const LIGHT_OVERRIDES: Partial<Record<M3Role, string>> = {
   onSurface: '#1F1E1C',
-  onSurfaceVariant: '#76746F',
+  // 5.5:1 on the panel and 5.2:1 on a card's fill: AA for small text.
+  onSurfaceVariant: '#67655F',
 };
 const m3Colors = Object.fromEntries(
   (Object.keys(m3Light) as M3Role[]).map((role) => [
@@ -289,6 +290,21 @@ const styles = {
     // the content panel shows beneath them: the dark ones otherwise run into
     // the dark frame around it.
     '[id^="chakra-toast-manager-bottom"]': { marginBottom: '32px !important' },
+    // Increase contrast (the device setting): edges and secondary text
+    // darken. !important, and the dark rule's extra specificity, so these win
+    // over the colour mode's own values.
+    '@media (prefers-contrast: more)': {
+      ':root': {
+        '--chakra-colors-hairline': 'rgba(31, 30, 28, 0.28) !important',
+        '--chakra-colors-hairline-strong': 'rgba(31, 30, 28, 0.38) !important',
+        '--chakra-colors-m3-onSurfaceVariant': '#4A4844 !important',
+      },
+      ':root[data-theme="dark"]': {
+        '--chakra-colors-hairline': 'rgba(255, 255, 255, 0.28) !important',
+        '--chakra-colors-hairline-strong': 'rgba(255, 255, 255, 0.38) !important',
+        '--chakra-colors-m3-onSurfaceVariant': '#C8C8D0 !important',
+      },
+    },
   },
 };
 

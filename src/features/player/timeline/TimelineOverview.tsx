@@ -15,7 +15,8 @@ interface TimelineOverviewProps {
   draftColor: string;
 }
 
-const MARK_COLOR = 'var(--chakra-colors-hairline-strong)';
+// The secondary text colour: 3:1 or more against the bar, as a meaningful graphic needs.
+const MARK_COLOR = 'var(--chakra-colors-m3-onSurfaceVariant)';
 
 /**
  * The whole song in miniature, which doubles as the timeline's scroll bar:

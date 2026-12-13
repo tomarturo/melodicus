@@ -255,7 +255,7 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
         _focusVisible={{ outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '-3px' }}
         onClick={onSelect}
       >
-        <Box as="b" fontSize="15px" fontWeight="560" letterSpacing="-0.01em" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
+        <Box as="b" fontSize="16px" fontWeight="600" letterSpacing="-0.01em" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
           {icon ? (
             <Icon as={MusicNotesSimple} boxSize="18px" verticalAlign="-3px" mr="1" />
           ) : (
@@ -263,7 +263,7 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
           )}
           {name}
         </Box>
-        <Flex as="span" align="center" gap="3px" fontSize="13px" color="m3.onSurfaceVariant" whiteSpace="nowrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        <Flex as="span" align="center" gap="3px" fontSize="14px" color="m3.onSurfaceVariant" whiteSpace="nowrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>
           {range[0]}
           <Icon as={ArrowRight} boxSize="14px" aria-label="to" />
           {range[1]}

@@ -104,6 +104,9 @@ const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, si
         '@media (hover: hover)': { '&:hover [data-fill]': { bg: 'color-mix(in srgb, var(--on) 8%, var(--fill))' } },
         '&:active': { transform: 'scale(0.9)' },
         '&:active [data-fill]': { bg: 'color-mix(in srgb, var(--on) 10%, var(--fill))' },
+        // Windows High Contrast drops background colours, and with them the
+        // shape: a plain round border keeps the button's edge.
+        '@media (forced-colors: active)': { border: '1px solid ButtonText', borderRadius: 'm3.full' },
         '&:focus-visible': { outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '2px', borderRadius: 'm3.full' },
         '@media (prefers-reduced-motion: reduce)': { '&, & [data-fill], & [data-stroke]': { transition: 'none' } },
       }}
