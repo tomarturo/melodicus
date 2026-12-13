@@ -597,7 +597,74 @@ test('Share without loops shares the song on its own', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Share link' })).toHaveValue(new RegExp(`/video/${VIDEO_ID}$`));
 });
 
+test('on a phone, Share is a sheet: dragged down by its handle, it closes; a short drag springs back', async ({ page }) => {
+  await openWith(page, []);
+  await page.getByRole('button', { name: 'Share' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Share this song' });
+  await expect(sheet).toBeVisible();
+  // Clear of the screen's edges.
+  const box = (await sheet.locator('section').first().boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(16);
+  expect(390 - (box.x + box.width)).toBeGreaterThanOrEqual(16);
+
+  // Once it has finished sliding up.
+  let lastY = Number.NaN;
+  await expect
+    .poll(
+      async () => {
+        const y = (await sheet.getByRole('button', { name: 'Close' }).boundingBox())!.y;
+        const still = y === lastY;
+        lastY = y;
+        return still;
+      },
+      { intervals: [100] },
+    )
+    .toBe(true);
+  const handle = (await sheet.getByRole('button', { name: 'Close' }).boundingBox())!;
+  const drag = async (dy: number) => {
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + dy, { steps: 10 });
+    await page.mouse.up();
+  };
+  await drag(20);
+  await page.waitForTimeout(500);
+  await expect(sheet).toBeVisible();
+  await drag(180);
+  await expect(sheet).toHaveCount(0);
+});
+
+test('Escape closes a sheet', async ({ page }) => {
+  await openWith(page, []);
+  await page.getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByRole('dialog', { name: 'Share this song' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Share this song' })).toHaveCount(0);
+});
+
+test('Song details shows the channel, length, loops and description, and links to the video on YouTube', async ({ page }) => {
+  await openWith(page, [{ id: 's', name: 'Solo', start_time: 30, end_time: 45 }]);
+  await page.getByRole('button', { name: 'Song details' }).click();
+  const sheet = page.getByRole('dialog', { name: VIDEO_TITLE });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText('E2E channel · 3:30 · 1 loop')).toBeVisible();
+  await expect(sheet.getByText('Recorded live.')).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'Open on YouTube' })).toHaveAttribute('href', `https://www.youtube.com/watch?v=${VIDEO_ID}`);
+  await sheet.getByRole('button', { name: 'Close' }).last().click();
+  await expect(sheet).toHaveCount(0);
+});
+
 test.describe('on a tablet or desktop', () => {
+  test('sheets are dialogs, with a close button', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openWith(page, []);
+    await page.getByRole('button', { name: 'Share' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Share this song' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
   const MANY = Array.from({ length: 14 }, (_, i) => ({ id: `m${i}`, name: `Part ${i + 1}`, start_time: i * 14, end_time: i * 14 + 12 }));
   const pageScroll = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
 

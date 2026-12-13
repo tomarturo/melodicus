@@ -35,7 +35,7 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
 
   const { controller, hostRef } = usePlayerController(videoId);
   const { isPlaying, duration: videoLength, playbackRate } = usePlayerState(controller);
-  const { title: videoTitle } = useVideoDetails(videoId, controller);
+  const { title: videoTitle, channelTitle, description } = useVideoDetails(videoId, controller);
 
   const sectionsQuery = useSectionsQuery(videoId);
   const savedSections = sectionsQuery.data ?? EMPTY;
@@ -262,6 +262,8 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
       <LoopPlayerPage
         videoId={videoId}
         title={videoTitle}
+        channel={channelTitle}
+        description={description}
         duration={videoLength ?? 0}
         controller={controller}
         session={loopSession}

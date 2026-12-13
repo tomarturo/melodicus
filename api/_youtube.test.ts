@@ -78,9 +78,9 @@ describe('youtubeSearch', () => {
 });
 
 describe('youtubeVideo', () => {
-  it('answers with the title, length and thumbnail, cached for a day', async () => {
+  it('answers with the title, channel, description, length and thumbnail, cached for a day', async () => {
     const fetchImpl = youTubeAnswers(200, {
-      items: [{ id: 'abc12345678', contentDetails: { duration: 'PT4M13S', definition: 'hd' }, snippet: { title: 'A song', tags: ['x'], thumbnails: { medium: { url: 'm' } } } }],
+      items: [{ id: 'abc12345678', contentDetails: { duration: 'PT4M13S', definition: 'hd' }, snippet: { title: 'A song', channelTitle: 'A band', description: 'Live, 1976', publishedAt: '2020-01-01', tags: ['x'], thumbnails: { medium: { url: 'm' } } } }],
     });
     const response = await youtubeVideo(get('/api/youtube-video?id=abc12345678'), ENV, fetchImpl);
 
@@ -88,7 +88,12 @@ describe('youtubeVideo', () => {
     expect(Object.fromEntries(called.searchParams)).toEqual({ id: 'abc12345678', part: 'contentDetails,snippet', key: 'server-key' });
     expect(response.headers.get('Cache-Control')).toContain('s-maxage=86400');
     expect(await response.json()).toEqual({
-      items: [{ contentDetails: { duration: 'PT4M13S' }, snippet: { title: 'A song', thumbnails: { medium: { url: 'm' } } } }],
+      items: [
+        {
+          contentDetails: { duration: 'PT4M13S' },
+          snippet: { title: 'A song', channelTitle: 'A band', description: 'Live, 1976', thumbnails: { medium: { url: 'm' } } },
+        },
+      ],
     });
   });
 

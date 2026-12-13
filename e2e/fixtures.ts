@@ -20,7 +20,7 @@ export async function mockYouTube(page: Page, { player = false }: { player?: boo
         items: [
           {
             contentDetails: { duration: 'PT3M30S' },
-            snippet: { title: VIDEO_TITLE, thumbnails: { medium: { url: '' } } },
+            snippet: { title: VIDEO_TITLE, channelTitle: 'E2E channel', description: 'Recorded live.', thumbnails: { medium: { url: '' } } },
           },
         ],
       },

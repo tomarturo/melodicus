@@ -100,9 +100,18 @@ sheets.
 6. Song options' menu onto the theme.
 7. Later: the speed picker, as a `Sheet`.
 
-## Questions to settle first
+## Decided
 
-- Is the rule right: dialogs for decisions, sheets for things you opened?
-- Log in: a tall sheet, or a dialog pinned near the top?
-- From tablet width up, should sheets stay bottom sheets on an iPad held in
-  portrait, or become dialogs from `md` as proposed?
+- The rule stands: dialogs for decisions, sheets for things you opened.
+- Log in is a tall sheet: it fills the screen less the inset, so the
+  keyboard never has to push it up.
+- From `md` up, iPad included, sheets become dialogs.
+- On phones nothing touches the screen's edges: dialogs and sheets both sit
+  16px in from every edge (plus the safe areas), and sheets float with all
+  four corners rounded.
+
+## Done
+
+Steps 1 to 6. Song details hides the channel when it is just the artist
+again, and folds the description's blank lines until More is tapped. Still
+to do: the speed picker.

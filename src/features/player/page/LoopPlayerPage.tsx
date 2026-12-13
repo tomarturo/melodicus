@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useMediaQuery } from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery } from '@chakra-ui/react';
 import { Info, Minus, Pause, Play, Plus, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import ActionBanner from '../../../components/ActionBanner';
@@ -10,6 +10,8 @@ import { formatLoopRange } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
 import ShareButton from '../../sharing/ShareButton';
 import { SongArt, SongWash } from './SongArt';
+import SongDetails from './SongDetails';
+import { splitTitle } from './songTitle';
 import type { EditSession, LoopSession, LoopSessionState } from '../loopSession';
 import type { PlayerController } from '../playerController';
 import LoopBand from '../timeline/LoopBand';
@@ -25,6 +27,9 @@ const WIDE_QUERY = '(min-width: 48em)';
 interface LoopPlayerPageProps {
   videoId: string;
   title: string | null;
+  /** From the video lookup, for the song's details. */
+  channel: string | null;
+  description: string | null;
   duration: number;
   controller: PlayerController;
   session: LoopSession;
@@ -53,6 +58,8 @@ interface LoopPlayerPageProps {
 const LoopPlayerPage = ({
   videoId,
   title,
+  channel,
+  description,
   duration,
   controller,
   session,
@@ -107,6 +114,7 @@ const LoopPlayerPage = ({
   }, [controller, edit, loops, selectedId, onSelectLoop]);
 
   // The song view's header height, held while editing so nothing below shifts.
+  const details = useDisclosure();
   const headerRef = useRef<HTMLDivElement>(null);
   const [viewHeaderHeight, setViewHeaderHeight] = useState<number | null>(null);
   useEffect(() => {
@@ -122,6 +130,16 @@ const LoopPlayerPage = ({
     <Flex direction="column" flex="1" minH="360px" h="100%" overflow="hidden" bg="m3.surface" position="relative" isolation="isolate">
       {/* Down to the timeline: the padding above the header, the header, and the gap below it. */}
       <SongWash videoId={videoId} top="0" left="0" right="0" h={`${(viewHeaderHeight ?? 48) + (compact ? 18 : 22)}px`} zIndex={-1} />
+      <SongDetails
+        isOpen={details.isOpen}
+        onClose={details.onClose}
+        videoId={videoId}
+        title={title ?? ''}
+        channel={channel}
+        description={description}
+        duration={duration}
+        loopCount={sections.length}
+      />
       <Flex as="main" direction="column" gap={compact ? '10px' : '14px'} pt="2" pb="2" flex="1" minH="0">
         {/* The header keeps the song view's height in edit mode, so nothing below moves. */}
         <Flex
@@ -139,7 +157,7 @@ const LoopPlayerPage = ({
           ) : (
             <Flex flex="1" minW="0" align="center" gap="4">
               <SongTitle title={title ?? ''} compact={compact} />
-              <HeaderActions videoId={videoId} sections={sections} />
+              <HeaderActions videoId={videoId} sections={sections} onDetails={details.onOpen} />
             </Flex>
           )}
         </Flex>
@@ -224,12 +242,6 @@ const titleLineHeight = (compact: boolean) => (compact ? 20 : 22) * 1.2;
 /** One title line and the small line under it, in either view. */
 const headerMinHeight = (compact: boolean) => 18 + 1 + titleLineHeight(compact);
 
-/** A YouTube title like "Artist - Song" splits into the song's name and its artist. */
-const splitTitle = (title: string) => {
-  const at = title.indexOf(' - ');
-  return at > 0 ? { song: title.slice(at + 3), artist: title.slice(0, at) } : { song: title, artist: null };
-};
-
 /** The song's name, with its artist in a quiet line under it. */
 const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
   const { song, artist } = splitTitle(title);
@@ -302,13 +314,11 @@ const LoopNameInput = ({ edit, compact, onRename }: EditHeaderProps) => (
 
 /**
  * The song's actions in the header, as a connected pair over its colour wash:
- * Details, then Share. Details is to open the song's thumbnail and what we
- * know about it (see docs/song-details-plan.md); the sheet itself waits for
- * the dialog and bottom sheet work.
+ * Details (the song's thumbnail and what we know about it), then Share.
  */
-const HeaderActions = ({ videoId, sections }: { videoId: string; sections: Section[] }) => (
+const HeaderActions = ({ videoId, sections, onDetails }: { videoId: string; sections: Section[]; onDetails: () => void }) => (
   <ConnectedButtonGroup size="md" variant="glass" role="group" aria-label="Song" flexShrink={0}>
-    <IconButton aria-label="Song details" icon={<Icon as={Info} boxSize="20px" />} />
+    <IconButton aria-label="Song details" icon={<Icon as={Info} boxSize="20px" />} onClick={onDetails} />
     <ShareButton videoId={videoId} savedSections={sections} />
   </ConnectedButtonGroup>
 );

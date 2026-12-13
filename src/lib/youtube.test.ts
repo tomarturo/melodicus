@@ -16,7 +16,7 @@ describe('fetchVideoDetails', () => {
       items: [
         {
           contentDetails: { duration: 'PT4M13S' },
-          snippet: { title: 'A song', thumbnails: { medium: { url: 'https://img/1.jpg' } } },
+          snippet: { title: 'A song', channelTitle: 'A band', description: 'Live, 1976', thumbnails: { medium: { url: 'https://img/1.jpg' } } },
         },
       ],
     });
@@ -24,8 +24,15 @@ describe('fetchVideoDetails', () => {
     await expect(fetchVideoDetails('abc')).resolves.toEqual({
       duration: 'PT4M13S',
       title: 'A song',
+      channelTitle: 'A band',
+      description: 'Live, 1976',
       thumbnailUrl: 'https://img/1.jpg',
     });
+  });
+
+  it('treats an empty description as none', async () => {
+    mockFetch(200, { items: [{ snippet: { title: 'A song', description: '' } }] });
+    await expect(fetchVideoDetails('abc')).resolves.toMatchObject({ channelTitle: null, description: null });
   });
 
   it('rejects when the API returns an error status, such as an exhausted quota', async () => {
