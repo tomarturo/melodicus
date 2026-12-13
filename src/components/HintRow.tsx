@@ -52,6 +52,8 @@ const HintRow = ({ tone, badge, children }: HintRowProps) => (
         fontSize="sm"
         lineHeight={HINT_LINE}
         textAlign={['left', 'left', 'center']}
+        // Wrapped, its lines come out even rather than leaving a word or two alone.
+        sx={{ textWrap: 'balance' }}
         color={tone === 'error' ? 'red.500' : 'inherit'}
       >
         {children}

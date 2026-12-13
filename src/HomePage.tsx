@@ -24,7 +24,7 @@ const HomePage = () => {
       <Flex ref={panelRef} direction="column" flex="1" pt='12' bg='bg.panel' borderRadius={['none', 'none', 'xl']} minH="0" overflowY="auto" overscrollBehavior="contain">
         <Container maxW='3xl'>
           <VStack>
-            <Flex mb='12' gap={8} direction={'column'}>
+            <Flex mb='8' gap={8} direction={'column'}>
               <Heading as='h1' size='3xl' color='fg.strong' textAlign="center">Learn the songs & licks you love</Heading>
               <Text fontSize='xl' color='fg.default' align="center">Any song on YouTube. Unlimited loops. Slow down the hard parts.</Text>
             </Flex>

@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type Ref } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Icon, IconButton, Input, InputGroup, InputRightElement } from '@chakra-ui/react';
-import { MagnifyingGlass } from '@phosphor-icons/react';
+import { Box, Icon, IconButton, Input, InputGroup, InputRightElement, Link } from '@chakra-ui/react';
+import { ArrowUpRight, MagnifyingGlass } from '@phosphor-icons/react';
 import { searchPath } from '../lib/youtube';
 import { SONG_INPUT_ERRORS, readSongInput, songInputError, type SongInputError } from '../features/search/songInput';
 import HintRow from './HintRow';
@@ -69,7 +69,27 @@ const SongSearchBar = ({ initialValue = '', inputRef }: SongSearchBarProps) => {
       </InputGroup>
       <Box mt="3">
         <HintRow tone={error ? 'error' : 'tip'} badge={error ? 'try again' : 'pro tip'}>
-          {error ? SONG_INPUT_ERRORS[error] : 'Be specific. Include a title and artist.'}
+          {error ? (
+            SONG_INPUT_ERRORS[error]
+          ) : (
+            <>
+              Be specific. Include a title and artist.{' '}
+              <Link
+                isExternal
+                display="inline-flex"
+                alignItems="center"
+                gap="2px"
+                fontWeight="semibold"
+                color="fg.default"
+                href="https://www.youtube.com/"
+              >
+                Open YouTube
+                {/* Bold, to match the link's weight. */}
+                <Icon as={ArrowUpRight} weight="bold" />
+              </Link>{' '}
+              find your next song, then paste the link here.
+            </>
+          )}
         </HintRow>
       </Box>
     </Box>
