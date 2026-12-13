@@ -43,13 +43,6 @@ const semanticTokens = {
     hairline: { default: 'rgba(31, 30, 28, 0.07)', _dark: 'rgba(255, 255, 255, 0.08)' },
     'hairline.strong': { default: 'rgba(31, 30, 28, 0.09)', _dark: 'rgba(255, 255, 255, 0.13)' },
     wash: { default: 'rgba(31, 30, 28, 0.035)', _dark: 'rgba(255, 255, 255, 0.035)' },
-    // The selected tab's pill on its track: a step darker than the track,
-    // with a little of the purple, as on Material's own site. Not the pale
-    // purple of a call to action.
-    'tab.selected': {
-      default: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 10%, var(--chakra-colors-m3-surfaceDim))',
-      _dark: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 18%, var(--chakra-colors-m3-surfaceContainerHighest))',
-    },
     // A see-through white for controls over the song's colour wash, which
     // tints them a little. In dark, a faint light, so it doesn't glow.
     glass: { default: 'rgba(255, 255, 255, 0.7)', _dark: 'rgba(255, 255, 255, 0.08)' },
@@ -243,7 +236,7 @@ const components = {
     },
   },
   // Tabs as Material 3's own site draws them: one rounded track, the
-  // selected tab a pill that slides along it, between a segmented control
+  // selected tab a pill in the light purple that slides along it, between a segmented control
   // and a tab bar. The selected label goes bold (and its icon filled, in the
   // page). The pill is the indicator part, with the TabIndicator inside the
   // TabList; the track has a fixed width, since the indicator is only
@@ -271,7 +264,7 @@ const components = {
           color: 'm3.onSurfaceVariant',
           transition: `color ${EFFECTS_DURATION} ${EFFECTS_EASING}, background-color ${EFFECTS_DURATION} ${EFFECTS_EASING}`,
           '@media (hover: hover)': { '&:not([aria-selected=true]):hover': { bg: 'wash' } },
-          _selected: { color: 'm3.onSurface', fontWeight: '600' },
+          _selected: { color: 'm3.onPrimaryContainer', fontWeight: '600' },
           // Inside the tab: the track clips anything outside it.
           _focusVisible: { outline: '2px solid', outlineColor: 'm3.primary', outlineOffset: '-2px' },
         },
@@ -279,7 +272,7 @@ const components = {
           top: '0',
           bottom: '0',
           borderRadius: 'm3.full',
-          bg: 'tab.selected',
+          bg: 'm3.primaryContainer',
           // Chakra sets its own 200ms ease inline; the spring wins.
           transitionDuration: `${SPRING_DURATION} !important`,
           transitionTimingFunction: `${SPRING_EASING} !important`,
