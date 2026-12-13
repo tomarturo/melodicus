@@ -90,13 +90,15 @@ const semanticTokens = {
  * Button styles, Material 3 Expressive. Each works at any Chakra size: sm in
  * the row under the timeline, md in dialogs, lg for the homepage's big calls
  * to action (Open the demo, Find your song).
- *   loud:   filled, primary purple. The action answering what the person
- *           just did (Save loop, Update), and the Share button.
+ *   loud:   filled, primary purple. The main action: the one answering what
+ *           the person just did (Save loop, Update), the Share button, and
+ *           every dialog's confirming action (Save loop, Copy link, Log in),
+ *           except a destructive one, which is danger.
  *   loudInverse: loud for dark surfaces, an off-white fill with ink text.
  *           The demo card's button on the homepage.
  *   tonal:  the light purple container. The one standing control that leads,
  *           Play.
- *   pill:   neutral fill. Standing controls and dialog actions.
+ *   pill:   neutral fill. Standing controls, such as Restart.
  *   quiet:  outlined. Secondary choices beside a louder one (Cancel).
  *   danger: filled red. The action that destroys something for good (Delete
  *           account), only ever behind a confirmation.
