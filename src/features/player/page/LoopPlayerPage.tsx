@@ -134,12 +134,7 @@ const LoopPlayerPage = ({
         >
           <SongArt videoId={videoId} size={compact ? 44 : 48} />
           {edit ? (
-            <EditHeader
-              edit={edit}
-              compact={compact}
-              withSubline={splitTitle(title ?? '').artist !== null}
-              onRename={(name) => session.renameDraft(name)}
-            />
+            <EditHeader edit={edit} compact={compact} onRename={(name) => session.renameDraft(name)} />
           ) : (
             <Flex flex="1" minW="0" align="center" gap="4">
               <SongTitle title={title ?? ''} compact={compact} />
@@ -254,16 +249,14 @@ const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
 interface EditHeaderProps {
   edit: EditSession;
   compact: boolean;
-  /** Whether the song view has an artist line, which the name leaves room for so it sits where the title does. */
-  withSubline: boolean;
   onRename: (name: string) => void;
 }
 
-/** The loop's name where the song's title is, and its range at the end, where the song view has Share. */
-const EditHeader = ({ edit, compact, withSubline, onRename }: EditHeaderProps) => (
+/** The loop's name, centred beside the art, and its range at the end, where the song view has Share. */
+const EditHeader = ({ edit, compact, onRename }: EditHeaderProps) => (
   <Flex flex="1" minW="0" align="center" justify="space-between" gap="4">
     {/* As wide as a long name needs, not the whole of a desktop window. */}
-    <Box flex="1" minW="0" maxW="720px" pb={withSubline ? `${18 + 1}px` : undefined}>
+    <Box flex="1" minW="0" maxW="720px">
       <LoopNameInput edit={edit} compact={compact} onRename={onRename} />
     </Box>
     <Text
@@ -279,7 +272,7 @@ const EditHeader = ({ edit, compact, withSubline, onRename }: EditHeaderProps) =
   </Flex>
 );
 
-const LoopNameInput = ({ edit, compact, onRename }: Omit<EditHeaderProps, 'withSubline'>) => (
+const LoopNameInput = ({ edit, compact, onRename }: EditHeaderProps) => (
   <Input
     aria-label="Loop name"
     placeholder={edit.sectionId === null ? 'Name the new loop' : 'Unnamed'}
