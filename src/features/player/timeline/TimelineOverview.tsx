@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { Box, Flex, Icon, IconButton } from '@chakra-ui/react';
 import { MagnifyingGlassMinus, MagnifyingGlassPlus } from '@phosphor-icons/react';
 import type { EditSession } from '../loopSession';
-import type { TimelineLoop } from './LoopTimeline';
+import { tint, type TimelineLoop } from './LoopTimeline';
 import { MAX_ZOOM_LEVEL, timeToX, xToTime } from './timelineGeometry';
 import { onScrollFrame } from './onScrollFrame';
 import type { TimelineView } from './useTimelineView';
@@ -15,8 +15,8 @@ interface TimelineOverviewProps {
   draftColor: string;
 }
 
-// The secondary text colour: 3:1 or more against the bar, as a meaningful graphic needs.
-const MARK_COLOR = 'var(--chakra-colors-m3-onSurfaceVariant)';
+// Unmarked loops at 80% of their colour: the least that keeps every loop colour at 3:1 against the bar, light and dark.
+const MARK_STRENGTH = 80;
 
 /**
  * The whole song in miniature, which doubles as the timeline's scroll bar:
@@ -138,7 +138,7 @@ const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: Timelin
                 style={{
                   left: `${(loop.start_time / duration) * 100}%`,
                   width: `${((loop.end_time - loop.start_time) / duration) * 100}%`,
-                  backgroundColor: marked ? loop.color : MARK_COLOR,
+                  backgroundColor: marked ? loop.color : tint(loop.color, MARK_STRENGTH),
                   zIndex: marked ? 1 : 0,
                 }}
               />
