@@ -158,6 +158,8 @@ const components = {
       borderRadius: 'm3.largeIncreased',
       border: '2px solid transparent',
       bg: 'm3.surfaceContainer',
+      // Its own text colour, so it reads the same on any background.
+      color: 'm3.onSurface',
       transitionProperty: 'border-radius, background-color, border-color',
       transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
       transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,

@@ -49,8 +49,9 @@ const EDGE_SPEED_PX = 14;
 // The keyboard moves a handle this far, or a second with Shift.
 const NUDGE_SECONDS = 0.1;
 
-const TICK_COLOR = 'var(--chakra-colors-m3-outlineVariant)';
-const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+export const TICK_COLOR = 'var(--chakra-colors-m3-outlineVariant)';
+/** A loop's colour, mixed with transparency: how blocks are filled. */
+export const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
 
 type Drag = { pointerId: number; handle: 'start' | 'end' | 'body'; grabOffset: number; snappedTo: number | null; clientX: number };
 type Press = { pointerId: number; x: number; y: number; scrollLeft: number };
@@ -482,8 +483,6 @@ const GRIP_WIDTH = GRIP_LINE * 2 + 4;
 const Handle = ({ handle, color, time, duration, isActive, onKeyDown }: HandleProps) => {
   const isEnd = handle === 'end';
   const clock = formatClock(time, { tenths: true });
-  const tabWidth = isActive ? 20 : 16;
-  const gripLeft = (tabWidth - GRIP_WIDTH) / 2;
   return (
     <Box
       data-handle={handle}
@@ -512,39 +511,7 @@ const Handle = ({ handle, color, time, duration, isActive, onKeyDown }: HandlePr
       }}
       style={{ backgroundColor: color }}
     >
-      <Box
-        as="i"
-        position="absolute"
-        top="50%"
-        transform="translateY(-50%)"
-        w={`${tabWidth}px`}
-        h={isActive ? '58px' : '48px'}
-        // A tab on the outside of the line: rounder away from the loop.
-        borderLeftRadius={isEnd ? 'm3.extraSmall' : 'm3.medium'}
-        borderRightRadius={isEnd ? 'm3.medium' : 'm3.extraSmall'}
-        boxShadow="0 1px 3px rgb(0 0 0 / 0.25)"
-        transition="width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)"
-        sx={{
-          [isEnd ? 'left' : 'right']: '-1px',
-          // Two grip lines, each its own solid box at a whole-px offset. A
-          // box is snapped to whole device pixels, so both lines come out the
-          // same width wherever the tab lands (a gradient stripe at a
-          // fractional x does not).
-          '&::before, &::after': {
-            content: '""',
-            position: 'absolute',
-            top: '15px',
-            bottom: '15px',
-            width: `${GRIP_LINE}px`,
-            borderRadius: 'm3.full',
-            bg: 'white',
-            opacity: 0.9,
-          },
-          '&::before': { left: `${gripLeft}px` },
-          '&::after': { left: `${gripLeft + GRIP_WIDTH - GRIP_LINE}px` },
-        }}
-        style={{ backgroundColor: color }}
-      />
+      <GripTab isEnd={isEnd} isActive={isActive} color={color} />
       {isActive && (
         <Box
           as="span"
@@ -637,6 +604,51 @@ const Ruler = ({ first, last, width, scale, level, pps }: RulerProps) => {
     );
   }
   return <>{tiles}</>;
+};
+
+/**
+ * A handle's grip: a tab on the outside of the loop's edge, rounder away from
+ * the loop, with two grip lines. Bigger while held. Also drawn by the home
+ * page's pictures.
+ */
+export const GripTab = ({ isEnd, isActive = false, color }: { isEnd: boolean; isActive?: boolean; color: string }) => {
+  const tabWidth = isActive ? 20 : 16;
+  const gripLeft = (tabWidth - GRIP_WIDTH) / 2;
+  return (
+    <Box
+      as="i"
+      position="absolute"
+      top="50%"
+      transform="translateY(-50%)"
+      w={`${tabWidth}px`}
+      h={isActive ? '58px' : '48px'}
+      // A tab on the outside of the line: rounder away from the loop.
+      borderLeftRadius={isEnd ? 'm3.extraSmall' : 'm3.medium'}
+      borderRightRadius={isEnd ? 'm3.medium' : 'm3.extraSmall'}
+      boxShadow="0 1px 3px rgb(0 0 0 / 0.25)"
+      transition="width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)"
+      sx={{
+        [isEnd ? 'left' : 'right']: '-1px',
+        // Two grip lines, each its own solid box at a whole-px offset. A
+        // box is snapped to whole device pixels, so both lines come out the
+        // same width wherever the tab lands (a gradient stripe at a
+        // fractional x does not).
+        '&::before, &::after': {
+          content: '""',
+          position: 'absolute',
+          top: '15px',
+          bottom: '15px',
+          width: `${GRIP_LINE}px`,
+          borderRadius: 'm3.full',
+          bg: 'white',
+          opacity: 0.9,
+        },
+        '&::before': { left: `${gripLeft}px` },
+        '&::after': { left: `${gripLeft + GRIP_WIDTH - GRIP_LINE}px` },
+      }}
+      style={{ backgroundColor: color }}
+    />
+  );
 };
 
 export default LoopTimeline;

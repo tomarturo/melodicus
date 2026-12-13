@@ -220,7 +220,7 @@ interface LoopCardProps {
   onEdit?: () => void;
 }
 
-const LoopCard = ({ id, color, name, icon = false, range, isSelected, onSelect, onEdit }: LoopCardProps) => {
+export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onSelect, onEdit }: LoopCardProps) => {
   const styles = useStyleConfig('LoopCard');
   return (
     <Box

@@ -276,15 +276,15 @@ approved, remove the flag and the old components.
 
 Each phase is one pull request, or a few. Each one leaves `main` deployable.
 
-| Phase | Scope | Visible change | Size |
-| --- | --- | --- | --- |
-| 1 | Token generator, Material 3 semantic tokens, button variants, motion constants | The current UI in the new colours and shapes | M |
-| 2 | Pure timeline functions, controller selection and edit state, `updateSection`, with tests | None | M |
-| 3 | `LoopTimeline` and `TimelineOverview`, behind the flag | New timeline, flag only | L |
-| 4 | `LoopPlayerPage`: song row, band, cards, + tile, edit mode, footer, top message bar | The full new design, flag only | L |
-| — | Tablet and desktop design pass (decision 4) | — | Design |
-| 5 | Tablet and desktop layout, analytics, rewritten e2e tests, README text | — | M |
-| 6 | Turn the flag on for everyone. Delete the old timeline, `LoopPills`, `LoopSelectionBar`, `SectionNameModal`, `selection.ts` and wavesurfer, and update `HomeStory` | Live | S |
+| Phase | Scope | Visible change | Size | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Token generator, Material 3 semantic tokens, button variants, motion constants | The current UI in the new colours and shapes | M | Done (#54) |
+| 2 | Pure timeline functions, controller selection and edit state, `updateSection`, with tests | None | M | Done (#56) |
+| 3 | `LoopTimeline` and `TimelineOverview`, behind the flag | New timeline, flag only | L | Done (#57) |
+| 4 | `LoopPlayerPage`: song row, band, cards, + tile, edit mode, footer, top message bar | The full new design, flag only | L | Done (#58) |
+| — | Tablet and desktop design pass (decision 4) | — | Design | Done |
+| 5 | Tablet and desktop layout, analytics, rewritten e2e tests, README text | — | M | Done (#59) |
+| 6 | Turn the flag on for everyone. Delete the old timeline, `LoopPills`, `LoopSelectionBar`, `SectionNameModal`, `selection.ts` and wavesurfer, and update `HomeStory` | Live | S | Done |
 
 Later, outside this plan: the dark theme (decision 7), and restoring each
 song's last selected loop and speed.

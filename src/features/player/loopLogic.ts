@@ -11,7 +11,5 @@ export const shouldWrap = (time: number, loop: Loop): boolean =>
   // A zero-length loop would seek on every tick and pin playback in place.
   loop.end - loop.start > 0 && time >= loop.end;
 
-export const isSaveableLoop = (loop: Loop): boolean => loop.end - loop.start >= MIN_LOOP;
-
 /** The loop before anyone picks one: the whole video. */
 export const fullLoop = (duration: number): Loop => ({ start: 0, end: duration });

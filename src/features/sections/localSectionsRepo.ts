@@ -4,7 +4,6 @@ import {
   SectionSchema,
   newSectionId,
   withoutDuplicates,
-  type LoopTimes,
   type NewSection,
   type SavedSong,
   type SavedSongWithLoops,
@@ -85,26 +84,6 @@ export class LocalSectionsRepo implements SectionsRepository {
       if (key && (key === SONGS_KEY || key.startsWith(sectionsKey('')) || key.startsWith(LEGACY_PREFIX))) keys.push(key);
     }
     keys.forEach((key) => this.storage.removeItem(key));
-  }
-
-  async renameSection(videoId: string, sectionId: string, name: string | null): Promise<Section> {
-    this.migrateLegacy();
-    const sections = this.readSections(videoId);
-    const existing = sections.find((section) => section.id === sectionId);
-    if (!existing) throw new Error('That loop no longer exists.');
-    const renamed = { ...existing, name };
-    this.writeSections(videoId, sections.map((section) => (section.id === sectionId ? renamed : section)));
-    return renamed;
-  }
-
-  async retimeSection(videoId: string, sectionId: string, times: LoopTimes): Promise<Section> {
-    this.migrateLegacy();
-    const sections = this.readSections(videoId);
-    const existing = sections.find((section) => section.id === sectionId);
-    if (!existing) throw new Error('That loop no longer exists.');
-    const retimed = SectionSchema.parse({ ...existing, ...times });
-    this.writeSections(videoId, sections.map((section) => (section.id === sectionId ? retimed : section)));
-    return retimed;
   }
 
   async updateSection(videoId: string, sectionId: string, changes: NewSection): Promise<Section> {

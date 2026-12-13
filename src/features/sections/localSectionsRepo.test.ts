@@ -22,25 +22,13 @@ describe('LocalSectionsRepo', () => {
     expect(localStorage.getItem('chakra-ui-color-mode')).toBe('light');
   });
 
-  it('creates, renames and deletes loops', async () => {
+  it('creates and deletes loops', async () => {
     const repo = new LocalSectionsRepo();
     const created = await repo.createSection(video, { name: 'Solo', start_time: 30, end_time: 45.5 });
     expect(await repo.listSections(video.videoId)).toEqual([created]);
 
-    const renamed = await repo.renameSection(video.videoId, created.id, 'Outro solo');
-    expect(renamed.name).toBe('Outro solo');
-
     await repo.deleteSection(video.videoId, created.id);
     expect(await repo.listSections(video.videoId)).toEqual([]);
-  });
-
-  it('moves a loop’s start and end, keeping its name, and rejects an end before the start', async () => {
-    const repo = new LocalSectionsRepo();
-    const created = await repo.createSection(video, { name: 'Solo', start_time: 30, end_time: 45 });
-    const retimed = await repo.retimeSection(video.videoId, created.id, { start_time: 31.5, end_time: 47 });
-    expect(retimed).toEqual({ id: created.id, name: 'Solo', start_time: 31.5, end_time: 47 });
-    expect(await repo.listSections(video.videoId)).toEqual([retimed]);
-    await expect(repo.retimeSection(video.videoId, created.id, { start_time: 50, end_time: 40 })).rejects.toThrow();
   });
 
   it('updates a loop’s name and times together, and rejects an end before the start without writing', async () => {

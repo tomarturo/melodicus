@@ -16,7 +16,8 @@ test('a new visitor sees how it works, the demo and what they get', async ({ pag
   // the homepage still explains the product afterwards.
   await page.getByRole('link', { name: 'Open the demo' }).click();
   await expect(page).toHaveURL(/\/video\/b00h8iKaklQ$/);
-  await expect(page.getByRole('list', { name: 'Saved loops' }).getByRole('listitem')).toHaveCount(8);
+  // A card for each loop, after Full track's.
+  await expect(page.locator('[data-card-id]:not([data-card-id="full-track"])')).toHaveCount(8);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Tackle hard songs one part at a time' })).toBeVisible();
