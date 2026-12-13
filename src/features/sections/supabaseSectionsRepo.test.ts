@@ -39,20 +39,11 @@ describe('SupabaseSectionsRepo', () => {
     );
   });
 
-  it('renames and deletes loops', async () => {
+  it('creates and deletes loops', async () => {
     const repo = new SupabaseSectionsRepo(client, USER);
     const created = await repo.createSection(video, { name: 'A', start_time: 1, end_time: 2 });
-    expect((await repo.renameSection(video.videoId, created.id, 'B')).name).toBe('B');
     await repo.deleteSection(video.videoId, created.id);
     expect(await repo.listSections(video.videoId)).toEqual([]);
-  });
-
-  it('moves a loop’s start and end', async () => {
-    const repo = new SupabaseSectionsRepo(client, USER);
-    const created = await repo.createSection(video, { name: 'Solo', start_time: 30, end_time: 45 });
-    const retimed = await repo.retimeSection(video.videoId, created.id, { start_time: 31.5, end_time: 47 });
-    expect(retimed).toMatchObject({ id: created.id, name: 'Solo', start_time: 31.5, end_time: 47 });
-    expect(await repo.listSections(video.videoId)).toEqual([retimed]);
   });
 
   it('updates a loop’s name and times in one request, and refuses an end before the start without sending', async () => {

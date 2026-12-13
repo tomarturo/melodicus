@@ -83,7 +83,7 @@ test.describe('video page', () => {
     [820, 1180],
     [390, 844],
   ] as const) {
-    test(`fits a ${width}×${height} screen, with the album art inside the video area`, async ({ page }) => {
+    test(`fits a ${width}×${height} screen, with Play in view`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.addInitScript(
         (videoId) =>
@@ -94,19 +94,11 @@ test.describe('video page', () => {
         VIDEO_ID,
       );
       await page.goto(`/video/${VIDEO_ID}`);
-      await expect(page.locator('[part~="canvases"]')).toBeVisible();
+      await expect(page.getByTestId('loop-timeline')).toBeVisible();
 
       expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
-      await expect(page.getByRole('button', { name: 'Play or Pause' })).toBeInViewport();
-
-      const display = await page.getByTestId('video-display').boundingBox();
-      const art = await page.getByTestId('album-art').boundingBox();
-      expect(display && art).toBeTruthy();
-      expect(art!.y).toBeGreaterThanOrEqual(display!.y);
-      expect(art!.y + art!.height).toBeLessThanOrEqual(display!.y + display!.height + 0.5);
-      expect(art!.x).toBeGreaterThanOrEqual(display!.x);
-      expect(art!.x + art!.width).toBeLessThanOrEqual(display!.x + display!.width + 0.5);
-      expect(Math.abs(art!.width - art!.height)).toBeLessThan(1);
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-card-id="a"]')).toBeInViewport();
     });
   }
 });

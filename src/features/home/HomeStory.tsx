@@ -1,22 +1,17 @@
-import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react';
+import type { ElementType, ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Flex, Grid, GridItem, Heading, Icon, Image, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import {
   ArrowRight,
   MagnifyingGlass,
-  Minus,
   MusicNotes,
-  Plus,
   ShareFat,
-  CaretDown,
   Gauge,
   Repeat,
   UserCircleDashed,
 } from '@phosphor-icons/react';
-import { loopPillStyle } from '../player/timeline/LoopPills';
-import { LOOP_GRIP } from '../player/timeline/useWaveformTimeline';
-import { TICK_COLOR, tickPath } from '../player/timeline/timelineLogic';
 import { DEMO_LOOPS, DEMO_VIDEO_ID, demoPath } from './demo';
+import { DemoCards, LoopPicture, PartsPicture, SpeedPicture } from './PlayerPictures';
 
 /**
  * Below the search on the homepage, for someone new: how Melodicus works, a
@@ -24,45 +19,6 @@ import { DEMO_LOOPS, DEMO_VIDEO_ID, demoPath } from './demo';
  * app's own controls, so they read as the real thing.
  */
 
-const LOOP_FILL = 'rgba(128, 90, 213, 0.28)';
-// How many of the demo's loop names to show before summing up the rest.
-const DEMO_PILLS = 3;
-
-/** A loop name as it looks above the timeline, drawn with the player's own pill style. */
-const LoopPill = ({
-  children,
-  active = false,
-  display = 'flex',
-}: {
-  children: ReactNode;
-  active?: boolean;
-  display?: string | Record<string, string>;
-}) => (
-  <Flex as="li" display={display} align="center" px={3} fontWeight="medium" sx={loopPillStyle(active)}>
-    {children}
-  </Flex>
-);
-
-/**
- * "+N more" after a row of loop pills: the pill's own height and type size,
- * so its text sits on the same line as theirs.
- */
-const MorePill = ({
-  count,
-  display = 'flex',
-  color = 'fg.muted',
-}: {
-  count: number;
-  display?: string | Record<string, string>;
-  color?: string;
-}) => {
-  const { h, fontSize } = loopPillStyle(false);
-  return (
-    <Flex as="li" display={display} align="center" h={h as string} px={1} fontSize={fontSize as string} color={color}>
-      +{count} more
-    </Flex>
-  );
-};
 
 // ---------------------------------------------------------------- Pictures
 
@@ -113,75 +69,12 @@ const SearchPicture = () => (
   </Stack>
 );
 
-/** A loop edge's grip, at the player's own size: a full pill. */
-const Grip = ({ left }: { left: string }) => (
-  <Box
-    position="absolute"
-    top="50%"
-    left={left}
-    w={`${LOOP_GRIP.width}px`}
-    h={`${LOOP_GRIP.height}px`}
-    transform="translate(-50%, -50%)"
-    bg="white"
-    border={`${LOOP_GRIP.border}px solid`}
-    borderColor="purple.700"
-    borderRadius="full"
-  />
-);
-
-const LoopPicture = () => (
-  <Stack w="100%" spacing={3}>
-    <Flex as="ul" listStyleType="none" gap={1.5}>
-      <LoopPill>Full guitar solo</LoopPill>
-      <LoopPill active>Solo part 1</LoopPill>
-    </Flex>
-    <Box position="relative" h="56px" borderRadius="lg" bg="bg.muted" overflow="hidden">
-      <Box position="absolute" insetY={0} left={0} w="32%" bg="bg.mutedHover" />
-      <Box position="absolute" insetY={0} left="44%" w="30%" bg={LOOP_FILL} borderX="2px solid" borderColor="purple.700" />
-      <Grip left="44%" />
-      <Grip left="74%" />
-      <Box
-        position="absolute"
-        insetY={0}
-        left="58%"
-        w="2px"
-        bg="ink"
-        sx={{ animation: 'home-sweep 3.2s linear infinite', '@media (prefers-reduced-motion: reduce)': { animation: 'none' } }}
-      />
-    </Box>
-    <Box position="relative" h="16px" fontSize="xs" fontWeight="semibold" color="fg.muted" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      <Text as="span" position="absolute" left="44%" transform="translateX(-50%)">2:16</Text>
-      <Text as="span" position="absolute" left="74%" transform="translateX(-50%)">2:25</Text>
-    </Box>
-  </Stack>
-);
-
-const RATES = ['0.25', '0.5', '0.75', '1', '1.5', '2'];
-
-const SpeedPicture = () => (
-  <Stack align="center" spacing={3}>
-    <Flex h="40px" align="stretch" borderRadius="full" border="1px" borderColor="border.strong" bg="bg.muted" overflow="hidden" color="fg.default">
-      <Flex w="40px" align="center" justify="center"><Icon as={Minus} boxSize="16px" /></Flex>
-      <Flex w="84px" align="center" justify="center" gap={1.5} borderX="1px" borderColor="border.strong" fontWeight="semibold" color="fg.strong">
-        0.75x <Icon as={CaretDown} boxSize="12px" weight="bold" />
-      </Flex>
-      <Flex w="40px" align="center" justify="center"><Icon as={Plus} boxSize="16px" /></Flex>
-    </Flex>
-    <Flex gap={1} fontSize="xs" fontWeight="semibold" color="fg.placeholder" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      {RATES.map((rate) => (
-        <Box key={rate} px={1.5} py={0.5} borderRadius="md" bg={rate === '0.75' ? 'ink' : undefined} color={rate === '0.75' ? 'white' : undefined}>
-          {rate}
-        </Box>
-      ))}
-    </Flex>
-  </Stack>
-);
 
 // ---------------------------------------------------------------- Sections
 
 const STEPS = [
   { title: 'Find a song', body: 'Search by title and artist, or paste a YouTube link.', picture: <SearchPicture /> },
-  { title: 'Loop the hard part', body: 'Drag across the timeline to mark a section. It repeats until you stop it.', picture: <LoopPicture /> },
+  { title: 'Loop the hard part', body: 'Tap + for a new loop, then drag its edges to fit the part. It repeats until you stop it.', picture: <LoopPicture /> },
   { title: 'Slow it down', body: 'Drop to half speed to hear every note, then speed back up as it sticks.', picture: <SpeedPicture /> },
 ];
 
@@ -229,62 +122,47 @@ const DARK_BAND = {
   p: { base: 6, md: 8 },
 } as const;
 
-const DemoSong = () => {
-  const shown = DEMO_LOOPS.slice(0, DEMO_PILLS);
-  const rest = DEMO_LOOPS.length - shown.length;
-  return (
-    <Grid
-      as="section"
-      aria-labelledby="demo-song"
-      templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1.1fr) minmax(0, 1fr)' }}
-      gap={7}
-      alignItems="center"
-      {...DARK_BAND}
-    >
-      <Box>
-        <Heading id="demo-song" as="h2" size="lg" color="white" mb={2.5}>
-          Try it on a guitar solo
-        </Heading>
-        <Text color="chrome.fgMuted" fontSize="md" lineHeight="1.5" mb={6}>
-          {DEMO_LOOPS.length > 0
-            ? 'We’ve split the solo into short parts. Press play, pick a part, then slow it down.'
-            : 'Press play, drag across the timeline to loop a part, then slow it down.'}
-        </Text>
-        <Button
-          as={RouterLink}
-          to={demoPath()}
-          variant="loudInverse"
-          size="lg"
-          rightIcon={<Icon as={ArrowRight} weight="bold" boxSize="16px" />}
-        >
-          Open the demo
-        </Button>
-      </Box>
-      <Stack spacing={3} p={3.5} bg="chrome.raised" border="1px" borderColor="whiteAlpha.100" borderRadius="xl" aria-hidden>
-        <Image
-          src={`https://img.youtube.com/vi/${DEMO_VIDEO_ID}/hqdefault.jpg`}
-          alt=""
-          aspectRatio={16 / 9}
-          objectFit="cover"
-          borderRadius="lg"
-          bg="whiteAlpha.100"
-        />
-        {shown.length > 0 && (
-          <Flex as="ul" listStyleType="none" wrap="wrap" gap={1.5} align="center">
-            {shown.map((loop, index) => (
-              <LoopPill key={loop.name} active={index === 0}>
-                {loop.name}
-              </LoopPill>
-            ))}
-            {rest > 0 && (
-              <MorePill count={rest} color="chrome.fgMuted" />
-            )}
-          </Flex>
-        )}
-      </Stack>
-    </Grid>
-  );
-};
+const DemoSong = () => (
+  <Grid
+    as="section"
+    aria-labelledby="demo-song"
+    templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1.1fr) minmax(0, 1fr)' }}
+    gap={7}
+    alignItems="center"
+    {...DARK_BAND}
+  >
+    <Box>
+      <Heading id="demo-song" as="h2" size="lg" color="white" mb={2.5}>
+        Try it on a guitar solo
+      </Heading>
+      <Text color="chrome.fgMuted" fontSize="md" lineHeight="1.5" mb={6}>
+        {DEMO_LOOPS.length > 0
+          ? 'We’ve split the solo into short parts. Press play, pick a part, then slow it down.'
+          : 'Press play, tap + to loop a part, then slow it down.'}
+      </Text>
+      <Button
+        as={RouterLink}
+        to={demoPath()}
+        variant="loudInverse"
+        size="lg"
+        rightIcon={<Icon as={ArrowRight} weight="bold" boxSize="16px" />}
+      >
+        Open the demo
+      </Button>
+    </Box>
+    <Stack spacing={3} p={3.5} bg="chrome.raised" border="1px" borderColor="whiteAlpha.100" borderRadius="xl" aria-hidden>
+      <Image
+        src={`https://img.youtube.com/vi/${DEMO_VIDEO_ID}/hqdefault.jpg`}
+        alt=""
+        aspectRatio={16 / 9}
+        objectFit="cover"
+        borderRadius="lg"
+        bg="whiteAlpha.100"
+      />
+      {DEMO_LOOPS.length > 0 && <DemoCards />}
+    </Stack>
+  </Grid>
+);
 
 // ---------------------------------------------------------------- Built for practice
 
@@ -317,121 +195,6 @@ const FEATURES: Array<{ icon: ElementType; title: string; body: string; size: Si
 // ---- The big tile's picture: the demo's solo, broken into its parts.
 
 // The stretch of the song the picture shows, in seconds (2:10 to 3:05).
-const PARTS_FROM = 130;
-const PARTS_TO = 185;
-const at = (seconds: number) => `${((seconds - PARTS_FROM) / (PARTS_TO - PARTS_FROM)) * 100}%`;
-const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-
-const FULL_SOLO = DEMO_LOOPS[0];
-const SOLO_PARTS = DEMO_LOOPS.filter((loop) => loop.name?.startsWith('Solo part'));
-// The part shown as picked, with its grips and the playhead inside it.
-const PICKED = SOLO_PARTS[1];
-
-// Loop names under the track, kept to two rows: fewer on phones.
-const PILLS_SHOWN = { base: 3, md: 5 } as const;
-
-
-const PartsPills = () => (
-  <Flex as="ul" listStyleType="none" wrap="wrap" gap={1.5}>
-    {DEMO_LOOPS.slice(0, PILLS_SHOWN.md).map((loop, index) => (
-      <LoopPill key={loop.name} active={loop === PICKED} display={index < PILLS_SHOWN.base ? 'flex' : { base: 'none', md: 'flex' }}>
-        {loop.name}
-      </LoopPill>
-    ))}
-    <MorePill count={DEMO_LOOPS.length - PILLS_SHOWN.base} display={{ base: 'flex', md: 'none' }} />
-    <MorePill count={DEMO_LOOPS.length - PILLS_SHOWN.md} display={{ base: 'none', md: 'flex' }} />
-  </Flex>
-);
-
-/**
- * The player's tick lines for the stretch the picture shows, drawn by the
- * same code as the real track at this track's measured size.
- */
-const TrackTicks = ({ from, to }: { from: number; to: number }) => {
-  const ref = useRef<SVGSVGElement>(null);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  useEffect(() => {
-    const svg = ref.current;
-    if (!svg) return;
-    const measure = () => setSize({ width: Math.round(svg.clientWidth), height: Math.round(svg.clientHeight) });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(svg);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <Box
-      as="svg"
-      ref={ref}
-      position="absolute"
-      inset={0}
-      w="100%"
-      h="100%"
-      shapeRendering="crispEdges"
-      viewBox={size ? `0 0 ${size.width} ${size.height}` : undefined}
-      aria-hidden
-    >
-      {size && size.width > 0 && (
-        <path stroke={TICK_COLOR} strokeWidth={1} d={tickPath({ widthPx: size.width, heightPx: size.height, from, to })} />
-      )}
-    </Box>
-  );
-};
-
-const PartsPicture = () => (
-  <Stack spacing={4} aria-hidden>
-    <Box>
-      <Box position="relative" h={{ base: "72px", md: "88px" }} borderRadius="lg" bg="bg.muted" overflow="hidden">
-        {/* Over the track's fill, under the loops, as on the video page. */}
-        <TrackTicks from={PARTS_FROM} to={PARTS_TO} />
-        {SOLO_PARTS.map((loop) => {
-          const picked = loop === PICKED;
-          return (
-            <Box
-              key={loop.name}
-              position="absolute"
-              insetY={0}
-              left={at(loop.start_time)}
-              w={`calc(${at(loop.end_time)} - ${at(loop.start_time)})`}
-              bg={picked ? 'rgba(128, 90, 213, 0.45)' : LOOP_FILL}
-              borderX={picked ? '2px solid' : '1px solid'}
-              borderColor={picked ? 'purple.700' : 'purple.300'}
-            />
-          );
-        })}
-        {PICKED && (
-          <>
-            <Grip left={at(PICKED.start_time)} />
-            <Grip left={at(PICKED.end_time)} />
-            <Box
-              position="absolute"
-              insetY={0}
-              w="2px"
-              bg="ink"
-              left={at(PICKED.start_time)}
-              sx={{
-                '@keyframes home-parts-sweep': { from: { left: at(PICKED.start_time) }, to: { left: at(PICKED.end_time) } },
-                animation: 'home-parts-sweep 2.4s linear infinite',
-                '@media (prefers-reduced-motion: reduce)': { animation: 'none', left: at((PICKED.start_time + PICKED.end_time) / 2) },
-              }}
-            />
-          </>
-        )}
-      </Box>
-      {FULL_SOLO && (
-        <Box position="relative" h="18px" mt={2} fontSize="xs" fontWeight="semibold" color="fg.muted" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-          <Text as="span" position="absolute" left={at(FULL_SOLO.start_time)} transform="translateX(-50%)">
-            {formatClock(FULL_SOLO.start_time)}
-          </Text>
-          <Text as="span" position="absolute" left={at(FULL_SOLO.end_time)} transform="translateX(-50%)">
-            {formatClock(FULL_SOLO.end_time)}
-          </Text>
-        </Box>
-      )}
-    </Box>
-    <PartsPills />
-  </Stack>
-);
 
 const WhatYouGet = () => (
   <Box as="section" aria-labelledby="what-you-get">
@@ -559,7 +322,6 @@ const HomeStory = ({ onFindSong }: { onFindSong: () => void }) => (
     spacing={{ base: 14, md: 20 }}
     sx={{
       '@keyframes home-blink': { '50%': { opacity: 0 } },
-      '@keyframes home-sweep': { from: { left: '44%' }, to: { left: '74%' } },
     }}
   >
     <HowItWorks />

@@ -16,7 +16,6 @@ const LOOPS = [
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockYouTube(page, { player: true });
-  await page.addInitScript(() => localStorage.setItem('melodicus:player', 'next'));
 });
 
 const openWith = async (page: Page, loops = LOOPS, hash = '') => {

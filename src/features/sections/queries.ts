@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSectionsRepository } from './useSectionsRepository';
 import { storageOf, track } from '../../lib/analytics';
-import type { LoopTimes, NewSection, VideoRef } from './types';
+import type { NewSection, VideoRef } from './types';
 
 export const sectionKeys = {
   all: ['sections'] as const,
@@ -38,16 +38,6 @@ export function useSectionMutations(videoId: string) {
   return {
     create: useMutation({
       mutationFn: ({ video, loop }: { video: VideoRef; loop: NewSection }) => repo.createSection(video, loop),
-      onSettled: refresh,
-    }),
-    rename: useMutation({
-      mutationFn: ({ sectionId, name }: { sectionId: string; name: string | null }) =>
-        repo.renameSection(videoId, sectionId, name),
-      onSettled: refresh,
-    }),
-    retime: useMutation({
-      mutationFn: ({ sectionId, times }: { sectionId: string; times: LoopTimes }) =>
-        repo.retimeSection(videoId, sectionId, times),
       onSettled: refresh,
     }),
     update: useMutation({

@@ -3,7 +3,6 @@ import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useMediaQuer
 import { Minus, Pause, Play, Plus, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import MorphButton from '../../../components/MorphButton';
-import { PLAYBACK_RATES } from '../../../PlaybackRateSelector';
 import { loopColorVar } from '../../../theme/loopColors';
 import type { ButtonSize } from '../../../theme/shape';
 import { formatLoopRange } from '../../../utils/formatTime';
@@ -116,7 +115,7 @@ const LoopPlayerPage = ({
               <Heading as="h1" flex="1" minW="0" fontSize={compact ? '20px' : '24px'} lineHeight="1.15" fontWeight="700" letterSpacing="-0.01em" noOfLines={2}>
                 {title ?? ''}
               </Heading>
-              <ShareButton videoId={videoId} savedSections={sections} look="row" />
+              <ShareButton videoId={videoId} savedSections={sections} />
             </Flex>
           )}
         </Box>
@@ -232,6 +231,9 @@ const EditHeader = ({ edit, compact, onRename }: { edit: EditSession; compact: b
     </Text>
   </Box>
 );
+
+/** The speeds on offer, slowest first. */
+const PLAYBACK_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 /** Speed as a connected group: slower, the speed (tap for 1×), faster. */
 const SpeedControl = ({ rate, size, onChange }: { rate: number; size: ButtonSize; onChange: (rate: number) => void }) => {

@@ -40,9 +40,6 @@ export interface SectionsRepository {
   readonly kind: 'local' | 'remote';
   listSections(videoId: string): Promise<Section[]>;
   createSection(video: VideoRef, input: NewSection): Promise<Section>;
-  renameSection(videoId: string, sectionId: string, name: string | null): Promise<Section>;
-  /** Moves a saved loop's start and end. */
-  retimeSection(videoId: string, sectionId: string, times: LoopTimes): Promise<Section>;
   /**
    * Sets a saved loop's name, start and end together, in one write, so a
    * failure can't leave it renamed but not moved. Rejects an end that isn't
