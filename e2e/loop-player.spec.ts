@@ -136,7 +136,6 @@ test('a new loop is the seconds just played; its end snaps to another loop’s e
   await page.waitForTimeout(100);
   await page.getByRole('button', { name: 'New loop' }).click();
   await expect(page.getByTestId('loop-range')).toHaveText('1:02 → 1:10');
-  await expect(page.getByTestId('loop-length')).toHaveText('8 s');
   // Not one of the saved loops: no Delete.
   await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
 
@@ -148,7 +147,6 @@ test('a new loop is the seconds just played; its end snaps to another loop’s e
   await page.mouse.up();
   await expect(page.getByTestId('snap-guide')).toHaveCount(0);
   await expect(page.getByTestId('loop-range')).toHaveText('1:02 → 1:14');
-  await expect(page.getByTestId('loop-length')).toHaveText('12 s');
 
   await page.getByRole('textbox', { name: 'Loop name' }).fill('Hook again');
   await page.getByRole('button', { name: 'Save', exact: true }).click();

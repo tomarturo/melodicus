@@ -6,7 +6,7 @@ import ActionBanner from '../../../components/ActionBanner';
 import MorphButton from '../../../components/MorphButton';
 import { loopColorVar } from '../../../theme/loopColors';
 import type { ButtonSize } from '../../../theme/shape';
-import { formatLoopLength, formatLoopRange } from '../../../utils/formatTime';
+import { formatLoopRange } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
 import ShareButton from '../../sharing/ShareButton';
 import { SongArt, SongWash } from './SongArt';
@@ -134,7 +134,12 @@ const LoopPlayerPage = ({
         >
           <SongArt videoId={videoId} size={compact ? 44 : 48} />
           {edit ? (
-            <EditHeader edit={edit} compact={compact} onRename={(name) => session.renameDraft(name)} />
+            <EditHeader
+              edit={edit}
+              compact={compact}
+              withSubline={splitTitle(title ?? '').artist !== null}
+              onRename={(name) => session.renameDraft(name)}
+            />
           ) : (
             <Flex flex="1" minW="0" align="center" gap="4">
               <SongTitle title={title ?? ''} compact={compact} />
@@ -214,85 +219,91 @@ const LoopPlayerPage = ({
   );
 };
 
-/**
- * The song's title. A YouTube title like "Artist - Song" splits into a quiet
- * artist line over the song's name.
- */
-/** The header's small line: the artist over a song, the range over a loop being edited. */
-const HEADER_KICKER = { fontSize: '13px', lineHeight: '18px', fontWeight: '500', color: 'm3.onSurfaceVariant', mb: '1px' } as const;
+/** The header's small line under the song's name: the artist. */
+const HEADER_SUBLINE = { fontSize: '13px', lineHeight: '18px', fontWeight: '500', color: 'm3.onSurfaceVariant', mt: '1px' } as const;
 /** The header's title line: the song's name, or the loop's name in edit mode. */
 const titleType = (compact: boolean) =>
   ({ fontSize: compact ? '20px' : '22px', lineHeight: '1.2', fontWeight: '600', letterSpacing: '-0.02em' }) as const;
 const titleLineHeight = (compact: boolean) => (compact ? 20 : 22) * 1.2;
-/** A small line and one title line, in either view. */
+/** One title line and the small line under it, in either view. */
 const headerMinHeight = (compact: boolean) => 18 + 1 + titleLineHeight(compact);
 
-const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
+/** A YouTube title like "Artist - Song" splits into the song's name and its artist. */
+const splitTitle = (title: string) => {
   const at = title.indexOf(' - ');
-  const artist = at > 0 ? title.slice(0, at) : null;
-  const song = at > 0 ? title.slice(at + 3) : title;
+  return at > 0 ? { song: title.slice(at + 3), artist: title.slice(0, at) } : { song: title, artist: null };
+};
+
+/** The song's name, with its artist in a quiet line under it. */
+const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
+  const { song, artist } = splitTitle(title);
   return (
     <Box flex="1" minW="0">
-      {artist && (
-        <Text {...HEADER_KICKER} noOfLines={1}>
-          {artist}
-        </Text>
-      )}
       <Heading as="h1" {...titleType(compact)} noOfLines={2}>
         {song}
       </Heading>
+      {artist && (
+        <Text {...HEADER_SUBLINE} noOfLines={1}>
+          {artist}
+        </Text>
+      )}
     </Box>
   );
 };
 
-/** The loop's range over its name, and its length at the end, where the song view has Share. */
-const EditHeader = ({ edit, compact, onRename }: { edit: EditSession; compact: boolean; onRename: (name: string) => void }) => (
+interface EditHeaderProps {
+  edit: EditSession;
+  compact: boolean;
+  /** Whether the song view has an artist line, which the name leaves room for so it sits where the title does. */
+  withSubline: boolean;
+  onRename: (name: string) => void;
+}
+
+/** The loop's name where the song's title is, and its range at the end, where the song view has Share. */
+const EditHeader = ({ edit, compact, withSubline, onRename }: EditHeaderProps) => (
   <Flex flex="1" minW="0" align="center" justify="space-between" gap="4">
-    <EditTitle edit={edit} compact={compact} onRename={onRename} />
+    {/* As wide as a long name needs, not the whole of a desktop window. */}
+    <Box flex="1" minW="0" maxW="720px" pb={withSubline ? `${18 + 1}px` : undefined}>
+      <LoopNameInput edit={edit} compact={compact} onRename={onRename} />
+    </Box>
     <Text
-      data-testid="loop-length"
+      data-testid="loop-range"
       flex="none"
       fontSize="15px"
       fontWeight="500"
       color="m3.onSurfaceVariant"
       sx={{ fontVariantNumeric: 'tabular-nums' }}
     >
-      {formatLoopLength(edit.draft.start_time, edit.draft.end_time)}
+      {formatLoopRange(edit.draft.start_time, edit.draft.end_time)}
     </Text>
   </Flex>
 );
 
-const EditTitle = ({ edit, compact, onRename }: { edit: EditSession; compact: boolean; onRename: (name: string) => void }) => (
-  // As wide as a long name needs, not the whole of a desktop window.
-  <Box flex="1" minW="0" maxW="720px">
-    <Text {...HEADER_KICKER} data-testid="loop-range" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      {formatLoopRange(edit.draft.start_time, edit.draft.end_time)}
-    </Text>
-    <Input
-      aria-label="Loop name"
-      placeholder={edit.sectionId === null ? 'Name the new loop' : 'Unnamed'}
-      value={edit.draft.name}
-      maxLength={40}
-      autoComplete="off"
-      variant="unstyled"
-      {...titleType(compact)}
-      // The song title's line height exactly, its dashed underline included.
-      h={`${titleLineHeight(compact)}px`}
-      py="0"
-      borderRadius="0"
-      borderBottom="1.5px dashed"
-      borderColor="m3.outlineVariant"
-      _focusVisible={{ borderBottomStyle: 'solid', borderColor: 'm3.primary' }}
-      _placeholder={{ color: 'm3.onSurfaceVariant' }}
-      onChange={(event) => onRename(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          event.currentTarget.blur();
-        }
-      }}
-    />
-  </Box>
+const LoopNameInput = ({ edit, compact, onRename }: Omit<EditHeaderProps, 'withSubline'>) => (
+  <Input
+    aria-label="Loop name"
+    placeholder={edit.sectionId === null ? 'Name the new loop' : 'Unnamed'}
+    value={edit.draft.name}
+    maxLength={40}
+    autoComplete="off"
+    variant="unstyled"
+    {...titleType(compact)}
+    // The song title's line height exactly, its dashed underline included.
+    h={`${titleLineHeight(compact)}px`}
+    py="0"
+    borderRadius="0"
+    borderBottom="1.5px dashed"
+    borderColor="m3.outlineVariant"
+    _focusVisible={{ borderBottomStyle: 'solid', borderColor: 'm3.primary' }}
+    _placeholder={{ color: 'm3.onSurfaceVariant' }}
+    onChange={(event) => onRename(event.target.value)}
+    onKeyDown={(event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        event.currentTarget.blur();
+      }
+    }}
+  />
 );
 
 /** The speeds on offer, slowest first. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertDurationToSeconds, formatClock, formatLoopLength, formatLoopRange, formatSecondsToDuration, roundSeconds } from './formatTime';
+import { convertDurationToSeconds, formatClock, formatLoopRange, formatSecondsToDuration, roundSeconds } from './formatTime';
 
 describe('convertDurationToSeconds', () => {
   it.each([
@@ -55,13 +55,5 @@ describe('formatLoopRange', () => {
   it('rounds to the tenth', () => {
     expect(formatLoopRange(34.4, 42.37)).toBe('0:34.4 → 0:42.4');
     expect(formatLoopRange(10, 14.96)).toBe('0:10 → 0:15');
-  });
-});
-
-describe('formatLoopLength', () => {
-  it('shows a tenth only where the length has one', () => {
-    expect(formatLoopLength(62, 74)).toBe('12 s');
-    expect(formatLoopLength(8, 17.5)).toBe('9.5 s');
-    expect(formatLoopLength(34.4, 42.37)).toBe('8 s');
   });
 });
