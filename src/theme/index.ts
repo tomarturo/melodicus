@@ -280,7 +280,7 @@ const components = {
         gap: '1.5',
         h: '7',
         px: '2.5',
-        borderRadius: 'm3.medium',
+        borderRadius: 'm3.full',
         border: '1px solid',
         borderColor: 'hairline.strong',
         bg: 'wash',
