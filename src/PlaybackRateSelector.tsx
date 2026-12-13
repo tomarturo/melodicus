@@ -2,12 +2,10 @@ import type { ChangeEvent } from 'react';
 import { Box, Flex, IconButton, Select, type SystemStyleObject } from '@chakra-ui/react';
 import { CaretDown, Plus, Minus } from '@phosphor-icons/react';
 import { HOVER_EDGE, HOVER_RING } from './theme';
+import { BUTTON_SHAPES } from './theme/shape';
 
-/**
- * The playback row's standard height, shared with Restart. Phones keep 44px,
- * the smallest comfortable tap target; desktop goes to 40px.
- */
-export const CONTROL_HEIGHT = { base: '44px', md: '40px' } as const;
+/** The playback row's standard height: a md button's, like Restart beside it. */
+export const CONTROL_HEIGHT = `${BUTTON_SHAPES.md.height}px`;
 
 const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 

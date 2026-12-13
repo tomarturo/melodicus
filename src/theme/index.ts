@@ -2,6 +2,7 @@ import { extendTheme, type ThemeConfig } from '@chakra-ui/react';
 import { m3Dark, m3Light, type M3Role } from './m3Tokens';
 import { LOOP_COLORS } from './loopColors';
 import { EFFECTS_DURATION, EFFECTS_EASING, SPRING_DURATION, SPRING_EASING } from './motion';
+import { BUTTON_SHAPES, m3Radii, shapeVars, type ButtonSize } from './shape';
 
 const config: ThemeConfig = {
   // Light only for now; dark values arrive with the color-mode toggle.
@@ -105,10 +106,11 @@ const semanticTokens = {
  *   dangerTonal: the light red container. Delete beside Cancel and Save,
  *           where Undo follows.
  *
- * Every button is a pill at rest, and its corners tighten when pressed, with
- * a spring. The rest radius is half the size's height: a radius larger than
- * that looks the same, but would spend most of the animation out of sight.
- * A button given a height of its own needs a matching borderRadius.
+ * Shapes are Material 3 Expressive's, and belong to the size (see shape.ts):
+ * every button is a pill at rest and its corners tighten when pressed, with a
+ * spring. data-shape="square" gives the size's square shape instead, and a
+ * selected toggle (aria-pressed) swaps round and square. Set a size, never a
+ * height or a radius of a button's own, so the shapes stay right.
  *
  * Hover and press lay the label's colour over the fill, at 8% and 10%:
  * Material's state layers.
@@ -140,11 +142,11 @@ const filled = (base: string, on: string) => ({
   _disabled: disabledFilled,
 });
 
-/** Pill at rest (half the height), tighter when pressed: Material's pressed shapes. */
-const shape = (height: number, pressed: number) => ({
-  borderRadius: `${height / 2}px`,
-  _active: { borderRadius: `${pressed}px` },
-});
+/** A size: its height, and its shapes as CSS variables that baseStyle reads. */
+const buttonSize = (size: ButtonSize, rest: Record<string, unknown> = {}) => {
+  const shape = BUTTON_SHAPES[size];
+  return { h: `${shape.height}px`, minW: `${shape.height}px`, ...rest, ...shapeVars(shape) };
+};
 
 const components = {
   // Every dialog: the content panel's off-white and its rounded corners.
@@ -161,12 +163,20 @@ const components = {
       transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
       // Material's disabled colours replace Chakra's faded opacity.
       _disabled: { opacity: 1, cursor: 'not-allowed', boxShadow: 'none' },
+      // The size's shapes (shape.ts). Round at rest, or square; a selected
+      // toggle swaps them; pressed tightens either. Later rules win.
+      borderRadius: 'var(--shape-round)',
+      '&[data-shape="square"], &[aria-pressed="true"]': { borderRadius: 'var(--shape-square)' },
+      '&[data-shape="square"][aria-pressed="true"]': { borderRadius: 'var(--shape-round)' },
+      '&:not(:disabled):active, &[data-active]': { borderRadius: 'var(--shape-pressed)' },
     },
     sizes: {
-      xs: shape(24, 6),
-      sm: shape(32, 8),
-      md: shape(40, 8),
-      lg: { h: '52px', minW: '52px', px: 8, fontSize: 'md', ...shape(52, 12) },
+      xs: buttonSize('xs'),
+      sm: buttonSize('sm'),
+      md: buttonSize('md'),
+      lg: buttonSize('lg', { px: 8, fontSize: 'md' }),
+      xl: buttonSize('xl', { px: 6, fontSize: 'md' }),
+      '2xl': buttonSize('2xl', { px: 12, fontSize: '2xl' }),
     },
     variants: {
       loud: filled('m3.primary', 'm3.onPrimary'),
@@ -200,4 +210,4 @@ const styles = {
   },
 };
 
-export const theme = extendTheme({ config, semanticTokens, components, styles });
+export const theme = extendTheme({ config, semanticTokens, components, styles, radii: m3Radii });

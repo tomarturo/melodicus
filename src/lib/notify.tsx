@@ -84,7 +84,6 @@ const NoticeView = ({ tone = 'neutral', title, description, action, icon, onClos
         size="xs"
         variant="ghost"
         color="whiteAlpha.800"
-        borderRadius="md"
         _hover={{ bg: 'whiteAlpha.200', color: 'white' }}
         onClick={onClose}
         flexShrink={0}
