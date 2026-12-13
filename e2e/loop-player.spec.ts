@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VIDEO_ID, VIDEO_TITLE, mockSupabase, mockYouTube, signIn } from './fixtures';
 
-// The new loop player, behind its flag (?player=next, remembered on the device):
-// the timeline, the loop cards, edit mode and the playback controls.
+// The loop player: the timeline, the loop cards, edit mode and the playback controls.
 
 const LOOPS = [
   { id: 'a', name: 'Intro riff', start_time: 8, end_time: 16 },

@@ -9,15 +9,21 @@ interface MorphButtonProps extends Omit<HTMLChakraProps<'button'>, 'children'> {
   /** The shape it takes now; changing it morphs from the last one with a spring. */
   shape: MorphShape;
   size?: keyof typeof MORPH_BUTTON_SIZES;
+  /** Turn the shape slowly while true, as a sign that something is going on. Stopping holds the angle, and a later start carries on from it. */
+  spin?: boolean;
   children: ReactNode;
 }
+
+/** How long one full turn takes while spinning. */
+const SPIN_DURATION = '12s';
 
 /**
  * Material 3 Expressive's shape-morphing button: a tonal fill clipped to one
  * of MORPH_SHAPES, springing from shape to shape, and scaling down a little
  * while pressed. The fill takes Material's state layers on hover and press.
+ * With spin, the shape turns slowly; reduced motion keeps it still.
  */
-const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, size = 'lg', children, ...rest }, ref) => {
+const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, size = 'lg', spin = false, children, ...rest }, ref) => {
   const px = MORPH_BUTTON_SIZES[size];
   return (
     <chakra.button
@@ -42,7 +48,8 @@ const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, si
         '&:active': { transform: 'scale(0.9)' },
         '&:active > [data-fill]': { bg: 'color-mix(in srgb, var(--on) 10%, var(--fill))' },
         '&:focus-visible': { outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '2px', borderRadius: 'm3.full' },
-        '@media (prefers-reduced-motion: reduce)': { '&, & > [data-fill]': { transition: 'none' } },
+        '@keyframes morph-button-spin': { to: { transform: 'rotate(1turn)' } },
+        '@media (prefers-reduced-motion: reduce)': { '&, & > [data-fill]': { transition: 'none', animation: 'none' } },
       }}
       {...rest}
     >
@@ -53,7 +60,8 @@ const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, si
         inset="0"
         bg="var(--fill)"
         transition={`clip-path 0.6s ${SPRING_EASING}, background-color ${EFFECTS_DURATION} ${EFFECTS_EASING}`}
-        style={{ clipPath: MORPH_SHAPES[shape] }}
+        animation={`morph-button-spin ${SPIN_DURATION} linear infinite`}
+        style={{ clipPath: MORPH_SHAPES[shape], animationPlayState: spin ? 'running' : 'paused' }}
       />
       <Box position="relative" display="grid" placeItems="center">
         {children}
