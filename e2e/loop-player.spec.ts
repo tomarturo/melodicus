@@ -492,8 +492,10 @@ test('a failed save shows an error that a tap elsewhere doesn’t close, and kee
   const alert = page.getByRole('alert').filter({ hasText: 'Couldn’t save the loop' });
   await expect(alert).toBeVisible();
   // Unlike other notices, an error stays through a tap elsewhere, and its own time.
-  // The range's left end: the notice sits at the top, over the middle of the header.
-  await page.getByTestId('loop-range').click({ position: { x: 4, y: 4 } });
+  // A tap on the track past the loop, which only moves the playhead; the notice
+  // covers the top of the header on a phone.
+  const track = await page.getByTestId('loop-timeline').boundingBox();
+  await page.getByTestId('loop-timeline').click({ position: { x: track!.width - 24, y: track!.height / 2 } });
   await page.waitForTimeout(5000);
   await expect(alert).toBeVisible();
   // Still editing, so Save is there to try again.
