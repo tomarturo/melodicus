@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Section } from '../sections/types';
-import { draftToSection, isDraftChanged, LoopSession } from './loopSession';
+import { draftToSection, isDraftChanged, LoopSession, type LoopSessionEvent } from './loopSession';
 import { PlayerController } from './playerController';
 
 /** Just enough of YT.Player for the controller, with a settable clock. */
@@ -313,5 +313,57 @@ describe('LoopSession timeline taps and focus', () => {
     session.syncSections([solo, { ...fromLink, id: 'saved-7' }]);
     expect(session.getState().selectedId).toBe('saved-7');
     expect(controller.getState()).toMatchObject({ loopOrigin: 'saved-7', loop: { start: 62, end: 74 } });
+  });
+});
+
+describe('LoopSession reports', () => {
+  let events: LoopSessionEvent[];
+  beforeEach(() => {
+    events = [];
+    session = new LoopSession(controller, (event) => events.push(event));
+  });
+
+  it('where each selection came from', () => {
+    session.select(solo);
+    session.tapTimeline(130, part1);
+    session.tapTimeline(135, part1); // A seek inside the selected loop, not a selection.
+    session.selectFullTrack();
+    expect(events).toEqual([
+      { type: 'select', source: 'card' },
+      { type: 'select', source: 'timeline' },
+    ]);
+  });
+
+  it('opening a saved loop and a new one', () => {
+    session.openEdit(solo);
+    session.cancelEdit(sections);
+    playTo(60);
+    session.openEdit();
+    expect(events.filter((event) => event.type === 'edit_open')).toEqual([
+      { type: 'edit_open', isNew: false },
+      { type: 'edit_open', isNew: true },
+    ]);
+  });
+
+  it('Cancel, whether anything changed, and Undo', () => {
+    session.openEdit(solo);
+    session.cancelEdit(sections);
+    session.openEdit(solo);
+    session.moveDraft({ start_time: 130, end_time: 164 });
+    const cancelled = session.cancelEdit(sections)!;
+    session.reopenEdit(cancelled);
+    expect(events.filter((event) => event.type !== 'edit_open')).toEqual([
+      { type: 'edit_cancel', changed: false },
+      { type: 'edit_cancel', changed: true },
+      { type: 'edit_cancel_undo' },
+    ]);
+  });
+
+  it('nothing for leaving edit mode without a Cancel, or for saving', () => {
+    session.openEdit(solo);
+    session.closeEdit(sections);
+    session.openEdit(solo);
+    session.finishEdit(solo);
+    expect(events.map((event) => event.type)).toEqual(['edit_open', 'edit_open']);
   });
 });
