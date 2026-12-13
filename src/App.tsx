@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ChakraProvider } from '@chakra-ui/react';
+import '@fontsource-variable/inter/opsz.css';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/work-sans';
 import { createQueryClient } from './lib/queryClient';

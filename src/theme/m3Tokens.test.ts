@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toCSSVar } from '@chakra-ui/react';
-import { buildTokens } from '../../scripts/m3-tokens/scheme.mjs';
+import { TUNED, buildTokens } from '../../scripts/m3-tokens/scheme.mjs';
 import { M3_SOURCES, m3Dark, m3Light } from './m3Tokens';
 import { LOOP_COLORS, loopColorToken, loopColorVar } from './loopColors';
 import { theme } from './index';
@@ -28,12 +28,28 @@ describe('Material 3 colour tokens', () => {
     expect(m3Dark).toEqual(dark);
   });
 
-  it('keep the app’s own colours where they already were', () => {
-    // The content panel's off-white is the light surface, ink is the light
-    // text and the dark surface, and primary is the purple family.
+  it('keep the panel’s off-white, and take the hand-tuned roles', () => {
     expect(m3Light.surface).toBe(M3_SOURCES.neutral);
-    expect(m3Light.onSurface).toBe(M3_SOURCES.ink);
-    expect(m3Dark.surface).toBe(M3_SOURCES.ink);
+    for (const [role, hex] of Object.entries(TUNED.light)) expect(m3Light[role as keyof typeof m3Light]).toBe(hex);
+    for (const [role, hex] of Object.entries(TUNED.dark)) expect(m3Dark[role as keyof typeof m3Dark]).toBe(hex);
+  });
+
+  it('lift the dark panel off the frame', () => {
+    // The rounded panel has to read inside the near-black frame around it.
+    const frame = (theme.semanticTokens.colors as Record<string, { _dark?: string }>)['chrome.bg']!._dark!;
+    expect(luminance(m3Dark.surface)).toBeGreaterThan(luminance(frame));
+    expect(contrast(m3Dark.surface, frame)).toBeGreaterThanOrEqual(1.05);
+  });
+
+  it('keep secondary text readable at small sizes on the panel', () => {
+    expect(contrast(m3Light.onSurfaceVariant, m3Light.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(m3Dark.onSurfaceVariant, m3Dark.surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keep the purple label readable on the purple buttons', () => {
+    // Filled purple buttons are primaryContainer with a primary label.
+    expect(contrast(m3Light.primary, m3Light.primaryContainer)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(m3Dark.primary, m3Dark.primaryContainer)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('are registered in the theme with light and dark values', () => {

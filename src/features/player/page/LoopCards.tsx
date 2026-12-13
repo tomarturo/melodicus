@@ -159,7 +159,9 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
         minW="0"
         gap="2"
         overflowX="auto"
-        py="1"
+        // Room for the cards' shadows, which the scroller would clip.
+        py="2.5"
+        my="-1.5"
         pl="4"
         pr="2"
         sx={{
@@ -253,7 +255,7 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
         _focusVisible={{ outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '-3px' }}
         onClick={onSelect}
       >
-        <Box as="b" fontSize="16px" fontWeight="650" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
+        <Box as="b" fontSize="16px" fontWeight="600" letterSpacing="-0.01em" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
           {icon ? (
             <Icon as={MusicNotesSimple} boxSize="18px" verticalAlign="-3px" mr="1" />
           ) : (
@@ -273,7 +275,7 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
           icon={<Icon as={PencilSimple} boxSize="20px" />}
           size="md"
           mr="1.5"
-          bg="color-mix(in srgb, var(--card-color) 22%, transparent)"
+          bg="color-mix(in srgb, var(--card-color) 14%, transparent)"
           color="m3.onSurface"
           _hover={{ bg: 'color-mix(in srgb, var(--card-color) 30%, transparent)' }}
           _active={{ bg: 'color-mix(in srgb, var(--card-color) 34%, transparent)' }}
