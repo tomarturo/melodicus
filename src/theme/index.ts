@@ -41,6 +41,10 @@ const DARK_OVERRIDES: Partial<Record<M3Role, string>> = {
   onSurfaceVariant: '#9C9CA6',
   outline: '#5E5E68',
   outlineVariant: '#2E2E34',
+  // Delete drawn like Save in dark: a dark red fill as far from the panel as
+  // the purple container, with a light red label (9:1).
+  errorContainer: '#401A1C',
+  onErrorContainer: '#FFB4AB',
 };
 // Exploration: Notion-warm light text, a touch softer than ink.
 const LIGHT_OVERRIDES: Partial<Record<M3Role, string>> = {
@@ -74,7 +78,7 @@ const semanticTokens = {
     // there's no shadow and a darker edge would vanish.
     'edge.tonal': {
       default: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 25%, var(--chakra-colors-m3-primaryContainer))',
-      _dark: 'color-mix(in srgb, #FFFFFF 12%, var(--chakra-colors-m3-primaryContainer))',
+      _dark: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 25%, var(--chakra-colors-m3-primaryContainer))',
     },
     'edge.danger': {
       default: 'color-mix(in srgb, #1F1E1C 15%, var(--chakra-colors-m3-error))',
@@ -82,7 +86,7 @@ const semanticTokens = {
     },
     'edge.dangerTonal': {
       default: 'color-mix(in srgb, var(--chakra-colors-m3-error) 25%, var(--chakra-colors-m3-errorContainer))',
-      _dark: 'color-mix(in srgb, #FFFFFF 12%, var(--chakra-colors-m3-errorContainer))',
+      _dark: 'color-mix(in srgb, var(--chakra-colors-m3-error) 25%, var(--chakra-colors-m3-errorContainer))',
     },
     'edge.inverse': { default: 'color-mix(in srgb, #1F1E1C 10%, var(--chakra-colors-bg-panel))' },
     // The wash over the panel, as a solid colour.

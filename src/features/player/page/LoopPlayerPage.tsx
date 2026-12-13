@@ -142,12 +142,6 @@ const LoopPlayerPage = ({
             flex="none"
             align="center"
             gap="3"
-            pl="4"
-            pr="2"
-            py="2"
-            borderRadius="m3.large"
-            bg="m3.primaryContainer"
-            color="m3.onPrimaryContainer"
           >
             <Text flex="1" fontSize="15px">
               {linkLoopCount === 1 ? 'A loop from a shared link' : `${linkLoopCount} loops from a shared link`}
