@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useMediaQuery } from '@chakra-ui/react';
 import { Minus, Pause, Play, Plus, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
+import ActionBanner from '../../../components/ActionBanner';
 import MorphButton from '../../../components/MorphButton';
 import { loopColorVar } from '../../../theme/loopColors';
 import type { ButtonSize } from '../../../theme/shape';
@@ -137,15 +138,16 @@ const LoopPlayerPage = ({
           )}
         </Flex>
         {linkLoopCount > 0 && !edit && (
-          // An inset banner on the neutral wash.
-          <Flex mx="4" flex="none" align="center" gap="3" pl="4" pr="2" py="2" borderRadius="m3.large" bg="wash">
-            <Text flex="1" fontSize="15px">
-              {linkLoopCount === 1 ? 'A loop from a shared link' : `${linkLoopCount} loops from a shared link`}
-            </Text>
-            <Button variant="loud" size="sm" isLoading={isSavingSong} loadingText="Saving" onClick={onSaveSong}>
-              Save song
-            </Button>
-          </Flex>
+          <ActionBanner
+            mx="4"
+            size={buttonSize}
+            message={linkLoopCount === 1 ? 'A loop from a shared link' : `${linkLoopCount} loops from a shared link`}
+            action={
+              <Button variant="loud" size={buttonSize} px="5" fontSize="16px" isLoading={isSavingSong} loadingText="Saving" onClick={onSaveSong}>
+                Save song
+              </Button>
+            }
+          />
         )}
         <LoopBand
           controller={controller}
