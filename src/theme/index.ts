@@ -68,6 +68,8 @@ const semanticTokens = {
     hairline: { default: 'rgba(31, 30, 28, 0.07)', _dark: 'rgba(255, 255, 255, 0.08)' },
     'hairline.strong': { default: 'rgba(31, 30, 28, 0.09)', _dark: 'rgba(255, 255, 255, 0.13)' },
     wash: { default: 'rgba(31, 30, 28, 0.035)', _dark: 'rgba(255, 255, 255, 0.035)' },
+    // The wash over the panel, as a solid colour.
+    'wash.solid': { default: '#F2F1EE', _dark: '#1B1B1E' },
     tick: { default: 'rgba(31, 30, 28, 0.18)', _dark: 'rgba(255, 255, 255, 0.14)' },
     'ink.hover': { default: '#2B2C30' },
     'ink.active': { default: '#3A3B40' },
@@ -122,6 +124,11 @@ const semanticTokens = {
     raised: {
       default: '0 1px 2px rgba(31, 30, 28, 0.06), 0 2px 6px rgba(31, 30, 28, 0.05)',
       _dark: '0 0 #0000',
+    },
+    // The raised shadow as a filter, for shapes cut out with clip-path.
+    drop: {
+      default: 'drop-shadow(0 1px 1px rgba(31, 30, 28, 0.07)) drop-shadow(0 2px 4px rgba(31, 30, 28, 0.06))',
+      _dark: 'none',
     },
     segment: {
       default: '0 1px 2px rgba(31, 30, 28, 0.07), 0 3px 8px rgba(31, 30, 28, 0.06)',

@@ -15,8 +15,30 @@ interface MorphButtonProps extends Omit<HTMLChakraProps<'button'>, 'children'> {
    * on from the angle it's at.
    */
   spin?: number;
+  /**
+   * brand: Material's tonal purple. neutral: the warm grey of the other
+   * standing controls, with their light stroke and gentle shadow following
+   * the shape.
+   */
+  tone?: 'brand' | 'neutral';
   children: ReactNode;
 }
+
+const TONES = {
+  brand: {
+    '--fill': 'var(--chakra-colors-m3-primaryContainer)',
+    '--on': 'var(--chakra-colors-m3-onPrimaryContainer)',
+    '--stroke': 'transparent',
+    '--drop': 'none',
+  },
+  neutral: {
+    // Opaque, where the pill buttons' wash is see-through: the stroke layer sits beneath it.
+    '--fill': 'var(--chakra-colors-wash-solid)',
+    '--on': 'var(--chakra-colors-m3-onSurface)',
+    '--stroke': 'var(--chakra-colors-hairline-strong)',
+    '--drop': 'var(--chakra-shadows-drop)',
+  },
+} as const;
 
 /** How long one full turn takes at a spin of 1. */
 const SPIN_MS = 12_000;
@@ -29,7 +51,7 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * while pressed. The fill takes Material's state layers on hover and press.
  * With spin, the shape turns; reduced motion keeps it still.
  */
-const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, size = 'lg', spin = 0, children, ...rest }, ref) => {
+const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, size = 'lg', spin = 0, tone = 'brand', children, ...rest }, ref) => {
   const px = MORPH_BUTTON_SIZES[size];
   const fillRef = useRef<HTMLDivElement>(null);
   const turnRef = useRef<Animation | null>(null);
@@ -71,30 +93,41 @@ const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, si
       p="0"
       border="0"
       bg="none"
-      color="m3.onPrimaryContainer"
+      color="var(--on)"
       cursor="pointer"
       transition={`transform 0.3s ${SPRING_EASING}`}
       sx={{
-        '--fill': 'var(--chakra-colors-m3-primaryContainer)',
-        '--on': 'var(--chakra-colors-m3-onPrimaryContainer)',
-        '&:hover > [data-fill]': { bg: 'color-mix(in srgb, var(--on) 8%, var(--fill))' },
+        ...TONES[tone],
+        '&:hover [data-fill]': { bg: 'color-mix(in srgb, var(--on) 8%, var(--fill))' },
         '&:active': { transform: 'scale(0.9)' },
-        '&:active > [data-fill]': { bg: 'color-mix(in srgb, var(--on) 10%, var(--fill))' },
+        '&:active [data-fill]': { bg: 'color-mix(in srgb, var(--on) 10%, var(--fill))' },
         '&:focus-visible': { outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '2px', borderRadius: 'm3.full' },
-        '@media (prefers-reduced-motion: reduce)': { '&, & > [data-fill]': { transition: 'none' } },
+        '@media (prefers-reduced-motion: reduce)': { '&, & [data-fill], & [data-stroke]': { transition: 'none' } },
       }}
       {...rest}
     >
-      <Box
-        data-fill
-        aria-hidden
-        position="absolute"
-        inset="0"
-        bg="var(--fill)"
-        transition={`clip-path 0.6s ${SPRING_EASING}, background-color ${EFFECTS_DURATION} ${EFFECTS_EASING}`}
-        ref={fillRef}
-        style={{ clipPath: MORPH_SHAPES[shape] }}
-      />
+      {/* The shadow sits on a layer that doesn't turn, so it always falls downward. */}
+      <Box aria-hidden position="absolute" inset="0" sx={{ filter: 'var(--drop)' }}>
+        <Box ref={fillRef} position="absolute" inset="0">
+          {/* The stroke: the shape in the stroke colour, with the fill 1px inside it. */}
+          <Box
+            data-stroke
+            position="absolute"
+            inset="0"
+            bg="var(--stroke)"
+            transition={`clip-path 0.6s ${SPRING_EASING}`}
+            style={{ clipPath: MORPH_SHAPES[shape] }}
+          />
+          <Box
+            data-fill
+            position="absolute"
+            inset={tone === 'neutral' ? '1px' : '0'}
+            bg="var(--fill)"
+            transition={`clip-path 0.6s ${SPRING_EASING}, background-color ${EFFECTS_DURATION} ${EFFECTS_EASING}`}
+            style={{ clipPath: MORPH_SHAPES[shape] }}
+          />
+        </Box>
+      </Box>
       <Box position="relative" display="grid" placeItems="center">
         {children}
       </Box>

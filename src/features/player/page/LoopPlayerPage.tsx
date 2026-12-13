@@ -185,6 +185,7 @@ const LoopPlayerPage = ({
         <MorphButton
           shape={isPlaying ? 'cookie9' : 'circle'}
           spin={isPlaying ? playbackRate : 0}
+          tone="neutral"
           size={compact ? 'md' : 'lg'}
           aria-label={isPlaying ? 'Pause' : 'Play'}
           onClick={() => controller.togglePlay()}
