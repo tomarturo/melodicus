@@ -187,13 +187,12 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
 const NewLoopTile = ({ hasLoops, onNew, ...rest }: { hasLoops: boolean; onNew: () => void } & ButtonProps) =>
   hasLoops ? (
     <IconButton
-      variant="pill"
+      variant="loud"
       size="xl"
       data-shape="square"
       aria-label="New loop"
       minW="64px"
-      color="m3.primary"
-      icon={<Icon as={Plus} weight="bold" boxSize="26px" />}
+      icon={<Icon as={Plus} weight="bold" boxSize="30px" />}
       onClick={onNew}
       {...rest}
     />
