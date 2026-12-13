@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildTokens } from '../../scripts/m3-tokens/scheme.mjs';
-import { m3Dark, m3Light } from './m3Tokens';
+import { M3_SOURCES, m3Dark, m3Light } from './m3Tokens';
 import { LOOP_COLORS, loopColorToken } from './loopColors';
 import { theme } from './index';
 
@@ -10,6 +10,14 @@ describe('Material 3 colour tokens', () => {
     const { light, dark } = buildTokens();
     expect(m3Light).toEqual(light);
     expect(m3Dark).toEqual(dark);
+  });
+
+  it('keep the app’s own colours where they already were', () => {
+    // The content panel's off-white is the light surface, ink is the light
+    // text and the dark surface, and primary is the purple family.
+    expect(m3Light.surface).toBe(M3_SOURCES.neutral);
+    expect(m3Light.onSurface).toBe(M3_SOURCES.ink);
+    expect(m3Dark.surface).toBe(M3_SOURCES.ink);
   });
 
   it('are registered in the theme with light and dark values', () => {
