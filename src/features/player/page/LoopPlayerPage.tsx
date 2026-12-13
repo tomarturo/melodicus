@@ -9,6 +9,7 @@ import type { ButtonSize } from '../../../theme/shape';
 import { formatLoopRange } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
 import ShareButton from '../../sharing/ShareButton';
+import { SongArt, SongWash } from './SongArt';
 import type { EditSession, LoopSession, LoopSessionState } from '../loopSession';
 import type { PlayerController } from '../playerController';
 import LoopBand from '../timeline/LoopBand';
@@ -117,7 +118,9 @@ const LoopPlayerPage = ({
   }, [edit]);
 
   return (
-    <Flex direction="column" flex="1" minH="360px" h="100%" overflow="hidden" bg="m3.surface">
+    // Isolated, so the song's wash can sit behind everything else on the page.
+    <Flex direction="column" flex="1" minH="360px" h="100%" overflow="hidden" bg="m3.surface" position="relative" isolation="isolate">
+      <SongWash videoId={videoId} top="0" left="0" right="0" h={`${(viewHeaderHeight ?? 48) + (compact ? 18 : 22)}px`} zIndex={-1} />
       <Flex as="main" direction="column" gap={compact ? '10px' : '14px'} pt="2" pb="2" flex="1" minH="0">
         {/* The header keeps the song view's height in edit mode, so nothing below moves. */}
         <Flex
@@ -125,9 +128,11 @@ const LoopPlayerPage = ({
           px="4"
           flex="none"
           align="center"
+          gap="3"
           minH={`${headerMinHeight(compact)}px`}
           h={edit && viewHeaderHeight ? `${viewHeaderHeight}px` : undefined}
         >
+          <SongArt videoId={videoId} size={compact ? 44 : 48} />
           {edit ? (
             <EditHeader edit={edit} compact={compact} onRename={(name) => session.renameDraft(name)} />
           ) : (
