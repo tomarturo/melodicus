@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
 import { Box, chakra, type HTMLChakraProps } from '@chakra-ui/react';
 import { MORPH_SHAPES, type MorphShape } from '../theme/shape';
 import { EFFECTS_DURATION, EFFECTS_EASING, SPRING_EASING } from '../theme/motion';
@@ -9,16 +9,55 @@ interface MorphButtonProps extends Omit<HTMLChakraProps<'button'>, 'children'> {
   /** The shape it takes now; changing it morphs from the last one with a spring. */
   shape: MorphShape;
   size?: keyof typeof MORPH_BUTTON_SIZES;
+  /**
+   * How fast the shape turns, as a multiple of its usual pace (one turn in
+   * SPIN_MS); 0 holds it still. A change of pace, a stop or a start carries
+   * on from the angle it's at.
+   */
+  spin?: number;
   children: ReactNode;
 }
+
+/** How long one full turn takes at a spin of 1. */
+const SPIN_MS = 12_000;
+
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 /**
  * Material 3 Expressive's shape-morphing button: a tonal fill clipped to one
  * of MORPH_SHAPES, springing from shape to shape, and scaling down a little
  * while pressed. The fill takes Material's state layers on hover and press.
+ * With spin, the shape turns; reduced motion keeps it still.
  */
-const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, size = 'lg', children, ...rest }, ref) => {
+const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, size = 'lg', spin = 0, children, ...rest }, ref) => {
   const px = MORPH_BUTTON_SIZES[size];
+  const fillRef = useRef<HTMLDivElement>(null);
+  const turnRef = useRef<Animation | null>(null);
+
+  // The Web Animations API, not a CSS animation: changing a CSS animation's
+  // duration jumps the angle, where updatePlaybackRate carries on smoothly.
+  useEffect(() => {
+    const fill = fillRef.current;
+    if (!fill || typeof fill.animate !== 'function' || reducedMotion()) return;
+    if (spin > 0) {
+      turnRef.current ??= fill.animate([{ transform: 'rotate(0turn)' }, { transform: 'rotate(1turn)' }], {
+        duration: SPIN_MS,
+        iterations: Infinity,
+      });
+      turnRef.current.updatePlaybackRate(spin);
+      turnRef.current.play();
+    } else {
+      turnRef.current?.pause();
+    }
+  }, [spin]);
+  useEffect(
+    () => () => {
+      turnRef.current?.cancel();
+      turnRef.current = null;
+    },
+    [],
+  );
+
   return (
     <chakra.button
       ref={ref}
@@ -53,6 +92,7 @@ const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, si
         inset="0"
         bg="var(--fill)"
         transition={`clip-path 0.6s ${SPRING_EASING}, background-color ${EFFECTS_DURATION} ${EFFECTS_EASING}`}
+        ref={fillRef}
         style={{ clipPath: MORPH_SHAPES[shape] }}
       />
       <Box position="relative" display="grid" placeItems="center">
