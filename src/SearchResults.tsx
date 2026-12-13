@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Box,
@@ -12,6 +12,7 @@ import {
 } from '@chakra-ui/react';
 import SearchQuotaError from './SearchQuotaError';
 import SongSearchBar from './components/SongSearchBar';
+import { readSongInput } from './features/search/songInput';
 import SongListRow, { SongPill } from './features/songs/SongListRow';
 import { useSavedSongsQuery } from './features/sections/queries';
 import { SearchQuotaExceededError, searchVideos } from './lib/youtube';
@@ -36,12 +37,16 @@ const LoadingRows = () => (
 
 const SearchResults = () => {
   const { query = '' } = useParams();
+  // Only a real search reaches YouTube. A link in the address (typed, or an
+  // old bookmark) opens its video, or shows what's wrong with it, without
+  // spending search quota.
+  const input = readSongInput(query);
 
   // Cached for the session: going back to a search costs no quota.
   const search = useQuery({
     queryKey: ['youtube-search', query],
     queryFn: () => searchVideos(query),
-    enabled: query.trim().length > 0,
+    enabled: input.kind === 'search',
     staleTime: Infinity,
     retry: false,
   });
@@ -68,8 +73,12 @@ const SearchResults = () => {
     );
   }
 
+  if (input.kind === 'video') return <Navigate to={`/video/${input.videoId}`} replace />;
+
   let results;
-  if (search.isPending) {
+  if (input.kind !== 'search') {
+    results = null;
+  } else if (search.isPending) {
     results = <LoadingRows />;
   } else if (search.isError) {
     results = (

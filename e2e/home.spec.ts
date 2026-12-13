@@ -41,9 +41,23 @@ test('the one search bar searches for a song, or opens a pasted YouTube link', a
   await page.getByRole('search').getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('Enter a song title & artist, or paste a YouTube link.')).toBeVisible();
 
-  await search.fill('https://www.youtube.com/@someone');
-  await search.press('Enter');
-  await expect(page.getByText('That link isn’t a YouTube video.')).toBeVisible();
+  // Wrong or broken links each say why, and never search.
+  let searches = 0;
+  await page.route('**/api/youtube-search**', (route) => {
+    searches += 1;
+    return route.fulfill({ json: { items: [] } });
+  });
+  for (const [link, message] of [
+    ['https://www.youtube.com/@someone', 'That YouTube link isn’t to a video.'],
+    ['vimeo.com/123', 'Only YouTube links work here.'],
+    ['https://youtu.be/dQw4w9', 'That link looks cut off.'],
+  ]) {
+    await search.fill(link!);
+    await search.press('Enter');
+    await expect(page.getByText(message!)).toBeVisible();
+  }
+  expect(searches).toBe(0);
+  await expect(page).toHaveURL(/\/$/);
 
   await search.fill('youtu.be/dQw4w9WgXcQ');
   await search.press('Enter');

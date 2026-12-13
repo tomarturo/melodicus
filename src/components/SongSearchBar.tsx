@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Box, Icon, IconButton, Input, InputGroup, InputRightElement } from '@chakra-ui/react';
 import { MagnifyingGlass } from '@phosphor-icons/react';
 import { searchPath } from '../lib/youtube';
-import { readSongInput } from '../features/search/songInput';
+import { SONG_INPUT_ERRORS, readSongInput, songInputError, type SongInputError } from '../features/search/songInput';
 import HintRow from './HintRow';
 
 interface SongSearchBarProps {
@@ -11,11 +11,6 @@ interface SongSearchBarProps {
   initialValue?: string;
   inputRef?: Ref<HTMLInputElement>;
 }
-
-const ERRORS = {
-  empty: 'Enter a song title & artist, or paste a YouTube link.',
-  badLink: 'That link isn’t a YouTube video.',
-} as const;
 
 /**
  * One bar for finding a song: a song title and artist searches YouTube, a
@@ -25,19 +20,25 @@ const ERRORS = {
 const SongSearchBar = ({ initialValue = '', inputRef }: SongSearchBarProps) => {
   const navigate = useNavigate();
   const [value, setValue] = useState(initialValue);
-  const [error, setError] = useState<keyof typeof ERRORS | null>(null);
+  // A link that came in as a search (an old address, say) shows its problem
+  // straight away; an empty bar has none yet.
+  const [error, setError] = useState<SongInputError | null>(() =>
+    initialValue.trim() ? songInputError(readSongInput(initialValue)) : null,
+  );
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const input = readSongInput(value);
-    if (input.kind === 'empty' || input.kind === 'badLink') {
-      setError(input.kind);
+    const problem = songInputError(input);
+    if (problem) {
+      setError(problem);
       return;
     }
     if (input.kind === 'video') {
       navigate(`/video/${input.videoId}`);
       return;
     }
+    if (input.kind !== 'search') return;
     localStorage.setItem('recentSearchQuery', input.query);
     navigate(searchPath(input.query));
   };
@@ -68,7 +69,7 @@ const SongSearchBar = ({ initialValue = '', inputRef }: SongSearchBarProps) => {
       </InputGroup>
       <Box mt="3">
         <HintRow tone={error ? 'error' : 'tip'} badge={error ? 'try again' : 'pro tip'}>
-          {error ? ERRORS[error] : 'Be specific. Include a title and artist.'}
+          {error ? SONG_INPUT_ERRORS[error] : 'Be specific. Include a title and artist.'}
         </HintRow>
       </Box>
     </Box>
