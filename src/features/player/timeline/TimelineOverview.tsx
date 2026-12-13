@@ -15,7 +15,7 @@ interface TimelineOverviewProps {
   draftColor: string;
 }
 
-const MARK_COLOR = 'var(--chakra-colors-m3-outlineVariant)';
+const MARK_COLOR = 'var(--chakra-colors-hairline-strong)';
 
 /**
  * The whole song in miniature, which doubles as the timeline's scroll bar:
@@ -108,7 +108,8 @@ const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: Timelin
         flex="1"
         h="36px"
         borderRadius="m3.large"
-        bg="m3.surface"
+        border="1px solid"
+        borderColor="hairline.strong"
         overflow="hidden"
         cursor={zoomedOut ? 'default' : 'pointer'}
         sx={{ touchAction: 'none', '&:focus-visible': { outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '2px' } }}
@@ -149,9 +150,9 @@ const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: Timelin
           bottom="0"
           minW="22px"
           borderRadius="m3.large"
-          border="2.5px solid"
+          border="1.5px solid"
           borderColor="m3.onSurface"
-          bg="color-mix(in srgb, var(--chakra-colors-m3-onSurface) 8%, transparent)"
+          bg="color-mix(in srgb, var(--chakra-colors-m3-onSurface) 5%, transparent)"
           cursor="grab"
           zIndex={2}
           visibility={zoomedOut ? 'hidden' : 'visible'}

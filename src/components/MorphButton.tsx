@@ -71,12 +71,12 @@ const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, si
       p="0"
       border="0"
       bg="none"
-      color="m3.onPrimaryContainer"
+      color="m3.surface"
       cursor="pointer"
       transition={`transform 0.3s ${SPRING_EASING}`}
       sx={{
-        '--fill': 'var(--chakra-colors-m3-primaryContainer)',
-        '--on': 'var(--chakra-colors-m3-onPrimaryContainer)',
+        '--fill': 'var(--chakra-colors-m3-onSurface)',
+        '--on': 'var(--chakra-colors-m3-surface)',
         '&:hover > [data-fill]': { bg: 'color-mix(in srgb, var(--on) 8%, var(--fill))' },
         '&:active': { transform: 'scale(0.9)' },
         '&:active > [data-fill]': { bg: 'color-mix(in srgb, var(--on) 10%, var(--fill))' },

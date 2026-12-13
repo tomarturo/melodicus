@@ -24,8 +24,34 @@ const INK = '#161719';
  * scripts/m3-tokens), as m3.primary, m3.surfaceContainer and so on. Each has
  * its dark value ready for when the colour-mode toggle arrives.
  */
+// Exploration: dark surfaces lifted off the frame, Linear-style, so the
+// rounded container still reads inside the black frame; and a crisper purple.
+const DARK_OVERRIDES: Partial<Record<M3Role, string>> = {
+  primary: '#A78BFA',
+  onPrimary: '#14082E',
+  primaryContainer: '#2A2147',
+  onPrimaryContainer: '#DCD0FF',
+  surface: '#131316',
+  surfaceContainerLowest: '#0E0E10',
+  surfaceContainerLow: '#17171A',
+  surfaceContainer: '#1B1B1F',
+  surfaceContainerHigh: '#222226',
+  surfaceContainerHighest: '#2A2A2F',
+  onSurface: '#EDEDEF',
+  onSurfaceVariant: '#9C9CA6',
+  outline: '#5E5E68',
+  outlineVariant: '#2E2E34',
+};
+// Exploration: Notion-warm light text, a touch softer than ink.
+const LIGHT_OVERRIDES: Partial<Record<M3Role, string>> = {
+  onSurface: '#1F1E1C',
+  onSurfaceVariant: '#76746F',
+};
 const m3Colors = Object.fromEntries(
-  (Object.keys(m3Light) as M3Role[]).map((role) => [`m3.${role}`, { default: m3Light[role], _dark: m3Dark[role] }]),
+  (Object.keys(m3Light) as M3Role[]).map((role) => [
+    `m3.${role}`,
+    { default: LIGHT_OVERRIDES[role] ?? m3Light[role], _dark: DARK_OVERRIDES[role] ?? m3Dark[role] },
+  ]),
 );
 
 /** The loop colours as loop.0 to loop.5; loopColorToken picks one by position. */
@@ -38,6 +64,11 @@ const semanticTokens = {
     ...m3Colors,
     ...loopColors,
     ink: { default: INK },
+    // Exploration: hairlines and faint washes in place of tonal grey fills.
+    hairline: { default: 'rgba(31, 30, 28, 0.10)', _dark: 'rgba(255, 255, 255, 0.08)' },
+    'hairline.strong': { default: 'rgba(31, 30, 28, 0.16)', _dark: 'rgba(255, 255, 255, 0.13)' },
+    wash: { default: 'rgba(31, 30, 28, 0.035)', _dark: 'rgba(255, 255, 255, 0.035)' },
+    tick: { default: 'rgba(31, 30, 28, 0.18)', _dark: 'rgba(255, 255, 255, 0.14)' },
     'ink.hover': { default: '#2B2C30' },
     'ink.active': { default: '#3A3B40' },
     // The content panels' colours point at the Material 3 roles (m3.*), each
@@ -77,7 +108,7 @@ const semanticTokens = {
 
     // The dark frame keeps its own colours: Material has no role for it.
     // The dark frame around the panels: page background and sidebar.
-    'chrome.bg': { default: INK },
+    'chrome.bg': { default: INK, _dark: '#060607' },
     'chrome.raised': { default: '#1F2023' },
     'chrome.fg': { default: 'whiteAlpha.900' },
     'chrome.fgMuted': { default: 'whiteAlpha.600' },
@@ -155,18 +186,20 @@ const components = {
   // Material 3 Expressive's selected shape.
   LoopCard: {
     baseStyle: {
-      borderRadius: 'm3.largeIncreased',
-      border: '2px solid transparent',
-      bg: 'm3.surfaceContainer',
+      borderRadius: 'm3.large',
+      border: '1px solid',
+      borderColor: 'hairline.strong',
+      bg: 'wash',
       // Its own text colour, so it reads the same on any background.
       color: 'm3.onSurface',
-      transitionProperty: 'border-radius, background-color, border-color',
-      transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
-      transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
+      transitionProperty: 'border-radius, background-color, border-color, box-shadow',
+      transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
+      transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
       _selected: {
-        borderRadius: 'm3.extraLarge',
+        borderRadius: 'm3.largeIncreased',
         borderColor: 'var(--card-color)',
-        bg: 'color-mix(in srgb, var(--card-color) 20%, var(--chakra-colors-m3-surface))',
+        boxShadow: 'inset 0 0 0 0.5px var(--card-color)',
+        bg: 'color-mix(in srgb, var(--card-color) 9%, var(--chakra-colors-m3-surface))',
       },
     },
   },
@@ -203,7 +236,11 @@ const components = {
       loud: filled('m3.primary', 'm3.onPrimary'),
       loudInverse: filled('bg.panel', 'ink'),
       tonal: filled('m3.primaryContainer', 'm3.onPrimaryContainer'),
-      pill: filled('m3.surfaceContainerHighest', 'm3.onSurface'),
+      pill: {
+        ...filled('wash', 'm3.onSurface'),
+        border: '1px solid',
+        borderColor: 'hairline.strong',
+      },
       quiet: {
         bg: 'transparent',
         color: 'm3.onSurfaceVariant',
@@ -231,4 +268,9 @@ const styles = {
   },
 };
 
-export const theme = extendTheme({ config, semanticTokens, components, styles, radii: m3Radii });
+const fonts = {
+  body: `'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`,
+  heading: `'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`,
+};
+
+export const theme = extendTheme({ config, semanticTokens, components, styles, fonts, radii: m3Radii });

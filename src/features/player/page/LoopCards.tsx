@@ -185,12 +185,13 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
 const NewLoopTile = ({ hasLoops, onNew, ...rest }: { hasLoops: boolean; onNew: () => void } & ButtonProps) =>
   hasLoops ? (
     <IconButton
-      variant="loud"
+      variant="pill"
       size="xl"
       data-shape="square"
       aria-label="New loop"
       minW="64px"
-      icon={<Icon as={Plus} weight="bold" boxSize="30px" />}
+      color="m3.primary"
+      icon={<Icon as={Plus} weight="bold" boxSize="26px" />}
       onClick={onNew}
       {...rest}
     />
@@ -253,7 +254,7 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
         _focusVisible={{ outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '-3px' }}
         onClick={onSelect}
       >
-        <Box as="b" fontSize="16px" fontWeight="650" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
+        <Box as="b" fontSize="15px" fontWeight="560" letterSpacing="-0.01em" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
           {icon ? (
             <Icon as={MusicNotesSimple} boxSize="18px" verticalAlign="-3px" mr="1" />
           ) : (
@@ -261,7 +262,7 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
           )}
           {name}
         </Box>
-        <Flex as="span" align="center" gap="3px" fontSize="14px" color="m3.onSurfaceVariant" whiteSpace="nowrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        <Flex as="span" align="center" gap="3px" fontSize="13px" color="m3.onSurfaceVariant" whiteSpace="nowrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>
           {range[0]}
           <Icon as={ArrowRight} boxSize="14px" aria-label="to" />
           {range[1]}
@@ -273,7 +274,7 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
           icon={<Icon as={PencilSimple} boxSize="20px" />}
           size="md"
           mr="1.5"
-          bg="color-mix(in srgb, var(--card-color) 22%, transparent)"
+          bg="color-mix(in srgb, var(--card-color) 14%, transparent)"
           color="m3.onSurface"
           _hover={{ bg: 'color-mix(in srgb, var(--card-color) 30%, transparent)' }}
           _active={{ bg: 'color-mix(in srgb, var(--card-color) 34%, transparent)' }}

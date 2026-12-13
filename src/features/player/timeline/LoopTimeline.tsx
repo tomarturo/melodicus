@@ -49,7 +49,7 @@ const EDGE_SPEED_PX = 14;
 // The keyboard moves a handle this far, or a second with Shift.
 const NUDGE_SECONDS = 0.1;
 
-export const TICK_COLOR = 'var(--chakra-colors-m3-outlineVariant)';
+export const TICK_COLOR = 'var(--chakra-colors-tick)';
 /** A loop's colour, mixed with transparency: how blocks are filled. */
 export const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
 
@@ -312,8 +312,8 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
           transition: 'opacity 0.25s',
           zIndex: 7,
         },
-        '&::before': { left: 0, bgGradient: 'linear(to-r, m3.surfaceContainer 20%, transparent)' },
-        '&::after': { right: 0, bgGradient: 'linear(to-l, m3.surfaceContainer 20%, transparent)' },
+        '&::before': { left: 0, bgGradient: 'linear(to-r, m3.surface 20%, transparent)' },
+        '&::after': { right: 0, bgGradient: 'linear(to-l, m3.surface 20%, transparent)' },
         '&[data-more-left]::before, &[data-more-right]::after': { opacity: 1 },
       }}
     >
@@ -373,8 +373,10 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
                     transition="background-color 0.2s, opacity 0.2s"
                     style={{
                       ...block(loop),
-                      backgroundColor: tint(loop.color, selected ? 34 : 22),
-                      boxShadow: selected ? `inset 3px 0 0 ${loop.color}, inset -3px 0 0 ${loop.color}` : undefined,
+                      backgroundColor: tint(loop.color, selected ? 16 : 10),
+                      boxShadow: selected
+                        ? `inset 0 0 0 1.5px ${loop.color}`
+                        : `inset 0 0 0 1px ${tint(loop.color, 50)}`,
                     }}
                   />
                 );
@@ -563,7 +565,7 @@ const Ruler = ({ first, last, width, scale, level, pps }: RulerProps) => {
       if (at >= right - left) break;
       if (at < 0) continue;
       const tall = k % 2 === 0;
-      lines.push(<line key={k} x1={at} x2={at} y1={tall ? '19%' : '35%'} y2={tall ? '81%' : '65%'} />);
+      lines.push(<line key={k} x1={at} x2={at} y1={tall ? '32%' : '42%'} y2={tall ? '68%' : '58%'} />);
       if (Math.abs(time / label - Math.round(time / label)) < 1e-9) {
         labels.push(
           <Box
@@ -595,7 +597,7 @@ const Ruler = ({ first, last, width, scale, level, pps }: RulerProps) => {
         style={{ left: `${left}px`, width: `${right - left}px` }}
       >
         <svg width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>
-          <g stroke={TICK_COLOR} strokeWidth="1.5" strokeLinecap="round">
+          <g stroke={TICK_COLOR} strokeWidth="1" strokeLinecap="round">
             {lines}
           </g>
         </svg>

@@ -112,9 +112,7 @@ const LoopPlayerPage = ({
             <EditHeader edit={edit} compact={compact} onRename={(name) => session.renameDraft(name)} />
           ) : (
             <Flex align="center" gap="4">
-              <Heading as="h1" flex="1" minW="0" fontSize={compact ? '20px' : '24px'} lineHeight="1.15" fontWeight="700" letterSpacing="-0.01em" noOfLines={2}>
-                {title ?? ''}
-              </Heading>
+              <SongTitle title={title ?? ''} compact={compact} />
               <ShareButton videoId={videoId} savedSections={sections} />
             </Flex>
           )}
@@ -196,6 +194,28 @@ const LoopPlayerPage = ({
         <SpeedControl rate={playbackRate} size={buttonSize} onChange={onPlaybackRateChange} />
       </Flex>
     </Flex>
+  );
+};
+
+/**
+ * Exploration: a YouTube title like "Artist - Song" splits into a quiet
+ * artist line over the song's name.
+ */
+const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
+  const at = title.indexOf(' - ');
+  const artist = at > 0 ? title.slice(0, at) : null;
+  const song = at > 0 ? title.slice(at + 3) : title;
+  return (
+    <Box flex="1" minW="0">
+      {artist && (
+        <Text fontSize="13px" fontWeight="500" color="m3.onSurfaceVariant" noOfLines={1} mb="1px">
+          {artist}
+        </Text>
+      )}
+      <Heading as="h1" fontSize={compact ? '20px' : '22px'} lineHeight="1.2" fontWeight="600" letterSpacing="-0.02em" noOfLines={2}>
+        {song}
+      </Heading>
+    </Box>
   );
 };
 
