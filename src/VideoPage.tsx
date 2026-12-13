@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Box, Button, Flex, HStack, Icon } from '@chakra-ui/react';
-import { MusicNotes, Trash } from '@phosphor-icons/react';
+import { MusicNotes, Plus, Trash } from '@phosphor-icons/react';
 import { roundSeconds } from './utils/formatTime';
 import { errorCause } from './lib/errors';
 import { useNotify } from './lib/notify';
 import { pageBefore, storageOf, track } from './lib/analytics';
 import { isSaveableLoop } from './features/player/loopLogic';
+import { draftToSection, isDraftChanged, useLoopSession } from './features/player/loopSession';
+import { currentPlayer } from './features/player/playerFlag';
+import LoopBand from './features/player/timeline/LoopBand';
+import LoopPills from './features/player/timeline/LoopPills';
 import { usePlayerController, usePlayerState, useVideoDetails } from './features/player/usePlayer';
 import WaveformTimeline from './features/player/timeline/WaveformTimeline';
 import { useSectionMutations, useSectionsQuery } from './features/sections/queries';
@@ -44,7 +48,7 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
 
   const sectionsQuery = useSectionsQuery(videoId);
   const savedSections = sectionsQuery.data ?? EMPTY;
-  const { create, rename, retime, remove, importLoops } = useSectionMutations(videoId);
+  const { create, rename, retime, update, remove, importLoops } = useSectionMutations(videoId);
   const video = { videoId, title: videoTitle ?? '' };
 
   const [nameDialog, setNameDialog] = useState<NameDialog>(null);
@@ -53,6 +57,11 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
   // button as disabled is still ignored rather than saving the loop twice.
   const isSavingRef = useRef(false);
   const incomingShare = useIncomingShare();
+  // The new loop player, while it's behind its flag (see playerFlag).
+  const [player] = useState(currentPlayer);
+  const [loopSession, loopState] = useLoopSession(controller);
+  const isSavingEditRef = useRef(false);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const storage = storageOf(repo.kind);
 
   // Once the title is known, so reports can show songs by name. The page
@@ -96,6 +105,8 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
     () => [...savedSections, ...linkLoops.map((loop, index) => ({ ...loop, id: `${LINK_LOOP_PREFIX}${index}` }))],
     [savedSections, linkLoops],
   );
+  // A deleted loop, or a link's loop that's now saved under a new id, moves the selection on.
+  useEffect(() => loopSession.syncSections(sections), [loopSession, sections]);
   const linkLoopIndex = (sectionId: string) =>
     sectionId.startsWith(LINK_LOOP_PREFIX) ? Number(sectionId.slice(LINK_LOOP_PREFIX.length)) : -1;
   const isSavingSong = useRef(false);
@@ -252,6 +263,131 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
     }
   };
 
+  /** The saved copy of a loop, once a save has gone through: the same name and bounds. */
+  const findSaved = async (loop: NewSection) => {
+    const { data } = await refetchSections();
+    return data?.find((section) => isSameLoop(section, loop));
+  };
+
+  // Save in edit mode: a new loop, or a saved one's name and bounds in one write.
+  const handleSaveEdit = async () => {
+    const edit = loopSession.getState().edit;
+    if (!edit || isSavingEditRef.current) return;
+    const original = sections.find((section) => section.id === edit.sectionId);
+    if (original && !isDraftChanged(edit)) {
+      loopSession.finishEdit(original);
+      return;
+    }
+    const draft = draftToSection(edit.draft);
+    // Rounded here so both backends store the same value for the same loop.
+    const changes = { ...draft, start_time: roundSeconds(draft.start_time), end_time: roundSeconds(draft.end_time) };
+    isSavingEditRef.current = true;
+    setIsSavingEdit(true);
+    try {
+      let saved: Section | undefined;
+      const linkIndex = edit.sectionId ? linkLoopIndex(edit.sectionId) : -1;
+      if (edit.sectionId === null && linkLoops.length > 0) {
+        // A new loop on a song from a link saves the song: the link's loops and this one.
+        await saveSongWith([...linkLoops, changes]);
+        saved = await findSaved(changes);
+      } else if (edit.sectionId === null) {
+        saved = await create.mutateAsync({ video, loop: changes });
+      } else if (linkIndex >= 0) {
+        // A change to one of the link's loops saves the song, with it changed.
+        await saveSongWith(linkLoops.map((linkLoop, index) => (index === linkIndex ? changes : linkLoop)));
+        saved = await findSaved(changes);
+      } else {
+        saved = await update.mutateAsync({ sectionId: edit.sectionId, changes });
+      }
+      if (edit.sectionId === null) {
+        track('loop_create', {
+          storage,
+          duration_s: Math.round(changes.end_time - changes.start_time),
+          named: changes.name !== null,
+        });
+      } else {
+        if (edit.draft.name.trim() !== edit.original.name.trim()) track('loop_rename', { storage });
+        if (edit.draft.start_time !== edit.original.start_time || edit.draft.end_time !== edit.original.end_time) {
+          track('loop_retime', { storage });
+        }
+      }
+      if (saved) loopSession.finishEdit(saved);
+      else loopSession.cancelEdit(sections);
+      notify({ tone: 'success', title: edit.sectionId === null ? 'Loop saved' : 'Changes saved' });
+    } catch (error) {
+      // Still in edit mode, so Save is the way to try again.
+      showError('Couldn’t save the loop', error);
+    } finally {
+      isSavingEditRef.current = false;
+      setIsSavingEdit(false);
+    }
+  };
+
+  // Cancel in edit mode. Only a change is worth an Undo.
+  const handleCancelEdit = () => {
+    const edit = loopSession.cancelEdit(sections);
+    if (!edit || !isDraftChanged(edit)) return;
+    notify({
+      title: edit.sectionId === null ? 'New loop discarded' : 'Changes discarded',
+      duration: 5000,
+      action: { label: 'Undo', onClick: () => loopSession.reopenEdit(edit) },
+    });
+  };
+
+  const handleDeleteFromEdit = () => {
+    const sectionId = loopSession.getState().edit?.sectionId;
+    if (!sectionId) return;
+    loopSession.cancelEdit(sections);
+    handleDeleteSection(sectionId);
+  };
+
+  const nextPlayer = (
+    <>
+      {!loopState.edit && (
+        // Until the new page's loop cards (phase 4): the saved loops as pills, and New loop.
+        <Flex align="flex-start" gap="2" px={{ base: 4, md: 5 }} pt="2" pb="3">
+          <LoopPills
+            sections={sections}
+            activeSectionId={loopState.selectedId}
+            onSelectSection={(section) => {
+              track('loop_play');
+              loopSession.select(section);
+            }}
+            onEditSection={(section) => loopSession.openEdit(section)}
+            onDeleteSection={handleDeleteSection}
+            onHighlight={() => {}}
+          />
+          {loopState.selectedId && (
+            <Button variant="quiet" size="sm" flexShrink={0} onClick={() => loopSession.selectFullTrack()}>
+              Full track
+            </Button>
+          )}
+          <Button
+            variant="loud"
+            size="sm"
+            flexShrink={0}
+            ml="auto"
+            leftIcon={<Icon as={Plus} boxSize="16px" />}
+            onClick={() => loopSession.openEdit()}
+          >
+            New loop
+          </Button>
+        </Flex>
+      )}
+      <LoopBand
+        controller={controller}
+        session={loopSession}
+        state={loopState}
+        sections={sections}
+        duration={videoLength ?? 0}
+        isSaving={isSavingEdit || importLoops.isPending}
+        onSave={() => void handleSaveEdit()}
+        onCancel={handleCancelEdit}
+        onDelete={handleDeleteFromEdit}
+      />
+    </>
+  );
+
   return (
     // One panel holds the video area, timeline and controls. It fills the
     // space the frame leaves; the video area flexes to fit, and on a window too
@@ -286,7 +422,8 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
           <ShareButton videoId={videoId} savedSections={sections} />
         </HStack>
       </VideoDisplay>
-      {videoLength ? (
+      {videoLength && player === 'next' ? nextPlayer : null}
+      {videoLength && player === 'old' ? (
         <WaveformTimeline
           controller={controller}
           videoLength={videoLength}
