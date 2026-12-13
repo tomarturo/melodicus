@@ -72,10 +72,6 @@ const semanticTokens = {
     // Filled buttons' edges: a small step from their fill, like the neutral
     // buttons' stroke over theirs. Darker in light; lighter in dark, where
     // there's no shadow and a darker edge would vanish.
-    'edge.loud': {
-      default: 'color-mix(in srgb, #1F1E1C 15%, var(--chakra-colors-m3-primary))',
-      _dark: 'color-mix(in srgb, #FFFFFF 22%, var(--chakra-colors-m3-primary))',
-    },
     'edge.tonal': {
       default: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 25%, var(--chakra-colors-m3-primaryContainer))',
       _dark: 'color-mix(in srgb, #FFFFFF 12%, var(--chakra-colors-m3-primaryContainer))',
@@ -162,7 +158,7 @@ const semanticTokens = {
  * Button styles, Material 3 Expressive. Each works at any Chakra size: sm in
  * the row under the timeline, md in dialogs, lg for the homepage's big calls
  * to action (Open the demo, Find your song).
- *   loud:   filled, primary purple. The main action: the one answering what
+ *   loud:   light purple with a purple label and stroke. The main action: the one answering what
  *           the person just did (Save loop, Update), the Share button, and
  *           every dialog's confirming action (Save loop, Copy link, Log in),
  *           except a destructive one, which is danger.
@@ -282,7 +278,10 @@ const components = {
       '2xl': buttonSize('2xl', { fontSize: '2xl' }),
     },
     variants: {
-      loud: filled('m3.primary', 'm3.onPrimary', 'edge.loud'),
+      // Drawn like dangerTonal: a light fill, the colour in the label and a
+      // visible stroke, so it carries the same stroke-and-shadow elevation
+      // as every other button. Primary on primaryContainer is 5.0:1 (5.5:1 in dark).
+      loud: filled('m3.primaryContainer', 'm3.primary', 'edge.tonal'),
       loudInverse: filled('bg.panel', 'ink', 'edge.inverse'),
       tonal: filled('m3.primaryContainer', 'm3.onPrimaryContainer', 'edge.tonal'),
       pill: {
