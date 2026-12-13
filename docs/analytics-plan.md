@@ -91,9 +91,9 @@ recommended event names are marked ★. Loop and song events carry
 | `loop_retime` | A loop's start and end are updated | `storage` |
 | `loop_delete` | A loop is deleted | `storage` |
 | `loop_delete_undo` | Undo brings a deleted loop back | `storage` |
-| `loop_select` | A loop is chosen to play, from a card (or the arrow keys, which step through the cards) or a tap on the timeline. New player only | `source: 'card' \| 'timeline'` |
-| `loop_play` | A loop is chosen to play: a loop pill on the old player; on the new player, alongside every `loop_select`. Kept for one release after the new player ships, then removed | — |
-| `loop_edit_open` | Edit mode opens: a loop's Edit button, or the + tile for a new loop. New player only | `is_new` |
+| `loop_select` | A loop is chosen to play, from a card (or the arrow keys, which step through the cards) or a tap on the timeline | `source: 'card' \| 'timeline'` |
+| `loop_play` | A loop is chosen to play, alongside every `loop_select`, so reports that count it keep working. Kept for one release after the new player ships, then removed | — |
+| `loop_edit_open` | Edit mode opens: a loop's Edit button, or the + tile for a new loop | `is_new` |
 | `loop_edit_cancel` | Cancel in edit mode (not Delete, which leaves edit mode too) | `changed`: whether the name or bounds had been changed |
 | `loop_edit_cancel_undo` | Undo after Cancel brings the edit back | — |
 | `playback_rate_change` | The speed is changed | `rate` |

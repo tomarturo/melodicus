@@ -4,7 +4,7 @@
 Tackle challenging parts piece by piece, slow enough to dial it in. Then play the whole thing at tempo.
 **Try it at [melodicus.xyz](https://melodicus.xyz).**
 
-![The Melodicus player: a song from YouTube, its timeline split into named loops, and the playback controls](public/readme/player.webp)
+![The Melodicus player: a song from YouTube, its timeline zoomed in on a loop, the song's named loops, and the playback controls](public/readme/player.webp)
 
 ## Why
 
@@ -17,7 +17,7 @@ I designed Melodicus for the way I transcribe: an iPad on a music stand, a guita
 ## Features
 
 - **Any song on YouTube:** search by title and artist, or paste a link.
-- **Unlimited loops:** drag across the timeline to mark a part, name it, and come back to it.
+- **Unlimited loops:** tap + for a new loop, drag its edges to fit the part, name it, and come back to it.
 - **0.25x to 2x:** slow a part down without changing its pitch, then speed it back up.
 - **Share your songs:** a link brings the loops with it, so a teacher or bandmate gets the same parts.
 - **No account needed:** everything works right away, saved in your browser. Log in with a code sent to your email to keep your songs on any device.
@@ -35,7 +35,7 @@ npm run dev                  # http://localhost:3000
 
 Other scripts: `npm test` (Vitest, watch mode), `npm run test:e2e` (Playwright), `npm run lint`, `npm run typecheck`, `npm run build`, `npm run preview`.
 
-Built with React, TypeScript, Vite, Chakra UI, TanStack Query, Supabase and wavesurfer.js, and hosted on Vercel.
+Built with React, TypeScript, Vite, Chakra UI, TanStack Query, and Supabase, and hosted on Vercel.
 
 ### Where things live
 
