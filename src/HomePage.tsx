@@ -181,7 +181,6 @@ const HomePage = () => {
                         onClick={handleSearch}
                         aria-label='Search'
                         icon={<SearchIcon />}
-                        isRound
                         size='sm'
                         color="fg.strong"
                         bg="none"
@@ -221,7 +220,6 @@ const HomePage = () => {
                         onClick={handleLinkSubmit}
                         aria-label='Open video'
                         icon={<ArrowForwardIcon />}
-                        isRound
                         size='sm'
                         color="fg.strong"
                         bg="none"

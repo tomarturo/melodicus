@@ -179,7 +179,6 @@ const SearchResults = () => {
               onClick={handleSearch}
               aria-label="Search YouTube"
               icon={<Icon as={MagnifyingGlass} boxSize="18px" />}
-              isRound
               size="sm"
               color="fg.strong"
               bg="none"

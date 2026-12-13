@@ -115,9 +115,6 @@ function Rail({ onLogIn }: { onLogIn: () => void }) {
             top="24px"
             right="-14px"
             size="xs"
-            isRound
-            minW="28px"
-            h="28px"
             bg="chrome.raised"
             color="chrome.fg"
             borderWidth="1px"

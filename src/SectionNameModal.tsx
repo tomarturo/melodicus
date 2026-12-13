@@ -89,7 +89,6 @@ const SectionNameModal = ({
                   <Button
                     key={term}
                     size="sm"
-                    rounded="full"
                     bg="bg.subtle"
                     color="fg.default"
                     border="1px"
@@ -110,7 +109,6 @@ const SectionNameModal = ({
                   <Button
                     key={item}
                     size="sm"
-                    rounded="full"
                     bg="bg.subtle"
                     color="fg.default"
                     border="1px"

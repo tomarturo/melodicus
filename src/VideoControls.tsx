@@ -1,6 +1,6 @@
 import { Box, Button, Flex, Icon } from '@chakra-ui/react';
 import { Pause, Play, SkipBack } from '@phosphor-icons/react';
-import PlaybackRateSelector, { CONTROL_HEIGHT } from './PlaybackRateSelector';
+import PlaybackRateSelector from './PlaybackRateSelector';
 
 interface VideoControlsProps {
   isPlaying: boolean;
@@ -14,8 +14,6 @@ interface VideoControlsProps {
 // whole row fits on one line.
 const labelFromTablet = { base: 'none', md: 'inline' } as const;
 
-// Play is a step up from the rest of the row (CONTROL_HEIGHT).
-const PLAY_HEIGHT = '48px';
 // Restart and Play/Pause share one width on desktop: Restart's, the longer label.
 const LABELLED_MIN_WIDTH = '124px';
 
@@ -32,10 +30,7 @@ const VideoControls = ({ isPlaying, playbackRate, onPlayPause, onRestartLoop, on
       leftIcon={<Icon as={SkipBack} weight="fill" boxSize="18px" />}
       iconSpacing={{ base: 0, md: 2 }}
       px={{ base: 0, md: 5 }}
-      h={CONTROL_HEIGHT}
-      // Half the height, so the corners can spring tighter when pressed.
-      borderRadius={{ base: '22px', md: '20px' }}
-      minW={{ base: CONTROL_HEIGHT.base, md: LABELLED_MIN_WIDTH }}
+      minW={{ base: 'var(--button-height)', md: LABELLED_MIN_WIDTH }}
       onClick={onRestartLoop}
     >
       <Box as="span" display={labelFromTablet}>
@@ -45,15 +40,13 @@ const VideoControls = ({ isPlaying, playbackRate, onPlayPause, onRestartLoop, on
     <Button
       // Tonal: the one standing control that leads.
       variant="tonal"
-      size="md"
+      // A size up from the rest of the row: the biggest target.
+      size="lg"
       aria-label="Play or Pause"
       leftIcon={<Icon as={isPlaying ? Pause : Play} weight="fill" boxSize="20px" />}
       iconSpacing={{ base: 0, md: 2 }}
       px={{ base: 0, md: 5 }}
-      // The biggest target, round on phones.
-      minW={{ base: PLAY_HEIGHT, md: LABELLED_MIN_WIDTH }}
-      h={PLAY_HEIGHT}
-      borderRadius="24px"
+      minW={{ base: 'var(--button-height)', md: LABELLED_MIN_WIDTH }}
       onClick={onPlayPause}
     >
       <Box as="span" display={labelFromTablet}>

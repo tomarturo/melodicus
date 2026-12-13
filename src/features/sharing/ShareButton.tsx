@@ -57,9 +57,7 @@ const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
         icon={<Icon as={ShareFat} boxSize="16px" />}
         onClick={dialog.onOpen}
         variant="loud"
-        boxSize="32px"
-        minW="32px"
-        borderRadius="16px"
+        size="sm"
       />
       <Modal isOpen={dialog.isOpen} onClose={dialog.onClose}>
         <ModalOverlay />
