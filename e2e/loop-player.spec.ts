@@ -392,6 +392,19 @@ const fakeRate = (page: Page) => page.evaluate(() => (window as unknown as { __f
 const fakeSeeks = (page: Page) => page.evaluate(() => (window as unknown as { __fakeYt: { seeks: number[] } }).__fakeYt.seeks);
 const timelineScroll = (page: Page) =>
   page.getByTestId('loop-timeline').evaluate((el) => ({ left: el.scrollLeft, width: el.clientWidth, content: el.scrollWidth }));
+/** The timeline's scroll position once it has stopped moving. */
+const settledScroll = async (page: Page) => {
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const { left } = await timelineScroll(page);
+      const still = left === last;
+      last = left;
+      return still;
+    }, { intervals: [150] })
+    .toBe(true);
+  return last;
+};
 const playheadInView = async (page: Page) => {
   const view = (await page.getByTestId('loop-timeline').boundingBox())!;
   const head = await page.getByTestId('playhead').boundingBox();
@@ -493,8 +506,9 @@ test('a scroll by hand stops the view following the playhead, until it has been 
   await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
   await page.mouse.wheel(4000, 0);
   await expect.poll(() => playheadInView(page)).toBe(false);
+  // WebKit animates a wheel scroll: wait for it to land.
+  const left = await settledScroll(page);
   // Playback goes on, but the view stays where it was put…
-  const left = (await timelineScroll(page)).left;
   await page.waitForTimeout(1500);
   expect((await timelineScroll(page)).left).toBe(left);
   expect(await playheadInView(page)).toBe(false);
@@ -600,6 +614,31 @@ test.describe('on a tablet or desktop', () => {
     const cancel = (await page.getByRole('button', { name: 'Cancel' }).boundingBox())!;
     const save = (await page.getByRole('button', { name: 'Save', exact: true }).boundingBox())!;
     const band = (await page.getByRole('region', { name: 'Timeline' }).boundingBox())!;
+    // Temporary: WebKit lays this row out differently on CI.
+    console.log(
+      'edit-row',
+      JSON.stringify(
+        await page.getByRole('region', { name: 'Timeline' }).evaluate((section) => {
+          const save = [...section.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save')!;
+          const group = save.parentElement!;
+          const row = group.parentElement!;
+          const rect = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return [Math.round(r.left), Math.round(r.right), Math.round(r.width)];
+          };
+          const css = (el: Element, ...props: string[]) => Object.fromEntries(props.map((p) => [p, getComputedStyle(el).getPropertyValue(p)]));
+          return {
+            viewport: innerWidth,
+            doc: [document.documentElement.scrollWidth, document.documentElement.clientWidth],
+            section: rect(section),
+            row: { rect: rect(row), ...css(row, 'display', 'padding-right', 'width') },
+            kids: [...row.children].map((el) => ({ tag: el.tagName, text: el.textContent?.trim(), rect: rect(el), ...css(el, 'flex', 'margin-left', 'width', 'min-width', 'display') })),
+            buttons: [...group.children].map((el) => ({ text: el.textContent?.trim(), rect: rect(el), ...css(el, 'flex', 'width', 'min-width', 'margin-inline-start') })),
+            sectionKids: [...section.children].map((el) => ({ tag: el.tagName, rect: rect(el), sw: el.scrollWidth })),
+          };
+        }),
+      ),
+    );
     expect(cancel.width).toBeCloseTo(160, 0);
     expect(save.width).toBeCloseTo(160, 0);
     // At the end of the row.
