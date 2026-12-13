@@ -187,7 +187,8 @@ const disabledFilled = { bg: DISABLED_FILL, color: DISABLED_LABEL, borderColor: 
 const filled = (base: string, on: string) => ({
   bg: base,
   color: on,
-  _hover: { bg: stateLayer(on, base, 8), _disabled: disabledFilled },
+  // Hover only where there's a pointer that hovers, so a tap doesn't leave it tinted.
+  '@media (hover: hover)': { _hover: { bg: stateLayer(on, base, 8), _disabled: disabledFilled } },
   _active: { bg: stateLayer(on, base, 10) },
   _disabled: disabledFilled,
 });
@@ -267,9 +268,11 @@ const components = {
         color: 'm3.onSurfaceVariant',
         border: '1px',
         borderColor: 'm3.outlineVariant',
-        _hover: {
-          bg: stateLayer('m3.onSurfaceVariant', 'transparent', 8),
-          _disabled: { bg: 'transparent' },
+        '@media (hover: hover)': {
+          _hover: {
+            bg: stateLayer('m3.onSurfaceVariant', 'transparent', 8),
+            _disabled: { bg: 'transparent' },
+          },
         },
         _active: { bg: stateLayer('m3.onSurfaceVariant', 'transparent', 10) },
         _disabled: { bg: 'transparent', color: DISABLED_LABEL, borderColor: stateLayer('m3.onSurface', 'transparent', 12) },

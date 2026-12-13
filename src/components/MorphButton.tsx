@@ -48,8 +48,8 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 /**
  * Material 3 Expressive's shape-morphing button: a tonal fill clipped to one
  * of MORPH_SHAPES, springing from shape to shape, and scaling down a little
- * while pressed. The brand tone's fill takes Material's state layers on hover
- * and press; the neutral one keeps its colour.
+ * while pressed. The fill takes Material's state layers on hover (with a
+ * pointer that hovers) and press.
  * With spin, the shape turns; reduced motion keeps it still.
  */
 const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, size = 'lg', spin = 0, tone = 'brand', children, ...rest }, ref) => {
@@ -99,13 +99,11 @@ const MorphButton = forwardRef<HTMLButtonElement, MorphButtonProps>(({ shape, si
       transition={`transform 0.3s ${SPRING_EASING}`}
       sx={{
         ...TONES[tone],
+        // Material's state layers: hover only where there's a pointer that
+        // hovers, so a tap doesn't leave the button tinted.
+        '@media (hover: hover)': { '&:hover [data-fill]': { bg: 'color-mix(in srgb, var(--on) 8%, var(--fill))' } },
         '&:active': { transform: 'scale(0.9)' },
-        // The neutral tone keeps one colour throughout: the press, the morph
-        // and the spin say what's happening. Brand takes Material's state layers.
-        ...(tone === 'brand' && {
-          '&:hover [data-fill]': { bg: 'color-mix(in srgb, var(--on) 8%, var(--fill))' },
-          '&:active [data-fill]': { bg: 'color-mix(in srgb, var(--on) 10%, var(--fill))' },
-        }),
+        '&:active [data-fill]': { bg: 'color-mix(in srgb, var(--on) 10%, var(--fill))' },
         '&:focus-visible': { outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '2px', borderRadius: 'm3.full' },
         '@media (prefers-reduced-motion: reduce)': { '&, & [data-fill], & [data-stroke]': { transition: 'none' } },
       }}
