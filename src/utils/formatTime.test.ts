@@ -48,12 +48,12 @@ describe('formatClock', () => {
 
 describe('formatLoopRange', () => {
   it('shows tenths only where a time has them', () => {
-    expect(formatLoopRange(62, 74)).toBe('1:02 → 1:14 · 12 s');
-    expect(formatLoopRange(62, 74.5)).toBe('1:02 → 1:14.5 · 12.5 s');
+    expect(formatLoopRange(62, 74)).toBe('1:02 → 1:14');
+    expect(formatLoopRange(62, 74.5)).toBe('1:02 → 1:14.5');
   });
 
   it('rounds to the tenth', () => {
-    expect(formatLoopRange(34.4, 42.37)).toBe('0:34.4 → 0:42.4 · 8 s');
-    expect(formatLoopRange(10, 14.96)).toBe('0:10 → 0:15 · 5 s');
+    expect(formatLoopRange(34.4, 42.37)).toBe('0:34.4 → 0:42.4');
+    expect(formatLoopRange(10, 14.96)).toBe('0:10 → 0:15');
   });
 });

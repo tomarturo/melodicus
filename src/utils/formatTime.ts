@@ -48,6 +48,5 @@ export const formatLoopRange = (start: number, end: number): string => {
     const rounded = Math.round(time * 10) / 10;
     return formatClock(rounded, { tenths: rounded % 1 !== 0 });
   };
-  const length = Math.round((end - start) * 10) / 10;
-  return `${clock(start)} → ${clock(end)} · ${length % 1 ? length.toFixed(1) : length} s`;
+  return `${clock(start)} → ${clock(end)}`;
 };

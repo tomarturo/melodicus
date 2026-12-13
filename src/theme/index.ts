@@ -43,6 +43,9 @@ const semanticTokens = {
     hairline: { default: 'rgba(31, 30, 28, 0.07)', _dark: 'rgba(255, 255, 255, 0.08)' },
     'hairline.strong': { default: 'rgba(31, 30, 28, 0.09)', _dark: 'rgba(255, 255, 255, 0.13)' },
     wash: { default: 'rgba(31, 30, 28, 0.035)', _dark: 'rgba(255, 255, 255, 0.035)' },
+    // A see-through white for controls over the song's colour wash, which
+    // tints them a little. In dark, a faint light, so it doesn't glow.
+    glass: { default: 'rgba(255, 255, 255, 0.7)', _dark: 'rgba(255, 255, 255, 0.08)' },
     // Filled buttons' edges: a small step from their fill, like the neutral
     // buttons' stroke over theirs. Darker in light; lighter in dark, where
     // there's no shadow and a darker edge would vanish.
@@ -142,6 +145,8 @@ const semanticTokens = {
  *   tonal:  the light purple container. The one standing control that leads,
  *           Play.
  *   pill:   neutral fill. Standing controls, such as Restart.
+ *   glass:  see-through white, with pill's stroke and shadow. Controls over
+ *           the song's colour wash in the player's header (Details, Share).
  *   quiet:  outlined. Secondary choices beside a louder one (Cancel).
  *   danger: filled red. The action that destroys something for good (Delete
  *           account), only ever behind a confirmation.
@@ -261,6 +266,12 @@ const components = {
       tonal: filled('m3.primaryContainer', 'm3.onPrimaryContainer', 'edge.tonal'),
       pill: {
         ...filled('wash', 'm3.onSurface'),
+        border: '1px solid',
+        borderColor: 'hairline.strong',
+        boxShadow: 'raised',
+      },
+      glass: {
+        ...filled('glass', 'm3.onSurface'),
         border: '1px solid',
         borderColor: 'hairline.strong',
         boxShadow: 'raised',
