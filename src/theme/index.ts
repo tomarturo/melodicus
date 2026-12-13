@@ -1,4 +1,6 @@
 import { extendTheme, type ThemeConfig } from '@chakra-ui/react';
+import { m3Dark, m3Light, type M3Role } from './m3Tokens';
+import { LOOP_COLORS } from './loopColors';
 
 const config: ThemeConfig = {
   // Light only for now; dark values arrive with the color-mode toggle.
@@ -15,8 +17,24 @@ const config: ThemeConfig = {
 // strong fills and text in place of pure black.
 const INK = '#161719';
 
+/**
+ * Material 3 colour roles, generated from the brand colour (see
+ * scripts/m3-tokens), as m3.primary, m3.surfaceContainer and so on. Each has
+ * its dark value ready for when the colour-mode toggle arrives.
+ */
+const m3Colors = Object.fromEntries(
+  (Object.keys(m3Light) as M3Role[]).map((role) => [`m3.${role}`, { default: m3Light[role], _dark: m3Dark[role] }]),
+);
+
+/** The loop colours as loop.0 to loop.5; loopColorToken picks one by position. */
+const loopColors = Object.fromEntries(
+  LOOP_COLORS.map((color, index) => [`loop.${index}`, { default: color.light, _dark: color.dark }]),
+);
+
 const semanticTokens = {
   colors: {
+    ...m3Colors,
+    ...loopColors,
     ink: { default: INK },
     'ink.hover': { default: '#2B2C30' },
     'ink.active': { default: '#3A3B40' },

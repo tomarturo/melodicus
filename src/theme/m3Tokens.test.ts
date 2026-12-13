@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { buildTokens } from '../../scripts/m3-tokens/scheme.mjs';
+import { m3Dark, m3Light } from './m3Tokens';
+import { LOOP_COLORS, loopColorToken } from './loopColors';
+import { theme } from './index';
+
+describe('Material 3 colour tokens', () => {
+  it('match what the generator produces', () => {
+    // Fails when scheme.mjs changed without running scripts/m3-tokens/generate.mjs.
+    const { light, dark } = buildTokens();
+    expect(m3Light).toEqual(light);
+    expect(m3Dark).toEqual(dark);
+  });
+
+  it('are registered in the theme with light and dark values', () => {
+    const tokens = theme.semanticTokens.colors as Record<string, { default: string; _dark: string }>;
+    expect(tokens['m3.primary']).toEqual({ default: m3Light.primary, _dark: m3Dark.primary });
+    expect(tokens['m3.surfaceContainer']).toEqual({ default: m3Light.surfaceContainer, _dark: m3Dark.surfaceContainer });
+    expect(tokens['loop.2']).toEqual({ default: LOOP_COLORS[2].light, _dark: LOOP_COLORS[2].dark });
+  });
+
+  it('keep text readable on its fills', () => {
+    // WCAG contrast of 4.5:1 for each "on" colour against its fill.
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    for (const scheme of [m3Light, m3Dark]) {
+      expect(contrast(scheme.onPrimary, scheme.primary)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(scheme.onPrimaryContainer, scheme.primaryContainer)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(scheme.onSurface, scheme.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(scheme.onSurfaceVariant, scheme.surfaceContainerHighest)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(scheme.onErrorContainer, scheme.errorContainer)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('loopColorToken', () => {
+  it('picks by position and goes round again after six', () => {
+    expect(loopColorToken(0)).toBe('loop.0');
+    expect(loopColorToken(5)).toBe('loop.5');
+    expect(loopColorToken(6)).toBe('loop.0');
+    expect(loopColorToken(13)).toBe('loop.1');
+  });
+});

@@ -55,6 +55,9 @@ export default defineConfig({
     restoreMocks: true,
     // e2e/ holds Playwright tests, which run in a real browser instead.
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    // The Material colour library imports its own files without extensions,
+    // which Node rejects, so Vite processes it instead (only the theme tests use it).
+    server: { deps: { inline: ['@material/material-color-utilities'] } },
     // Placeholder values so modules that read configuration can load in tests.
     env: {
       VITE_SUPABASE_URL: 'https://test.supabase.co',
