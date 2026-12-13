@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawableSections, tickIntervals, tickPath, orderedLoops, followScrollLeft, isHorizontalWheel, pixelsPerSecond } from './timelineLogic';
+import { drawableSections, tickIntervals, tickPath, orderedLoops, outerFirst, followScrollLeft, isHorizontalWheel, pixelsPerSecond } from './timelineLogic';
 
 const section = (id: string, start_time: number, end_time: number) => ({ id, name: null, start_time, end_time });
 
@@ -80,5 +80,13 @@ describe('tickPath', () => {
   it('places ticks on whole times when the stretch starts mid-song', () => {
     // 2:10 to 2:30 at the same scale: the ticks land on 2:15, 2:20 and 2:25.
     expect(tickPath({ widthPx: 100, heightPx: 40, from: 130, to: 150 })).toBe('M0 20.5H100M25.5 16V24M50.5 12V28M75.5 16V24');
+  });
+});
+
+describe('outerFirst', () => {
+  it('orders by start, a loop before the shorter ones that start with it', () => {
+    const loop = (id: string, start_time: number, end_time: number) => ({ id, name: id, start_time, end_time });
+    const sorted = outerFirst([loop('p2', 140, 152), loop('p1', 128, 140), loop('solo', 128, 164), loop('intro', 8, 16), loop('bad', 5, 5)]);
+    expect(sorted.map((section) => section.id)).toEqual(['intro', 'solo', 'p1', 'p2']);
   });
 });

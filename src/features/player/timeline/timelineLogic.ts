@@ -106,3 +106,14 @@ export function tickPath({ widthPx, heightPx, from, to }: { widthPx: number; hei
   }
   return path;
 }
+
+/**
+ * The loop player's order: by start, and of loops that start together the
+ * longer first, so a solo comes before the parts inside it. Then by id, so
+ * ties stay put. Unusable entries are left out.
+ */
+export function outerFirst(sections: Section[]): Section[] {
+  return drawableSections(sections).sort(
+    (a, b) => a.start_time - b.start_time || b.end_time - a.end_time || a.id.localeCompare(b.id),
+  );
+}

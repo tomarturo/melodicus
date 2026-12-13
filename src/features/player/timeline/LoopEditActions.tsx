@@ -1,80 +1,46 @@
-import { Box, Button, Flex, Icon, Input, Text } from '@chakra-ui/react';
+import { Button, Flex, Icon } from '@chakra-ui/react';
 import { Trash } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
-import { formatLoopRange } from '../../../utils/formatTime';
-import type { EditSession } from '../loopSession';
+import type { ButtonSize } from '../../../theme/shape';
 
-interface LoopEditBarProps {
-  edit: EditSession;
+interface LoopEditActionsProps {
+  /** A saved loop can be deleted; a new one is only cancelled. */
+  canDelete: boolean;
   isSaving: boolean;
-  onRename: (name: string) => void;
+  size: ButtonSize;
   onDelete: () => void;
   onCancel: () => void;
   onSave: () => void;
 }
 
-/**
- * The loop being edited: its name, its bounds as they're dragged, and Delete
- * (not for a new loop), Cancel and Save.
- */
-const LoopEditBar = ({ edit, isSaving, onRename, onDelete, onCancel, onSave }: LoopEditBarProps) => {
-  const isNew = edit.sectionId === null;
-  return (
-    <Box px="4" pt="1">
-      <Input
-        aria-label="Loop name"
-        placeholder={isNew ? 'Name the new loop' : 'Unnamed'}
-        value={edit.draft.name}
-        maxLength={40}
-        autoComplete="off"
-        variant="unstyled"
-        fontSize="22px"
-        fontWeight="700"
-        lineHeight="1.2"
-        py="2px"
-        borderRadius="0"
-        borderBottom="2px dashed"
-        borderColor="m3.outlineVariant"
-        _focusVisible={{ borderBottomStyle: 'solid', borderColor: 'm3.primary' }}
-        _placeholder={{ color: 'm3.onSurfaceVariant' }}
-        onChange={(event) => onRename(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            event.currentTarget.blur();
-          }
-        }}
-      />
-      <Text mt="2px" fontSize="15px" color="m3.onSurfaceVariant" data-testid="loop-range" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-        {formatLoopRange(edit.draft.start_time, edit.draft.end_time)}
-      </Text>
-      <Flex gap="2" mt="3" align="center">
-        {!isNew && (
-          <Button
-            variant="dangerTonal"
-            size="lg"
-            px="18px"
-            pl="14px"
-            fontSize="16px"
-            leftIcon={<Icon as={Trash} boxSize="20px" />}
-            iconSpacing="6px"
-            isDisabled={isSaving}
-            onClick={onDelete}
-          >
-            Delete
-          </Button>
-        )}
-        <ConnectedButtonGroup size="lg" flex="1" minW="0">
-          <Button variant="pill" flex="1 1 0" fontSize="16px" isDisabled={isSaving} onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button variant="loud" flex="1 1 0" fontSize="16px" isLoading={isSaving} loadingText="Saving" onClick={onSave}>
-            Save
-          </Button>
-        </ConnectedButtonGroup>
-      </Flex>
-    </Box>
-  );
-};
+/** Edit mode's row: Delete (a saved loop only), then Cancel and Save, connected, sharing the rest of the width. */
+const LoopEditActions = ({ canDelete, isSaving, size, onDelete, onCancel, onSave }: LoopEditActionsProps) => (
+  <Flex gap="2" align="center" px="4" pt="1">
+    {canDelete && (
+      <Button
+        variant="dangerTonal"
+        size={size}
+        flexShrink={0}
+        pl="3.5"
+        pr="4.5"
+        fontSize="16px"
+        leftIcon={<Icon as={Trash} boxSize="20px" />}
+        iconSpacing="1.5"
+        isDisabled={isSaving}
+        onClick={onDelete}
+      >
+        Delete
+      </Button>
+    )}
+    <ConnectedButtonGroup size={size} flex="1" minW="0">
+      <Button variant="pill" flex="1 1 0" fontSize="16px" isDisabled={isSaving} onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button variant="loud" flex="1 1 0" fontSize="16px" isLoading={isSaving} loadingText="Saving" onClick={onSave}>
+        Save
+      </Button>
+    </ConnectedButtonGroup>
+  </Flex>
+);
 
-export default LoopEditBar;
+export default LoopEditActions;

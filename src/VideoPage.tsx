@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Box, Button, Flex, HStack, Icon } from '@chakra-ui/react';
-import { MusicNotes, Plus, Trash } from '@phosphor-icons/react';
+import { MusicNotes, Trash } from '@phosphor-icons/react';
 import { roundSeconds } from './utils/formatTime';
 import { errorCause } from './lib/errors';
 import { useNotify } from './lib/notify';
@@ -9,8 +9,7 @@ import { pageBefore, storageOf, track } from './lib/analytics';
 import { isSaveableLoop } from './features/player/loopLogic';
 import { draftToSection, isDraftChanged, useLoopSession } from './features/player/loopSession';
 import { currentPlayer } from './features/player/playerFlag';
-import LoopBand from './features/player/timeline/LoopBand';
-import LoopPills from './features/player/timeline/LoopPills';
+import LoopPlayerPage from './features/player/page/LoopPlayerPage';
 import { usePlayerController, usePlayerState, useVideoDetails } from './features/player/usePlayer';
 import WaveformTimeline from './features/player/timeline/WaveformTimeline';
 import { useSectionMutations, useSectionsQuery } from './features/sections/queries';
@@ -39,7 +38,10 @@ const VideoPage = () => {
 type NameDialog = { mode: 'create' } | { mode: 'edit'; section: Section } | null;
 
 const VideoPageContent = ({ videoId }: { videoId: string }) => {
-  const notify = useNotify();
+  // The new loop player, while it's behind its flag (see playerFlag).
+  const [player] = useState(currentPlayer);
+  // The new player's controls fill the bottom of the screen: its notices show at the top.
+  const notify = useNotify({ placement: player === 'next' ? 'top' : 'bottom' });
   const { repo } = useSectionsRepository();
 
   const { controller, hostRef } = usePlayerController(videoId);
@@ -57,8 +59,6 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
   // button as disabled is still ignored rather than saving the loop twice.
   const isSavingRef = useRef(false);
   const incomingShare = useIncomingShare();
-  // The new loop player, while it's behind its flag (see playerFlag).
-  const [player] = useState(currentPlayer);
   const [loopSession, loopState] = useLoopSession(controller);
   const isSavingEditRef = useRef(false);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -341,53 +341,6 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
     handleDeleteSection(sectionId);
   };
 
-  const nextPlayer = (
-    <>
-      {!loopState.edit && (
-        // Until the new page's loop cards (phase 4): the saved loops as pills, and New loop.
-        <Flex align="flex-start" gap="2" px={{ base: 4, md: 5 }} pt="2" pb="3">
-          <LoopPills
-            sections={sections}
-            activeSectionId={loopState.selectedId}
-            onSelectSection={(section) => {
-              track('loop_play');
-              loopSession.select(section);
-            }}
-            onEditSection={(section) => loopSession.openEdit(section)}
-            onDeleteSection={handleDeleteSection}
-            onHighlight={() => {}}
-          />
-          {loopState.selectedId && (
-            <Button variant="quiet" size="sm" flexShrink={0} onClick={() => loopSession.selectFullTrack()}>
-              Full track
-            </Button>
-          )}
-          <Button
-            variant="loud"
-            size="sm"
-            flexShrink={0}
-            ml="auto"
-            leftIcon={<Icon as={Plus} boxSize="16px" />}
-            onClick={() => loopSession.openEdit()}
-          >
-            New loop
-          </Button>
-        </Flex>
-      )}
-      <LoopBand
-        controller={controller}
-        session={loopSession}
-        state={loopState}
-        sections={sections}
-        duration={videoLength ?? 0}
-        isSaving={isSavingEdit || importLoops.isPending}
-        onSave={() => void handleSaveEdit()}
-        onCancel={handleCancelEdit}
-        onDelete={handleDeleteFromEdit}
-      />
-    </>
-  );
-
   return (
     // One panel holds the video area, timeline and controls. It fills the
     // space the frame leaves; the video area flexes to fit, and on a window too
@@ -403,50 +356,84 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
       overscrollBehavior="contain"
     >
       <Box ref={hostRef} display="none" />
-      <VideoDisplay videoThumbnail={videoThumbnail}>
-        <HStack position="absolute" top={3} right={3} zIndex={1} spacing={2}>
-          {/* Only while the song shows loops from a link that aren't saved yet. */}
-          {linkLoops.length > 0 && (
-            // The theme's sm size: 32px, the Share button's height.
-            <Button
-              variant="loud"
-              size="sm"
-              leftIcon={<Icon as={MusicNotes} boxSize="16px" />}
-              isLoading={importLoops.isPending}
-              loadingText="Saving"
-              onClick={() => void handleSaveSong()}
-            >
-              Save song
-            </Button>
-          )}
-          <ShareButton videoId={videoId} savedSections={sections} />
-        </HStack>
-      </VideoDisplay>
-      {videoLength && player === 'next' ? nextPlayer : null}
-      {videoLength && player === 'old' ? (
-        <WaveformTimeline
+      {player === 'next' ? (
+        <LoopPlayerPage
+          videoId={videoId}
+          title={videoTitle}
+          duration={videoLength ?? 0}
           controller={controller}
-          videoLength={videoLength}
-          savedSections={sections}
-          onEditSection={handleEditSection}
-          onDeleteSection={handleDeleteSection}
-          onSaveLoop={handleNewLoop}
-          onUpdateLoop={handleUpdateLoop}
-          isSavingLoop={create.isPending || retime.isPending || importLoops.isPending}
-        />
-      ) : null}
-      <Box flexShrink={0}>
-        <VideoControls
+          session={loopSession}
+          state={loopState}
+          sections={sections}
           isPlaying={isPlaying}
           playbackRate={playbackRate}
-          onPlayPause={() => controller.togglePlay()}
-          onRestartLoop={() => controller.restartLoop()}
           onPlaybackRateChange={(rate) => {
             track('playback_rate_change', { rate });
             controller.setPlaybackRate(rate);
           }}
+          linkLoopCount={linkLoops.length}
+          isSavingSong={importLoops.isPending && !isSavingEdit}
+          onSaveSong={() => void handleSaveSong()}
+          isSavingEdit={isSavingEdit}
+          onSaveEdit={() => void handleSaveEdit()}
+          onCancelEdit={handleCancelEdit}
+          onDeleteFromEdit={handleDeleteFromEdit}
+          onSelectLoop={(section) => {
+            if (section) {
+              track('loop_play');
+              loopSession.select(section);
+            } else {
+              loopSession.selectFullTrack();
+            }
+          }}
         />
-      </Box>
+      ) : (
+        <>
+          <VideoDisplay videoThumbnail={videoThumbnail}>
+            <HStack position="absolute" top={3} right={3} zIndex={1} spacing={2}>
+              {/* Only while the song shows loops from a link that aren't saved yet. */}
+              {linkLoops.length > 0 && (
+                // The theme's sm size: 32px, the Share button's height.
+                <Button
+                  variant="loud"
+                  size="sm"
+                  leftIcon={<Icon as={MusicNotes} boxSize="16px" />}
+                  isLoading={importLoops.isPending}
+                  loadingText="Saving"
+                  onClick={() => void handleSaveSong()}
+                >
+                  Save song
+                </Button>
+              )}
+              <ShareButton videoId={videoId} savedSections={sections} />
+            </HStack>
+          </VideoDisplay>
+          {videoLength ? (
+            <WaveformTimeline
+              controller={controller}
+              videoLength={videoLength}
+              savedSections={sections}
+              onEditSection={handleEditSection}
+              onDeleteSection={handleDeleteSection}
+              onSaveLoop={handleNewLoop}
+              onUpdateLoop={handleUpdateLoop}
+              isSavingLoop={create.isPending || retime.isPending || importLoops.isPending}
+            />
+          ) : null}
+          <Box flexShrink={0}>
+            <VideoControls
+              isPlaying={isPlaying}
+              playbackRate={playbackRate}
+              onPlayPause={() => controller.togglePlay()}
+              onRestartLoop={() => controller.restartLoop()}
+              onPlaybackRateChange={(rate) => {
+                track('playback_rate_change', { rate });
+                controller.setPlaybackRate(rate);
+              }}
+            />
+          </Box>
+        </>
+      )}
       <SectionNameModal
         isOpen={nameDialog !== null}
         onClose={closeNameDialog}
