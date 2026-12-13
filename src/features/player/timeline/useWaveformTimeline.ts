@@ -4,20 +4,21 @@ import RegionsPlugin, { type Region } from 'wavesurfer.js/plugins/regions';
 import TimelinePlugin from 'wavesurfer.js/plugins/timeline';
 import HoverPlugin from 'wavesurfer.js/plugins/hover';
 import { formatSecondsToDuration } from '../../../utils/formatTime';
+import { m3Light } from '../../../theme/m3Tokens';
 import type { Section } from '../../sections/types';
 import { MIN_LOOP } from '../loopLogic';
 import type { PlayerController } from '../playerController';
 import { TICK_COLOR, drawableSections, followScrollLeft, isHorizontalWheel, pixelsPerSecond, tickPath } from './timelineLogic';
 
-// The track is quiet so the loop leads. Light warm greys, flattened against
-// the #FAF9F6 panel rather than left translucent. They have to be opaque: the
+// The track is quiet so the loop leads. wavesurfer paints to a canvas, so it
+// takes colour values rather than theme tokens. They have to be opaque: the
 // progress canvas is the main canvas recomposited with 'source-in', which
 // multiplies the two alphas, so a translucent waveColor drags progressColor
 // down with it.
-// Both are tokens flattened onto the panel: the track matches the pill buttons
-// at rest, and the played part is the same neutral two steps darker.
-const TRACK_COLOR = '#EBEAE7'; // bg.muted (blackAlpha.100) over #FAF9F6
-const PLAYED_COLOR = '#D2D1CE'; // border.strong (blackAlpha.300) over #FAF9F6
+// The track matches the pill buttons at rest (bg.muted), and the played part
+// is the border.strong neutral, a few steps darker.
+const TRACK_COLOR = m3Light.surfaceContainerHigh; // bg.muted
+const PLAYED_COLOR = m3Light.outlineVariant; // border.strong
 const PLAYHEAD_COLOR = '#161719'; // ink
 const HOVER_LINE_COLOR = 'rgba(22, 23, 25, 0.35)'; // ink, faint
 const LOOP_COLOR = 'rgba(128, 90, 213, 0.28)'; // purple.500

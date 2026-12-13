@@ -38,36 +38,42 @@ const semanticTokens = {
     ink: { default: INK },
     'ink.hover': { default: '#2B2C30' },
     'ink.active': { default: '#3A3B40' },
+    // The content panels' colours point at the Material 3 roles (m3.*), each
+    // the role nearest the value it replaced. Material has two text tones where
+    // this had three, so default and strong text are both onSurface.
     // Surfaces
-    'bg.panel': { default: '#FAF9F6' },
-    'bg.surface': { default: 'white' },
-    'bg.subtle': { default: 'blackAlpha.50' },
-    'bg.muted': { default: 'blackAlpha.100' },
-    'bg.mutedHover': { default: 'blackAlpha.200' },
+    'bg.panel': { default: 'm3.surface' },
+    'bg.surface': { default: 'm3.surfaceContainerLowest' },
+    'bg.subtle': { default: 'm3.surfaceContainer' },
+    'bg.muted': { default: 'm3.surfaceContainerHigh' },
+    'bg.mutedHover': { default: 'm3.surfaceContainerHighest' },
     // Dark fills for emphasis: primary buttons, icon buttons on hover.
-    'bg.inverse': { default: 'blackAlpha.800' },
-    'bg.inverseHover': { default: 'blackAlpha.900' },
+    'bg.inverse': { default: 'm3.inverseSurface' },
+    'bg.inverseHover': { default: 'ink' },
     'bg.inverseStrong': { default: 'ink' },
 
     // Text and icons
-    'fg.default': { default: 'blackAlpha.800' },
-    'fg.strong': { default: 'blackAlpha.900' },
-    'fg.muted': { default: 'blackAlpha.700' },
-    'fg.placeholder': { default: 'blackAlpha.600' },
-    'fg.max': { default: 'ink' },
+    'fg.default': { default: 'm3.onSurface' },
+    'fg.strong': { default: 'm3.onSurface' },
+    'fg.muted': { default: 'm3.onSurfaceVariant' },
+    'fg.placeholder': { default: 'm3.outline' },
+    'fg.max': { default: 'm3.onSurface' },
     // On the dark inverse fills.
-    'fg.inverse': { default: 'white' },
-    'fg.onInverse': { default: 'whiteAlpha.900' },
+    'fg.inverse': { default: 'm3.inverseOnSurface' },
+    'fg.onInverse': { default: 'm3.inverseOnSurface' },
 
-    // Borders
-    'border.subtle': { default: 'blackAlpha.100' },
-    'border.default': { default: 'blackAlpha.200' },
-    'border.strong': { default: 'blackAlpha.300' },
+    // Borders. Material's outlines are darker than the hairlines here, so the
+    // two lightest borders use the surface tones that match them.
+    'border.subtle': { default: 'm3.surfaceContainerHigh' },
+    'border.default': { default: 'm3.surfaceContainerHighest' },
+    'border.strong': { default: 'm3.outlineVariant' },
+    // No Material role between outlineVariant and outline.
     'border.strongHover': { default: 'blackAlpha.400' },
-    'border.emphasis': { default: 'blackAlpha.700' },
-    'border.focus': { default: 'blackAlpha.900' },
+    'border.emphasis': { default: 'm3.outline' },
+    'border.focus': { default: 'm3.onSurface' },
     'border.inverse': { default: 'ink' },
 
+    // The dark frame keeps its own colours: Material has no role for it.
     // The dark frame around the panels: page background and sidebar.
     'chrome.bg': { default: INK },
     'chrome.raised': { default: '#1F2023' },
