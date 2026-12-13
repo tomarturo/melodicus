@@ -51,7 +51,6 @@ const VideoLinkForm = () => {
             type="submit"
             aria-label="Open video"
             icon={<Icon as={ArrowRight} boxSize="16px" />}
-            isRound
             size="sm"
             variant="loud"
           />

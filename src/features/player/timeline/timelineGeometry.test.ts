@@ -12,6 +12,8 @@ import {
   pxPerSec,
   snapEdges,
   snapTime,
+  tickSpacing,
+  tilesInView,
   timeToX,
   xToTime,
   zoomAnchor,
@@ -214,5 +216,33 @@ describe('newLoopRange', () => {
 
   it('ends at the song’s end at most', () => {
     expect(newLoopRange(240, 222)).toEqual({ start_time: 214, end_time: 222 });
+  });
+});
+
+describe('tickSpacing', () => {
+  it('keeps ticks at least 12px apart and labels on tall ticks', () => {
+    for (const pps of [0.3, 0.5, 1, 2.4, 7, 20, 64, 150]) {
+      const { tick, label } = tickSpacing(pps);
+      expect(tick * pps, `tick at ${pps}`).toBeGreaterThanOrEqual(12);
+      expect(label * pps, `label at ${pps}`).toBeGreaterThanOrEqual(56);
+      expect(label % (2 * tick), `label on a tall tick at ${pps}`).toBe(0);
+    }
+  });
+
+  it('picks the closest spacing', () => {
+    expect(tickSpacing(20)).toEqual({ tick: 1, label: 4 });
+    expect(tickSpacing(1)).toEqual({ tick: 15, label: 60 });
+  });
+});
+
+describe('tilesInView', () => {
+  it('covers the view and a view either side', () => {
+    expect(tilesInView({ scrollLeft: 2000, viewWidth: 400, contentWidth: 10000, tileWidth: 512 })).toEqual({ first: 3, last: 5 });
+  });
+
+  it('stays inside the track', () => {
+    expect(tilesInView({ scrollLeft: 0, viewWidth: 400, contentWidth: 10000, tileWidth: 512 })).toEqual({ first: 0, last: 1 });
+    expect(tilesInView({ scrollLeft: 9600, viewWidth: 400, contentWidth: 10000, tileWidth: 512 })).toEqual({ first: 17, last: 19 });
+    expect(tilesInView({ scrollLeft: 0, viewWidth: 400, contentWidth: 300, tileWidth: 512 })).toEqual({ first: 0, last: 0 });
   });
 });

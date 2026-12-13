@@ -48,7 +48,7 @@ const playTo = (time: number) => {
 
 describe('LoopSession selection', () => {
   it('starts on Full track', () => {
-    expect(session.getState()).toEqual({ selectedId: null, edit: null });
+    expect(session.getState()).toMatchObject({ selectedId: null, edit: null });
     expect(controller.getState().loop).toEqual({ start: 0, end: 200 });
   });
 
@@ -166,7 +166,7 @@ describe('LoopSession editing a saved loop', () => {
     session.endMove();
     const cancelled = session.cancelEdit(sections);
     expect(cancelled?.draft).toMatchObject({ start_time: 140, end_time: 170 });
-    expect(session.getState()).toEqual({ selectedId: 'solo', edit: null });
+    expect(session.getState()).toMatchObject({ selectedId: 'solo', edit: null });
     expect(controller.getState()).toMatchObject({ loop: { start: 128, end: 164 }, loopOrigin: 'solo' });
   });
 
@@ -186,7 +186,7 @@ describe('LoopSession editing a saved loop', () => {
     session.openEdit(solo);
     playTo(150);
     session.finishEdit({ ...solo, end_time: 170 });
-    expect(session.getState()).toEqual({ selectedId: 'solo', edit: null });
+    expect(session.getState()).toMatchObject({ selectedId: 'solo', edit: null });
     expect(controller.getState()).toMatchObject({ loop: { start: 128, end: 170 }, loopOrigin: 'solo' });
     expect(controller.getTime()).toBe(150);
   });
@@ -230,7 +230,7 @@ describe('LoopSession new loop', () => {
     playTo(60);
     session.openEdit();
     session.cancelEdit(sections);
-    expect(session.getState()).toEqual({ selectedId: 'p1', edit: null });
+    expect(session.getState()).toMatchObject({ selectedId: 'p1', edit: null });
     expect(controller.getState()).toMatchObject({ loop: { start: 128, end: 140 }, loopOrigin: 'p1' });
   });
 
@@ -238,7 +238,7 @@ describe('LoopSession new loop', () => {
     playTo(60);
     session.openEdit();
     session.cancelEdit(sections);
-    expect(session.getState()).toEqual({ selectedId: null, edit: null });
+    expect(session.getState()).toMatchObject({ selectedId: null, edit: null });
     expect(controller.getState().hasCustomLoop).toBe(false);
 
     session.select(part1);
@@ -254,11 +254,64 @@ describe('LoopSession new loop', () => {
     const stored = draftToSection(session.getState().edit!.draft);
     expect(stored).toEqual({ name: 'Bridge', start_time: 52, end_time: 60 });
     session.finishEdit({ id: 'new', ...stored });
-    expect(session.getState()).toEqual({ selectedId: 'new', edit: null });
+    expect(session.getState()).toMatchObject({ selectedId: 'new', edit: null });
     expect(controller.getState().loopOrigin).toBe('new');
   });
 
   it('stores an empty name as no name', () => {
     expect(draftToSection({ name: '   ', start_time: 1, end_time: 2 }).name).toBeNull();
+  });
+});
+
+describe('LoopSession timeline taps and focus', () => {
+  it('a tap on a loop that isn’t selected selects it', () => {
+    session.tapTimeline(130, part1);
+    expect(session.getState().selectedId).toBe('p1');
+    expect(controller.getTime()).toBe(128);
+  });
+
+  it('a tap inside the selected loop seeks there', () => {
+    session.select(solo);
+    session.tapTimeline(150, solo);
+    expect(session.getState().selectedId).toBe('solo');
+    expect(controller.getTime()).toBe(150);
+  });
+
+  it('a tap outside the selected loop goes back to Full track, without zooming out', () => {
+    session.select(solo);
+    const { seq } = session.getState().focus;
+    session.tapTimeline(30, null);
+    expect(session.getState()).toMatchObject({ selectedId: null, focus: { seq } });
+    expect(controller.getTime()).toBe(30);
+    expect(controller.getState().hasCustomLoop).toBe(false);
+  });
+
+  it('a tap while editing seeks, but only inside the draft', () => {
+    session.openEdit(part1);
+    session.tapTimeline(135, solo);
+    expect(controller.getTime()).toBe(135);
+    session.tapTimeline(20, null);
+    expect(controller.getTime()).toBe(128);
+    expect(session.getState().edit?.sectionId).toBe('p1');
+  });
+
+  it('asks the timeline to show what’s selected or edited', () => {
+    session.select(solo);
+    expect(session.getState().focus).toEqual({ seq: 1, target: { start_time: 128, end_time: 164 } });
+    session.selectFullTrack();
+    expect(session.getState().focus).toEqual({ seq: 2, target: null });
+    playTo(60);
+    session.openEdit();
+    expect(session.getState().focus).toEqual({ seq: 3, target: { start_time: 52, end_time: 60 } });
+    session.finishEdit({ id: 'new', name: null, start_time: 52, end_time: 61 });
+    expect(session.getState().focus).toEqual({ seq: 4, target: { start_time: 52, end_time: 61 } });
+  });
+
+  it('finds a share link’s loop again by its bounds once the song is saved', () => {
+    const fromLink: Section = { id: 'from-link-0', name: 'Hook', start_time: 62, end_time: 74 };
+    session.select(fromLink);
+    session.syncSections([solo, { ...fromLink, id: 'saved-7' }]);
+    expect(session.getState().selectedId).toBe('saved-7');
+    expect(controller.getState()).toMatchObject({ loopOrigin: 'saved-7', loop: { start: 62, end: 74 } });
   });
 });

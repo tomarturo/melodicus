@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { toCSSVar } from '@chakra-ui/react';
 import { buildTokens } from '../../scripts/m3-tokens/scheme.mjs';
 import { M3_SOURCES, m3Dark, m3Light } from './m3Tokens';
-import { LOOP_COLORS, loopColorToken } from './loopColors';
+import { LOOP_COLORS, loopColorToken, loopColorVar } from './loopColors';
 import { theme } from './index';
 
 /** WCAG relative luminance of a hex colour. */
@@ -72,5 +73,13 @@ describe('loopColorToken', () => {
     expect(loopColorToken(5)).toBe('loop.5');
     expect(loopColorToken(6)).toBe('loop.0');
     expect(loopColorToken(13)).toBe('loop.1');
+  });
+});
+
+describe('loopColorVar', () => {
+  it('names the CSS variable Chakra makes for the loop colour', () => {
+    const cssMap = toCSSVar(theme).__cssMap as Record<string, { varRef: string }>;
+    expect(loopColorVar(2)).toBe(cssMap['colors.loop.2']!.varRef);
+    expect(loopColorVar(8)).toBe(cssMap['colors.loop.2']!.varRef);
   });
 });

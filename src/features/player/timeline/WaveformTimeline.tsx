@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Flex, Icon, IconButton } from '@chakra-ui/react';
 import { MagnifyingGlassPlus, MagnifyingGlassMinus, PlusCircle } from '@phosphor-icons/react';
+import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import useWaveformTimeline from './useWaveformTimeline';
 import LoopPills from './LoopPills';
 import LoopSelectionBar from './LoopSelectionBar';
@@ -24,14 +25,10 @@ interface WaveformTimelineProps {
   isSavingLoop: boolean;
 }
 
-// The halves of the zoom split button. Square inside; the group rounds the ends.
+// The zoom buttons' colours: ink, over the track. Their shapes come from the group.
 const zoomButtonStyle = {
-  size: 'xs',
-  minW: '24px',
-  h: '24px',
   bg: 'ink',
   color: 'white',
-  borderRadius: '0',
   _hover: { bg: 'ink.hover' },
   _active: { bg: 'ink.active' },
   // Disabled: the white icon stays, the dark square lightens.
@@ -94,8 +91,7 @@ const WaveformTimeline = ({
             // On hover it reads as a regular button: the quiet style's solid edge.
             // Set through sx so it adds to the variant's hover instead of replacing it.
             sx={{ '&:hover': { borderStyle: 'solid' } }}
-            h="30px"
-            borderRadius="15px"
+            size="sm"
             px="3"
             fontSize="xs"
             fontWeight="medium"
@@ -110,15 +106,14 @@ const WaveformTimeline = ({
       <Box position="relative">
         <Box ref={containerRef} />
         {/* Over the track's top-right corner, above wavesurfer's layers. */}
-        <Flex
+        <ConnectedButtonGroup
+          size="xs"
           role="group"
           aria-label="Zoom"
           position="absolute"
           top="1"
           right="1"
           zIndex="docked"
-          borderRadius="md"
-          overflow="hidden"
         >
           <IconButton
             {...zoomButtonStyle}
@@ -127,7 +122,6 @@ const WaveformTimeline = ({
             isDisabled={zoomIndex === 0}
             onClick={() => setZoomIndex((index) => Math.max(0, index - 1))}
           />
-          <Box w="1px" alignSelf="stretch" bg="whiteAlpha.400" aria-hidden />
           <IconButton
             {...zoomButtonStyle}
             aria-label="Zoom in"
@@ -135,7 +129,7 @@ const WaveformTimeline = ({
             isDisabled={zoomIndex === ZOOM_LEVELS.length - 1}
             onClick={() => setZoomIndex((index) => Math.min(ZOOM_LEVELS.length - 1, index + 1))}
           />
-        </Flex>
+        </ConnectedButtonGroup>
       </Box>
       <LoopSelectionBar
         status={status}

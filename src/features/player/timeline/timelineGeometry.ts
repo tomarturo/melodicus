@@ -270,3 +270,47 @@ export function newLoopRange(playhead: number, duration: number): { start_time: 
   const end = clamp(Math.round(playhead * 10) / 10, span, duration);
   return { start_time: toMs(Math.max(0, end - span)), end_time: toMs(end) };
 }
+
+// ─── Ruler and tiles ──────────────────────────────────────────────────────
+
+const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+const LABEL_STEPS = [2, 4, 10, 20, 30, 60, 120, 240, 300, 600, 1200, 1800, 3600];
+/** Ticks are at least this far apart on screen. */
+const MIN_TICK_GAP_PX = 12;
+/** Labels are at least this far apart, room for "10:00" and some space. */
+const MIN_LABEL_GAP_PX = 56;
+
+/**
+ * The ruler's spacing at a zoom, in seconds: a tick every `tick` (every other
+ * one tall) and a time label every `label`, which always lands on a tall tick.
+ */
+export function tickSpacing(pxPerSecond: number): { tick: number; label: number } {
+  const tick = TICK_STEPS.find((step) => step * pxPerSecond >= MIN_TICK_GAP_PX) ?? 1200;
+  const label =
+    LABEL_STEPS.find((step) => step * pxPerSecond >= MIN_LABEL_GAP_PX && step % (2 * tick) === 0) ??
+    2 * tick * Math.ceil(MIN_LABEL_GAP_PX / pxPerSecond / (2 * tick));
+  return { tick, label };
+}
+
+/**
+ * The track is drawn in tiles of `tileWidth` px, and only those near the view
+ * exist: the view itself and one view's width either side, so a fast swipe
+ * doesn't outrun them. One long SVG for a long song at full zoom would be
+ * tens of thousands of px wide, past what phones will paint.
+ */
+export function tilesInView({
+  scrollLeft,
+  viewWidth,
+  contentWidth: width,
+  tileWidth,
+}: {
+  scrollLeft: number;
+  viewWidth: number;
+  contentWidth: number;
+  tileWidth: number;
+}): { first: number; last: number } {
+  const lastTile = Math.max(0, Math.ceil(width / tileWidth) - 1);
+  const first = clamp(Math.floor((scrollLeft - viewWidth) / tileWidth), 0, lastTile);
+  const last = clamp(Math.floor((scrollLeft + 2 * viewWidth) / tileWidth), first, lastTile);
+  return { first, last };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertDurationToSeconds, formatSecondsToDuration, roundSeconds } from './formatTime';
+import { convertDurationToSeconds, formatClock, formatLoopRange, formatSecondsToDuration, roundSeconds } from './formatTime';
 
 describe('convertDurationToSeconds', () => {
   it.each([
@@ -29,5 +29,31 @@ describe('roundSeconds', () => {
 
   it('accepts numeric strings', () => {
     expect(roundSeconds('12.3456')).toBe(12.346);
+  });
+});
+
+describe('formatClock', () => {
+  it.each([
+    [0, false, '0:00'],
+    [65.38, false, '1:05'],
+    [65.38, true, '1:05.3'],
+    [119.97, true, '1:59.9'],
+    [64.9999999, true, '1:05.0'],
+    [3661.5, true, '1:01:01.5'],
+    [-2, false, '0:00'],
+  ])('formats %f (tenths: %s) as %s', (seconds, tenths, expected) => {
+    expect(formatClock(seconds, { tenths })).toBe(expected);
+  });
+});
+
+describe('formatLoopRange', () => {
+  it('shows tenths only where a time has them', () => {
+    expect(formatLoopRange(62, 74)).toBe('1:02 → 1:14 · 12 s');
+    expect(formatLoopRange(62, 74.5)).toBe('1:02 → 1:14.5 · 12.5 s');
+  });
+
+  it('rounds to the tenth', () => {
+    expect(formatLoopRange(34.4, 42.37)).toBe('0:34.4 → 0:42.4 · 8 s');
+    expect(formatLoopRange(10, 14.96)).toBe('0:10 → 0:15 · 5 s');
   });
 });
