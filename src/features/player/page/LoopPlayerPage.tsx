@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useMediaQuery } from '@chakra-ui/react';
 import { Minus, Pause, Play, Plus, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
@@ -104,19 +104,38 @@ const LoopPlayerPage = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [controller, edit, loops, selectedId, onSelectLoop]);
 
+  // The song view's header height, held while editing so nothing below shifts.
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [viewHeaderHeight, setViewHeaderHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || edit) return undefined;
+    const observer = new ResizeObserver(() => setViewHeaderHeight(header.getBoundingClientRect().height));
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [edit]);
+
   return (
     <Flex direction="column" flex="1" minH="360px" h="100%" overflow="hidden" bg="m3.surface">
       <Flex as="main" direction="column" gap={compact ? '10px' : '14px'} pt="2" pb="2" flex="1" minH="0">
-        <Box px="4" flex="none">
+        {/* The header keeps the song view's height in edit mode, so nothing below moves. */}
+        <Flex
+          ref={headerRef}
+          px="4"
+          flex="none"
+          align="center"
+          minH={`${headerMinHeight(compact)}px`}
+          h={edit && viewHeaderHeight ? `${viewHeaderHeight}px` : undefined}
+        >
           {edit ? (
             <EditHeader edit={edit} compact={compact} onRename={(name) => session.renameDraft(name)} />
           ) : (
-            <Flex align="center" gap="4">
+            <Flex flex="1" minW="0" align="center" gap="4">
               <SongTitle title={title ?? ''} compact={compact} />
               <ShareButton videoId={videoId} savedSections={sections} />
             </Flex>
           )}
-        </Box>
+        </Flex>
         {linkLoopCount > 0 && !edit && (
           <Flex
             mx="4"
@@ -202,6 +221,15 @@ const LoopPlayerPage = ({
  * Exploration: a YouTube title like "Artist - Song" splits into a quiet
  * artist line over the song's name.
  */
+/** The header's small line: the artist over a song, the range over a loop being edited. */
+const HEADER_KICKER = { fontSize: '13px', lineHeight: '18px', fontWeight: '500', color: 'm3.onSurfaceVariant', mb: '1px' } as const;
+/** The header's title line: the song's name, or the loop's name in edit mode. */
+const titleType = (compact: boolean) =>
+  ({ fontSize: compact ? '20px' : '22px', lineHeight: '1.2', fontWeight: '600', letterSpacing: '-0.02em' }) as const;
+const titleLineHeight = (compact: boolean) => (compact ? 20 : 22) * 1.2;
+/** A small line and one title line, in either view. */
+const headerMinHeight = (compact: boolean) => 18 + 1 + titleLineHeight(compact);
+
 const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
   const at = title.indexOf(' - ');
   const artist = at > 0 ? title.slice(0, at) : null;
@@ -209,11 +237,11 @@ const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
   return (
     <Box flex="1" minW="0">
       {artist && (
-        <Text fontSize="13px" fontWeight="500" color="m3.onSurfaceVariant" noOfLines={1} mb="1px">
+        <Text {...HEADER_KICKER} noOfLines={1}>
           {artist}
         </Text>
       )}
-      <Heading as="h1" fontSize={compact ? '20px' : '22px'} lineHeight="1.2" fontWeight="600" letterSpacing="-0.02em" noOfLines={2}>
+      <Heading as="h1" {...titleType(compact)} noOfLines={2}>
         {song}
       </Heading>
     </Box>
@@ -222,7 +250,10 @@ const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
 
 const EditHeader = ({ edit, compact, onRename }: { edit: EditSession; compact: boolean; onRename: (name: string) => void }) => (
   // As wide as a long name needs, not the whole of a desktop window.
-  <Box maxW="720px">
+  <Box flex="1" minW="0" maxW="720px">
+    <Text {...HEADER_KICKER} data-testid="loop-range" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+      {formatLoopRange(edit.draft.start_time, edit.draft.end_time)}
+    </Text>
     <Input
       aria-label="Loop name"
       placeholder={edit.sectionId === null ? 'Name the new loop' : 'Unnamed'}
@@ -230,13 +261,12 @@ const EditHeader = ({ edit, compact, onRename }: { edit: EditSession; compact: b
       maxLength={40}
       autoComplete="off"
       variant="unstyled"
-      fontSize={compact ? '26px' : '30px'}
-      fontWeight="740"
-      lineHeight="1.1"
-      letterSpacing="-0.015em"
-      py="2px"
+      {...titleType(compact)}
+      // The song title's line height exactly, its dashed underline included.
+      h={`${titleLineHeight(compact)}px`}
+      py="0"
       borderRadius="0"
-      borderBottom="2px dashed"
+      borderBottom="1.5px dashed"
       borderColor="m3.outlineVariant"
       _focusVisible={{ borderBottomStyle: 'solid', borderColor: 'm3.primary' }}
       _placeholder={{ color: 'm3.onSurfaceVariant' }}
@@ -248,9 +278,6 @@ const EditHeader = ({ edit, compact, onRename }: { edit: EditSession; compact: b
         }
       }}
     />
-    <Text mt="2px" fontSize={compact ? '14px' : '15px'} color="m3.onSurfaceVariant" data-testid="loop-range" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      {formatLoopRange(edit.draft.start_time, edit.draft.end_time)}
-    </Text>
   </Box>
 );
 

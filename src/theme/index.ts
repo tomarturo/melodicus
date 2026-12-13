@@ -192,6 +192,8 @@ const filled = (base: string, on: string) => ({
   '@media (hover: hover)': { _hover: { bg: stateLayer(on, base, 8), _disabled: disabledFilled } },
   _active: { bg: stateLayer(on, base, 10) },
   _disabled: disabledFilled,
+  // Every filled button sits at the same gentle elevation.
+  boxShadow: 'raised',
 });
 
 /** A size: its height and padding, and its shapes as CSS variables that baseStyle reads. */
@@ -277,6 +279,15 @@ const components = {
         },
         _active: { bg: stateLayer('m3.onSurfaceVariant', 'transparent', 10) },
         _disabled: { bg: 'transparent', color: DISABLED_LABEL, borderColor: stateLayer('m3.onSurface', 'transparent', 12) },
+      },
+      // Material's standard icon button: the icon alone, no fill, stroke or
+      // shadow, with state layers. Header actions such as Share.
+      standard: {
+        bg: 'transparent',
+        color: 'm3.onSurface',
+        '@media (hover: hover)': { _hover: { bg: stateLayer('m3.onSurface', 'transparent', 8) } },
+        _active: { bg: stateLayer('m3.onSurface', 'transparent', 10) },
+        _disabled: { bg: 'transparent', color: DISABLED_LABEL },
       },
       danger: filled('m3.error', 'm3.onError'),
       dangerTonal: filled('m3.errorContainer', 'm3.onErrorContainer'),
