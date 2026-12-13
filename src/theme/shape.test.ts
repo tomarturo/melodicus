@@ -13,6 +13,7 @@ describe('button shapes', () => {
     expect(style.h).toBe(`${shape.height}px`);
     expect(style['--button-height']).toBe(`${shape.height}px`);
     expect(style['--shape-round']).toBe(`${shape.height / 2}px`);
+    expect(style.px).toBe(`${shape.padding}px`);
     expect(shape.pressed).toBeLessThan(shape.height / 2);
     expect(shape.square).toBeGreaterThan(shape.pressed);
     expect(shape.square).toBeLessThan(shape.height / 2);
@@ -76,5 +77,19 @@ describe('morphing shapes', () => {
   it('share a point count, so one can animate into another', () => {
     const counts = Object.values(MORPH_SHAPES).map((shape) => shape.split(',').length);
     expect(new Set(counts).size).toBe(1);
+  });
+});
+
+describe('spacing props', () => {
+  // Chakra passes a value that isn't on its space scale straight through, so
+  // pr="4.5" becomes 4.5px rather than 18px. Its half steps stop at 3.5.
+  it('use steps on the space scale', () => {
+    const SPACE_PROP = /\b(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|spacing)=["'](\d+\.\d+)["']/g;
+    const offenders = tsxFiles(join(__dirname, '..')).flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(SPACE_PROP)]
+        .filter(([, value]) => !['0.5', '1.5', '2.5', '3.5'].includes(value!))
+        .map(([prop]) => `${file}: ${prop}`),
+    );
+    expect(offenders).toEqual([]);
   });
 });

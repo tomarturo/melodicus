@@ -21,11 +21,8 @@ const LoopEditActions = ({ canDelete, isSaving, size, onDelete, onCancel, onSave
         variant="dangerTonal"
         size={size}
         flexShrink={0}
-        pl="3.5"
-        pr="4.5"
         fontSize="16px"
         leftIcon={<Icon as={Trash} boxSize="20px" />}
-        iconSpacing="1.5"
         isDisabled={isSaving}
         onClick={onDelete}
       >

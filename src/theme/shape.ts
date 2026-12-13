@@ -4,7 +4,7 @@
  * CORNER is Material's corner scale, registered as the radii m3.none to
  * m3.extraExtraLarge (and m3.full), for surfaces: cards, sheets, the band.
  *
- * BUTTON_SHAPES gives every button size its shapes, which the Button theme
+ * BUTTON_SHAPES gives every button size its height, padding and shapes, which the Button theme
  * turns into CSS variables on the button itself:
  *   --shape-round    at rest: half the height, a full pill. (Larger looks the
  *                    same, but would spend most of a transition out of sight.)
@@ -32,6 +32,8 @@ export const CORNER = {
 export interface ButtonShape {
   /** The button's height, in px. */
   height: number;
+  /** Space either side of the label (and its icon), in px. */
+  padding: number;
   pressed: number;
   square: number;
   /** Inner corners in a connected button group. */
@@ -45,12 +47,12 @@ export interface ButtonShape {
  * the step nearest them.
  */
 export const BUTTON_SHAPES = {
-  xs: { height: 24, pressed: 6, square: CORNER.small, inner: CORNER.extraSmall },
-  sm: { height: 32, pressed: CORNER.small, square: CORNER.medium, inner: CORNER.extraSmall },
-  md: { height: 40, pressed: CORNER.small, square: CORNER.medium, inner: CORNER.small },
-  lg: { height: 52, pressed: CORNER.medium, square: CORNER.large, inner: CORNER.small },
-  xl: { height: 56, pressed: CORNER.medium, square: CORNER.large, inner: CORNER.small },
-  '2xl': { height: 96, pressed: CORNER.large, square: CORNER.extraLarge, inner: CORNER.large },
+  xs: { height: 24, padding: 8, pressed: 6, square: CORNER.small, inner: CORNER.extraSmall },
+  sm: { height: 32, padding: 12, pressed: CORNER.small, square: CORNER.medium, inner: CORNER.extraSmall },
+  md: { height: 40, padding: 16, pressed: CORNER.small, square: CORNER.medium, inner: CORNER.small },
+  lg: { height: 52, padding: 32, pressed: CORNER.medium, square: CORNER.large, inner: CORNER.small },
+  xl: { height: 56, padding: 24, pressed: CORNER.medium, square: CORNER.large, inner: CORNER.small },
+  '2xl': { height: 96, padding: 48, pressed: CORNER.large, square: CORNER.extraLarge, inner: CORNER.large },
 } as const satisfies Record<string, ButtonShape>;
 
 export type ButtonSize = keyof typeof BUTTON_SHAPES;

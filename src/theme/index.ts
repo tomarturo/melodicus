@@ -142,10 +142,10 @@ const filled = (base: string, on: string) => ({
   _disabled: disabledFilled,
 });
 
-/** A size: its height, and its shapes as CSS variables that baseStyle reads. */
+/** A size: its height and padding, and its shapes as CSS variables that baseStyle reads. */
 const buttonSize = (size: ButtonSize, rest: Record<string, unknown> = {}) => {
   const shape = BUTTON_SHAPES[size];
-  return { h: `${shape.height}px`, minW: `${shape.height}px`, ...rest, ...shapeVars(shape) };
+  return { h: `${shape.height}px`, minW: `${shape.height}px`, px: `${shape.padding}px`, ...rest, ...shapeVars(shape) };
 };
 
 const components = {
@@ -193,9 +193,9 @@ const components = {
       xs: buttonSize('xs'),
       sm: buttonSize('sm'),
       md: buttonSize('md'),
-      lg: buttonSize('lg', { px: 8, fontSize: 'md' }),
-      xl: buttonSize('xl', { px: 6, fontSize: 'md' }),
-      '2xl': buttonSize('2xl', { px: 12, fontSize: '2xl' }),
+      lg: buttonSize('lg', { fontSize: 'md' }),
+      xl: buttonSize('xl', { fontSize: 'md' }),
+      '2xl': buttonSize('2xl', { fontSize: '2xl' }),
     },
     variants: {
       loud: filled('m3.primary', 'm3.onPrimary'),

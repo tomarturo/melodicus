@@ -101,23 +101,33 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew }: Loo
           />
         ))}
       </Flex>
-      {/* The + tile: Material's square shape at the xl size. Wide, with its
-          label, until there's a first loop. */}
-      <Button
-        variant="loud"
-        size="xl"
-        data-shape="square"
-        aria-label="New loop"
-        flexShrink={0}
-        minW={hasLoops ? '64px' : '150px'}
-        px={hasLoops ? '0' : '5'}
-        fontSize="16px"
-        leftIcon={hasLoops ? undefined : <Icon as={Plus} weight="bold" boxSize="22px" />}
-        iconSpacing="2"
-        onClick={onNew}
-      >
-        {hasLoops ? <Icon as={Plus} weight="bold" boxSize="30px" /> : 'New loop'}
-      </Button>
+      {/* The + tile: Material's square shape at the xl size, with the
+          size's padding. With its label until there's a first loop, then a
+          plus, a little wider than it is tall. */}
+      {hasLoops ? (
+        <IconButton
+          variant="loud"
+          size="xl"
+          data-shape="square"
+          aria-label="New loop"
+          flexShrink={0}
+          minW="64px"
+          icon={<Icon as={Plus} weight="bold" boxSize="30px" />}
+          onClick={onNew}
+        />
+      ) : (
+        <Button
+          variant="loud"
+          size="xl"
+          data-shape="square"
+          flexShrink={0}
+          fontSize="16px"
+          leftIcon={<Icon as={Plus} weight="bold" boxSize="22px" />}
+          onClick={onNew}
+        >
+          New loop
+        </Button>
+      )}
     </Flex>
   );
 };
