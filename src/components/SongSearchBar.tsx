@@ -14,7 +14,7 @@ interface SongSearchBarProps {
 
 /**
  * One bar for finding a song: a song title and artist searches YouTube, a
- * YouTube link opens the video. With its pro tip below, which turns into
+ * YouTube link opens the video. With its tip below, which turns into
  * the reason when what was entered won't do.
  */
 const SongSearchBar = ({ initialValue = '', inputRef }: SongSearchBarProps) => {
@@ -68,12 +68,12 @@ const SongSearchBar = ({ initialValue = '', inputRef }: SongSearchBarProps) => {
         </InputRightElement>
       </InputGroup>
       <Box mt="3">
-        <HintRow tone={error ? 'error' : 'tip'} badge={error ? 'try again' : 'pro tip'}>
+        <HintRow tone={error ? 'error' : 'tip'} badge={error ? 'try again' : 'tip'}>
           {error ? (
             SONG_INPUT_ERRORS[error]
           ) : (
             <>
-              Be specific. Include a title and artist.{' '}
+              Title and artist work best. Or grab a link from{' '}
               <Link
                 isExternal
                 display="inline-flex"
@@ -83,11 +83,10 @@ const SongSearchBar = ({ initialValue = '', inputRef }: SongSearchBarProps) => {
                 color="fg.default"
                 href="https://www.youtube.com/"
               >
-                Open YouTube
+                YouTube
                 {/* Bold, to match the link's weight. */}
                 <Icon as={ArrowUpRight} weight="bold" />
-              </Link>{' '}
-              find your next song, then paste the link here.
+              </Link>
             </>
           )}
         </HintRow>

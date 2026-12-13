@@ -52,7 +52,7 @@ test('searching again stays in the app and escapes the query', async ({ page }) 
   expect(await page.evaluate(() => (window as unknown as { stayedInApp?: boolean }).stayedInApp)).toBe(true);
 });
 
-test('an empty search turns the pro tip into an error', async ({ page }) => {
+test('an empty search turns the tip into an error', async ({ page }) => {
   await mockSearch(page, (route) => route.fulfill({ json: { items: [] } }));
   await page.goto('/search/something');
   await page.getByRole('searchbox', { name: 'Search for a song, or paste a link' }).fill('   ');
