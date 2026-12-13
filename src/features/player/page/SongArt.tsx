@@ -53,6 +53,13 @@ export const SongArt = ({ videoId, size, ...rest }: { videoId: string; size: num
 };
 
 /**
+ * Solid behind the header, then an eased fade (quick at first, settling to
+ * nothing) through the gap below it, ending at the line over the timeline.
+ */
+const WASH_FADE =
+  'linear-gradient(to bottom, #000 65%, rgba(0,0,0,0.8) 74%, rgba(0,0,0,0.5) 83%, rgba(0,0,0,0.22) 91%, rgba(0,0,0,0.06) 97%, transparent)';
+
+/**
  * The song's colours as a soft wash behind the header: its thumbnail, blurred
  * past recognition and faint, fading into the page below. Faint enough that
  * the header's text keeps its contrast over any picture.
@@ -67,7 +74,7 @@ export const SongWash = ({ videoId, ...rest }: { videoId: string } & BoxProps) =
       position="absolute"
       overflow="hidden"
       pointerEvents="none"
-      sx={{ maskImage: 'linear-gradient(to bottom, #000 45%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000 45%, transparent)' }}
+      sx={{ maskImage: WASH_FADE, WebkitMaskImage: WASH_FADE }}
       {...rest}
     >
       <Box
