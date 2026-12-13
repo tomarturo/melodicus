@@ -292,6 +292,40 @@ const components = {
       footer: { px: '6', pt: '5', pb: '6', display: 'flex', flexDirection: 'column-reverse', gap: '3', '& > *': { w: '100%' } },
     },
   },
+  // A list of choices in a sheet, such as the speeds: each row is the
+  // whole target, with Material's ring-and-dot radio.
+  Radio: {
+    variants: {
+      row: {
+        container: {
+          w: '100%',
+          minH: '12',
+          px: '3',
+          borderRadius: 'm3.medium',
+          cursor: 'pointer',
+          transition: `background-color ${EFFECTS_DURATION} ${EFFECTS_EASING}`,
+          // Only with a real pointer: on a phone, :hover sticks after a tap.
+          '@media (hover: hover)': { '&:hover': { bg: 'wash' } },
+          '&:has(input:focus-visible)': { outline: '2px solid', outlineColor: 'm3.primary' },
+        },
+        control: {
+          w: '5',
+          h: '5',
+          borderWidth: '2px',
+          borderColor: 'm3.onSurfaceVariant',
+          bg: 'transparent',
+          _checked: {
+            bg: 'transparent',
+            borderColor: 'm3.primary',
+            color: 'm3.primary',
+            _hover: { bg: 'transparent', borderColor: 'm3.primary' },
+          },
+          _focusVisible: { boxShadow: 'none' },
+        },
+        label: { ms: '4', flex: '1', fontSize: '16px', fontWeight: '500', color: 'm3.onSurface', fontVariantNumeric: 'tabular-nums' },
+      },
+    },
+  },
   Button: {
     baseStyle: {
       // The shape springs; colours ease without a bounce.

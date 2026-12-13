@@ -372,15 +372,44 @@ test('notices show at the top, and a tap elsewhere closes them', async ({ page }
   await expect(notice).toHaveCount(0);
 });
 
-test('speed: slower and faster step, and the speed itself goes back to 1×', async ({ page }) => {
+test('speed: slower and faster step', async ({ page }) => {
   await openWith(page);
   await page.getByRole('button', { name: 'Slower' }).click();
   await page.getByRole('button', { name: 'Slower' }).click();
   await expect(page.getByRole('button', { name: /^Speed / })).toHaveText('0.5×');
-  await page.getByRole('button', { name: /^Speed / }).click();
-  await expect(page.getByRole('button', { name: /^Speed / })).toHaveText('1×');
   await page.getByRole('button', { name: 'Faster' }).click();
-  await expect(page.getByRole('button', { name: /^Speed / })).toHaveText('1.25×');
+  await expect(page.getByRole('button', { name: /^Speed / })).toHaveText('0.75×');
+});
+
+test('speed: the speed opens a sheet of every speed, and one tap picks one and closes it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openWith(page);
+  await page.getByRole('button', { name: /^Speed / }).click();
+  const sheet = page.getByRole('dialog', { name: 'Playback speed' });
+  await expect(sheet.getByRole('radio')).toHaveCount(8);
+  await expect(sheet.getByRole('radio', { name: '1× Normal' })).toBeChecked();
+  await expect(sheet.getByRole('radio', { name: '1× Normal' })).toBeFocused();
+
+  await sheet.getByText('0.75×').click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Speed / })).toHaveText('0.75×');
+  expect(await fakeRate(page)).toBe(0.75);
+
+  // The arrow keys move the speed and leave the sheet open; Enter closes it.
+  await page.getByRole('button', { name: /^Speed / }).click();
+  await expect(sheet.getByRole('radio', { name: '0.75×' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => fakeRate(page)).toBe(1);
+  await expect(sheet.getByRole('radio', { name: '1× Normal' })).toBeChecked();
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(sheet).toHaveCount(0);
+
+  // Tapping the speed already picked just closes.
+  await page.getByRole('button', { name: /^Speed / }).click();
+  await sheet.getByText('Normal').click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Speed / })).toHaveText('1×');
 });
 
 test('Play morphs from a circle to a cookie while playing', async ({ page }) => {
@@ -569,12 +598,12 @@ test('the speed survives rotating an iPad, and each control exists once', async 
   const speed = page.getByRole('button', { name: /^Speed/ });
   await page.getByRole('button', { name: 'Faster' }).click();
   await page.getByRole('button', { name: 'Faster' }).click();
-  await expect(speed).toHaveAccessibleName('Speed 1.5×. Reset to 1×');
+  await expect(speed).toHaveAccessibleName('Speed 1.5×. Choose a speed');
 
   await page.setViewportSize({ width: 820, height: 1180 });
-  await expect(speed).toHaveAccessibleName('Speed 1.5×. Reset to 1×');
+  await expect(speed).toHaveAccessibleName('Speed 1.5×. Choose a speed');
   await page.getByRole('button', { name: 'Faster' }).click();
-  await expect(speed).toHaveAccessibleName('Speed 1.75×. Reset to 1×');
+  await expect(speed).toHaveAccessibleName('Speed 1.75×. Choose a speed');
   expect(await fakeRate(page)).toBe(1.75);
 
   for (const name of ['Share', 'Play', 'Back to start', 'Slower', 'Faster']) {
