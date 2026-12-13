@@ -107,6 +107,16 @@ export class LocalSectionsRepo implements SectionsRepository {
     return retimed;
   }
 
+  async updateSection(videoId: string, sectionId: string, changes: NewSection): Promise<Section> {
+    this.migrateLegacy();
+    const sections = this.readSections(videoId);
+    const existing = sections.find((section) => section.id === sectionId);
+    if (!existing) throw new Error('That loop no longer exists.');
+    const updated = SectionSchema.parse({ ...changes, id: existing.id });
+    this.writeSections(videoId, sections.map((section) => (section.id === sectionId ? updated : section)));
+    return updated;
+  }
+
   async deleteSection(videoId: string, sectionId: string): Promise<void> {
     this.migrateLegacy();
     this.writeSections(videoId, this.readSections(videoId).filter((section) => section.id !== sectionId));

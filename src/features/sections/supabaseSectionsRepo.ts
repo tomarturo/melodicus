@@ -96,6 +96,21 @@ export class SupabaseSectionsRepo implements SectionsRepository {
     return toSection(row);
   }
 
+  async updateSection(_videoId: string, sectionId: string, changes: NewSection): Promise<Section> {
+    // Checked here, so a bad loop is refused before anything is sent.
+    const { name, start_time, end_time } = SectionSchema.parse({ ...changes, id: sectionId });
+    const row = unwrap(
+      await this.client
+        .from('saved_sections')
+        .update({ name, start_time, end_time })
+        .eq('id', sectionId)
+        .select()
+        .single(),
+      'save the loop',
+    );
+    return toSection(row);
+  }
+
   async deleteSection(_videoId: string, sectionId: string): Promise<void> {
     check(await this.client.from('saved_sections').delete().eq('id', sectionId), 'delete the loop');
   }

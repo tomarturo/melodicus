@@ -43,6 +43,12 @@ export interface SectionsRepository {
   renameSection(videoId: string, sectionId: string, name: string | null): Promise<Section>;
   /** Moves a saved loop's start and end. */
   retimeSection(videoId: string, sectionId: string, times: LoopTimes): Promise<Section>;
+  /**
+   * Sets a saved loop's name, start and end together, in one write, so a
+   * failure can't leave it renamed but not moved. Rejects an end that isn't
+   * after the start, before writing anything.
+   */
+  updateSection(videoId: string, sectionId: string, changes: NewSection): Promise<Section>;
   deleteSection(videoId: string, sectionId: string): Promise<void>;
   /**
    * Adds loops to a video, skipping any with the same start and end as a loop
