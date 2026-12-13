@@ -1,0 +1,260 @@
+import { useEffect, useMemo } from 'react';
+import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useMediaQuery } from '@chakra-ui/react';
+import { Minus, Pause, Play, Plus, SkipBack } from '@phosphor-icons/react';
+import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
+import MorphButton from '../../../components/MorphButton';
+import { PLAYBACK_RATES } from '../../../PlaybackRateSelector';
+import { loopColorVar } from '../../../theme/loopColors';
+import type { ButtonSize } from '../../../theme/shape';
+import { formatLoopRange } from '../../../utils/formatTime';
+import type { Section } from '../../sections/types';
+import ShareButton from '../../sharing/ShareButton';
+import type { EditSession, LoopSession, LoopSessionState } from '../loopSession';
+import type { PlayerController } from '../playerController';
+import LoopBand from '../timeline/LoopBand';
+import type { TimelineLoop } from '../timeline/LoopTimeline';
+import { outerFirst } from '../timeline/timelineLogic';
+import LoopCards from './LoopCards';
+
+/** Below this window height, the page takes its compact sizes, so a phone never scrolls. */
+const COMPACT_QUERY = '(max-height: 760px)';
+
+interface LoopPlayerPageProps {
+  videoId: string;
+  title: string | null;
+  duration: number;
+  controller: PlayerController;
+  session: LoopSession;
+  state: LoopSessionState;
+  sections: Section[];
+  isPlaying: boolean;
+  playbackRate: number;
+  onPlaybackRateChange: (rate: number) => void;
+  /** Loops from a share link that this song hasn't saved yet. */
+  linkLoopCount: number;
+  isSavingSong: boolean;
+  onSaveSong: () => void;
+  isSavingEdit: boolean;
+  onSaveEdit: () => void;
+  onCancelEdit: () => void;
+  onDeleteFromEdit: () => void;
+  onSelectLoop: (section: Section | null) => void;
+}
+
+/**
+ * The loop player: the song (or, while editing, the loop's name and bounds),
+ * the timeline band, the loop cards, and the playback controls, which stay
+ * put in both modes so Play never moves. It fills the screen's height
+ * without scrolling, down to a small phone.
+ */
+const LoopPlayerPage = ({
+  videoId,
+  title,
+  duration,
+  controller,
+  session,
+  state,
+  sections,
+  isPlaying,
+  playbackRate,
+  onPlaybackRateChange,
+  linkLoopCount,
+  isSavingSong,
+  onSaveSong,
+  isSavingEdit,
+  onSaveEdit,
+  onCancelEdit,
+  onDeleteFromEdit,
+  onSelectLoop,
+}: LoopPlayerPageProps) => {
+  const [compact] = useMediaQuery(COMPACT_QUERY, { ssr: false });
+  const buttonSize: ButtonSize = compact ? 'md' : 'lg';
+  const { edit, selectedId } = state;
+
+  // A loop's colour comes from its place in start-time order; a new loop takes the next one.
+  const loops = useMemo<TimelineLoop[]>(
+    () => outerFirst(sections).map((section, index) => ({ ...section, color: loopColorVar(index) })),
+    [sections],
+  );
+  const draftColor = edit
+    ? (loops.find((loop) => loop.id === edit.sectionId)?.color ?? loopColorVar(loops.length))
+    : loopColorVar(0);
+
+  // Space plays and pauses; in view mode, the arrow keys step through Full track and the loops.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement;
+      if (target.closest('input, textarea, select, [role="slider"], [role="scrollbar"], [role="dialog"], [role="menu"]')) return;
+      if (event.key === ' ' && !target.closest('button, a')) {
+        event.preventDefault();
+        controller.togglePlay();
+      } else if (!edit && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        const order = [null, ...loops];
+        const index = order.findIndex((loop) => (loop?.id ?? null) === selectedId);
+        const next = order[index + (event.key === 'ArrowRight' ? 1 : -1)];
+        if (next === undefined) return;
+        event.preventDefault();
+        onSelectLoop(next);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [controller, edit, loops, selectedId, onSelectLoop]);
+
+  return (
+    <Flex direction="column" flex="1" minH="360px" h="100%" overflow="hidden" bg="m3.surface">
+      <Flex as="main" direction="column" gap={compact ? '10px' : '14px'} pt="2" pb="2" flex="1" minH="0">
+        <Box px="4" flex="none">
+          {edit ? (
+            <EditHeader edit={edit} compact={compact} onRename={(name) => session.renameDraft(name)} />
+          ) : (
+            <Flex align="center" gap="4">
+              <Heading as="h1" flex="1" minW="0" fontSize={compact ? '20px' : '24px'} lineHeight="1.15" fontWeight="700" letterSpacing="-0.01em" noOfLines={2}>
+                {title ?? ''}
+              </Heading>
+              <ShareButton videoId={videoId} savedSections={sections} look="row" />
+            </Flex>
+          )}
+        </Box>
+        {linkLoopCount > 0 && !edit && (
+          <Flex
+            mx="4"
+            flex="none"
+            align="center"
+            gap="3"
+            pl="4"
+            pr="2"
+            py="2"
+            borderRadius="m3.large"
+            bg="m3.primaryContainer"
+            color="m3.onPrimaryContainer"
+          >
+            <Text flex="1" fontSize="15px">
+              {linkLoopCount === 1 ? 'A loop from a shared link' : `${linkLoopCount} loops from a shared link`}
+            </Text>
+            <Button variant="loud" size="sm" isLoading={isSavingSong} loadingText="Saving" onClick={onSaveSong}>
+              Save song
+            </Button>
+          </Flex>
+        )}
+        <LoopBand
+          controller={controller}
+          session={session}
+          state={state}
+          loops={loops}
+          draftColor={draftColor}
+          duration={duration}
+          buttonSize={buttonSize}
+          isSaving={isSavingEdit}
+          onSave={onSaveEdit}
+          onCancel={onCancelEdit}
+          onDelete={onDeleteFromEdit}
+        />
+        {!edit && (
+          <LoopCards
+            loops={loops}
+            selectedId={selectedId}
+            duration={duration}
+            onSelect={onSelectLoop}
+            onEdit={(section) => session.openEdit(section)}
+            onNew={() => session.openEdit()}
+          />
+        )}
+      </Flex>
+      <Flex
+        as="footer"
+        aria-label="Playback"
+        flex="none"
+        align="center"
+        justify="center"
+        gap={compact ? '2' : '3.5'}
+        px="4"
+        pt={compact ? '1.5' : '2.5'}
+        pb={compact ? 'calc(8px + env(safe-area-inset-bottom))' : 'calc(14px + env(safe-area-inset-bottom))'}
+      >
+        <IconButton
+          variant="pill"
+          size={compact ? 'lg' : 'xl'}
+          aria-label={edit || selectedId ? 'Back to loop start' : 'Back to start'}
+          icon={<Icon as={SkipBack} weight="fill" boxSize="24px" />}
+          onClick={() => controller.restartLoop()}
+        />
+        <MorphButton
+          shape={isPlaying ? 'cookie9' : 'circle'}
+          size={compact ? 'md' : 'lg'}
+          aria-label={isPlaying ? 'Pause' : 'Play'}
+          onClick={() => controller.togglePlay()}
+        >
+          <Icon as={isPlaying ? Pause : Play} weight="fill" boxSize={compact ? '34px' : '40px'} />
+        </MorphButton>
+        <SpeedControl rate={playbackRate} size={buttonSize} onChange={onPlaybackRateChange} />
+      </Flex>
+    </Flex>
+  );
+};
+
+const EditHeader = ({ edit, compact, onRename }: { edit: EditSession; compact: boolean; onRename: (name: string) => void }) => (
+  <Box>
+    <Input
+      aria-label="Loop name"
+      placeholder={edit.sectionId === null ? 'Name the new loop' : 'Unnamed'}
+      value={edit.draft.name}
+      maxLength={40}
+      autoComplete="off"
+      variant="unstyled"
+      fontSize={compact ? '26px' : '30px'}
+      fontWeight="740"
+      lineHeight="1.1"
+      letterSpacing="-0.015em"
+      py="2px"
+      borderRadius="0"
+      borderBottom="2px dashed"
+      borderColor="m3.outlineVariant"
+      _focusVisible={{ borderBottomStyle: 'solid', borderColor: 'm3.primary' }}
+      _placeholder={{ color: 'm3.onSurfaceVariant' }}
+      onChange={(event) => onRename(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
+      }}
+    />
+    <Text mt="2px" fontSize={compact ? '14px' : '15px'} color="m3.onSurfaceVariant" data-testid="loop-range" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+      {formatLoopRange(edit.draft.start_time, edit.draft.end_time)}
+    </Text>
+  </Box>
+);
+
+/** Speed as a connected group: slower, the speed (tap for 1×), faster. */
+const SpeedControl = ({ rate, size, onChange }: { rate: number; size: ButtonSize; onChange: (rate: number) => void }) => {
+  const index = PLAYBACK_RATES.indexOf(rate);
+  return (
+    <ConnectedButtonGroup size={size} variant="pill" role="group" aria-label="Playback speed">
+      <IconButton
+        aria-label="Slower"
+        icon={<Icon as={Minus} boxSize="20px" />}
+        isDisabled={index <= 0}
+        onClick={() => onChange(PLAYBACK_RATES[index - 1]!)}
+      />
+      <Button
+        aria-label={`Speed ${rate}×. Reset to 1×`}
+        minW="76px"
+        fontWeight="650"
+        sx={{ '--rest-width': '76px', fontVariantNumeric: 'tabular-nums' }}
+        onClick={() => onChange(1)}
+      >
+        {rate}×
+      </Button>
+      <IconButton
+        aria-label="Faster"
+        icon={<Icon as={Plus} boxSize="20px" />}
+        isDisabled={index === PLAYBACK_RATES.length - 1}
+        onClick={() => onChange(PLAYBACK_RATES[index + 1]!)}
+      />
+    </ConnectedButtonGroup>
+  );
+};
+
+export default LoopPlayerPage;

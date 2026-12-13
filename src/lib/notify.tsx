@@ -1,4 +1,4 @@
-import { useCallback, type ElementType } from 'react';
+import { useCallback, useEffect, useRef, type ElementType } from 'react';
 import { Box, Button, Flex, Icon, IconButton, Text, useToast } from '@chakra-ui/react';
 import { CheckCircle, Warning, WarningCircle, X } from '@phosphor-icons/react';
 
@@ -30,12 +30,24 @@ const TONE_ICON = {
 
 interface NoticeViewProps extends Notice {
   onClose: () => void;
+  /** Closes on a tap anywhere outside it. */
+  closeOnOutsideTap?: boolean;
 }
 
-const NoticeView = ({ tone = 'neutral', title, description, action, icon, onClose }: NoticeViewProps) => {
+const NoticeView = ({ tone = 'neutral', title, description, action, icon, onClose, closeOnOutsideTap = false }: NoticeViewProps) => {
   const toneIcon = icon ? { icon: icon.as, color: icon.color } : tone === 'neutral' ? null : TONE_ICON[tone];
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!closeOnOutsideTap) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) onClose();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [closeOnOutsideTap, onClose]);
   return (
     <Flex
+      ref={ref}
       // Chakra's wrapper is already a polite status region; errors interrupt.
       role={tone === 'error' ? 'alert' : undefined}
       align="flex-start"
@@ -92,8 +104,13 @@ const NoticeView = ({ tone = 'neutral', title, description, action, icon, onClos
   );
 };
 
-/** Shows a notice. Errors stay until closed; everything else fades after 4s. */
-export function useNotify() {
+/**
+ * Shows a notice. Errors stay until closed; everything else fades after 4s.
+ * `placement: 'top'` (the loop player, whose controls fill the bottom of the
+ * screen) shows notices at the top, and any tap elsewhere closes them,
+ * except errors, which stay until closed.
+ */
+export function useNotify({ placement = 'bottom' }: { placement?: 'top' | 'bottom' } = {}) {
   const toast = useToast();
   return useCallback(
     (notice: Notice) => {
@@ -101,9 +118,12 @@ export function useNotify() {
         notice.duration !== undefined ? notice.duration : notice.tone === 'error' ? null : DEFAULT_DURATION_MS;
       return toast({
         duration,
-        render: ({ onClose }) => <NoticeView {...notice} onClose={onClose} />,
+        position: placement,
+        render: ({ onClose }) => (
+          <NoticeView {...notice} onClose={onClose} closeOnOutsideTap={placement === 'top' && notice.tone !== 'error'} />
+        ),
       });
     },
-    [toast],
+    [toast, placement],
   );
 }

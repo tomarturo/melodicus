@@ -7,7 +7,9 @@ import { BUTTON_SHAPES } from './theme/shape';
 /** The playback row's standard height: a md button's, like Restart beside it. */
 export const CONTROL_HEIGHT = `${BUTTON_SHAPES.md.height}px`;
 
-const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+/** The speeds on offer, slowest first. */
+export const PLAYBACK_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const RATES = PLAYBACK_RATES;
 
 interface PlaybackRateSelectorProps {
   /** The current speed, from the player controller. */

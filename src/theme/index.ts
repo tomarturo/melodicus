@@ -142,13 +142,32 @@ const filled = (base: string, on: string) => ({
   _disabled: disabledFilled,
 });
 
-/** A size: its height, and its shapes as CSS variables that baseStyle reads. */
+/** A size: its height and padding, and its shapes as CSS variables that baseStyle reads. */
 const buttonSize = (size: ButtonSize, rest: Record<string, unknown> = {}) => {
   const shape = BUTTON_SHAPES[size];
-  return { h: `${shape.height}px`, minW: `${shape.height}px`, ...rest, ...shapeVars(shape) };
+  return { h: `${shape.height}px`, minW: `${shape.height}px`, px: `${shape.padding}px`, ...rest, ...shapeVars(shape) };
 };
 
 const components = {
+  // A loop in the loop player's card row: a selectable surface in its loop's
+  // colour (--card-color). Selected (data-selected), it fills with the colour,
+  // takes its edge, and its corners open from large-increased to extra-large:
+  // Material 3 Expressive's selected shape.
+  LoopCard: {
+    baseStyle: {
+      borderRadius: 'm3.largeIncreased',
+      border: '2px solid transparent',
+      bg: 'm3.surfaceContainer',
+      transitionProperty: 'border-radius, background-color, border-color',
+      transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
+      transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
+      _selected: {
+        borderRadius: 'm3.extraLarge',
+        borderColor: 'var(--card-color)',
+        bg: 'color-mix(in srgb, var(--card-color) 20%, var(--chakra-colors-m3-surface))',
+      },
+    },
+  },
   // Every dialog: the content panel's off-white and its rounded corners.
   Modal: {
     baseStyle: {
@@ -174,9 +193,9 @@ const components = {
       xs: buttonSize('xs'),
       sm: buttonSize('sm'),
       md: buttonSize('md'),
-      lg: buttonSize('lg', { px: 8, fontSize: 'md' }),
-      xl: buttonSize('xl', { px: 6, fontSize: 'md' }),
-      '2xl': buttonSize('2xl', { px: 12, fontSize: '2xl' }),
+      lg: buttonSize('lg', { fontSize: 'md' }),
+      xl: buttonSize('xl', { fontSize: 'md' }),
+      '2xl': buttonSize('2xl', { fontSize: '2xl' }),
     },
     variants: {
       loud: filled('m3.primary', 'm3.onPrimary'),

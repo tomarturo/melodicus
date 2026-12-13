@@ -25,6 +25,8 @@ import { track } from '../../lib/analytics';
 interface ShareButtonProps {
   videoId: string;
   savedSections: Section[];
+  /** 'overlay': a small purple button over the video area. 'row': a neutral round button, for the loop player's song row. */
+  look?: 'overlay' | 'row';
 }
 
 /** Link to this video, carrying its saved loops when there are any. */
@@ -35,7 +37,7 @@ export const shareLinkFor = (origin: string, videoId: string, sections: Section[
  * An icon button that opens a copy-link dialog. With saved loops the link
  * brings them along; without, it shares the song on its own.
  */
-const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
+const ShareButton = ({ videoId, savedSections, look = 'overlay' }: ShareButtonProps) => {
   const notify = useNotify();
   const dialog = useDisclosure();
   const link = useMemo(() => shareLinkFor(window.location.origin, videoId, savedSections), [videoId, savedSections]);
@@ -54,10 +56,11 @@ const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
     <>
       <IconButton
         aria-label="Share"
-        icon={<Icon as={ShareFat} boxSize="16px" />}
+        icon={<Icon as={ShareFat} boxSize={look === 'row' ? '20px' : '16px'} />}
         onClick={dialog.onOpen}
-        variant="loud"
-        size="sm"
+        variant={look === 'row' ? 'pill' : 'loud'}
+        size={look === 'row' ? 'md' : 'sm'}
+        flexShrink={0}
       />
       <Modal isOpen={dialog.isOpen} onClose={dialog.onClose}>
         <ModalOverlay />

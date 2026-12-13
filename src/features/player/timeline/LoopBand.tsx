@@ -1,23 +1,24 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { Flex } from '@chakra-ui/react';
-import { loopColorVar } from '../../../theme/loopColors';
-import type { Section } from '../../sections/types';
+import type { ButtonSize } from '../../../theme/shape';
 import type { LoopSession, LoopSessionState } from '../loopSession';
 import type { PlayerController } from '../playerController';
-import LoopEditBar from './LoopEditBar';
+import LoopEditActions from './LoopEditActions';
 import LoopTimeline, { type TimelineLoop } from './LoopTimeline';
 import TimelineOverview from './TimelineOverview';
-import { orderedLoops } from './timelineLogic';
 import { useTimelineView } from './useTimelineView';
 
 interface LoopBandProps {
   controller: PlayerController;
   session: LoopSession;
   state: LoopSessionState;
-  sections: Section[];
+  /** The saved loops in start-time order, coloured. */
+  loops: TimelineLoop[];
+  /** The colour of the loop being edited. */
+  draftColor: string;
   duration: number;
-  /** The timeline's height, ruler and time bubbles included. */
-  timelineHeight?: string;
+  /** The edit row's buttons. */
+  buttonSize: ButtonSize;
   isSaving: boolean;
   onSave: () => void;
   onCancel: () => void;
@@ -25,17 +26,19 @@ interface LoopBandProps {
 }
 
 /**
- * The tonal band across the page: the timeline, its overview and zoom, and,
- * while a loop is edited, the edit row. It zooms to whatever the loop session
- * asks it to show (see LoopSessionState.focus).
+ * The full-width tonal band: the timeline, which takes the height the page
+ * leaves it, its overview and zoom, and, while a loop is edited, the edit
+ * row. It zooms to whatever the loop session asks it to show
+ * (LoopSessionState.focus).
  */
 const LoopBand = ({
   controller,
   session,
   state,
-  sections,
+  loops,
+  draftColor,
   duration,
-  timelineHeight = '190px',
+  buttonSize,
   isSaving,
   onSave,
   onCancel,
@@ -43,15 +46,6 @@ const LoopBand = ({
 }: LoopBandProps) => {
   const view = useTimelineView(controller, duration);
   const { edit, selectedId, focus } = state;
-
-  // Each loop's colour comes from its place in start-time order.
-  const loops = useMemo<TimelineLoop[]>(
-    () => orderedLoops(sections).map((section, index) => ({ ...section, color: loopColorVar(index) })),
-    [sections],
-  );
-  const draftColor = edit
-    ? (loops.find((loop) => loop.id === edit.sectionId)?.color ?? loopColorVar(loops.length))
-    : loopColorVar(0);
 
   const { focus: showInView } = view;
   useEffect(() => {
@@ -69,8 +63,8 @@ const LoopBand = ({
   }, [edit, onCancel]);
 
   return (
-    <Flex direction="column" gap="6px" bg="m3.surfaceContainer" pt="1" pb="3" flexShrink={0}>
-      <Flex h={timelineHeight} direction="column">
+    <Flex as="section" aria-label="Timeline" direction="column" gap="6px" bg="m3.surfaceContainer" pt="1" pb="3" flex="1 1 auto" minH="0">
+      <Flex flex="1 1 190px" minH="96px" direction="column">
         <LoopTimeline
           view={view}
           controller={controller}
@@ -83,10 +77,10 @@ const LoopBand = ({
       </Flex>
       <TimelineOverview view={view} loops={loops} selectedId={selectedId} edit={edit} draftColor={draftColor} />
       {edit && (
-        <LoopEditBar
-          edit={edit}
+        <LoopEditActions
+          canDelete={edit.sectionId !== null}
           isSaving={isSaving}
-          onRename={(name) => session.renameDraft(name)}
+          size={buttonSize}
           onDelete={onDelete}
           onCancel={onCancel}
           onSave={onSave}

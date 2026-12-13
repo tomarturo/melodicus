@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VIDEO_ID, mockSupabase, mockYouTube } from './fixtures';
 
-// The new loop player, behind its flag (?player=next, remembered on the device).
+// The new loop player, behind its flag (?player=next, remembered on the device):
+// the timeline, the loop cards, edit mode and the playback controls.
 
 const LOOPS = [
   { id: 'a', name: 'Intro riff', start_time: 8, end_time: 16 },
@@ -30,6 +31,8 @@ const openWith = async (page: Page, loops = LOOPS, hash = '') => {
   );
   await page.goto(`/video/${VIDEO_ID}${hash}`);
   await expect(page.getByTestId('loop-timeline')).toBeVisible();
+  // The page shows before the player is ready; the tests drive the player.
+  await page.waitForFunction(() => (window as unknown as { __fakeYt?: { player: unknown } }).__fakeYt?.player);
 };
 
 const block = (page: Page, id: string) => page.locator(`[data-loop-id="${id}"]`);
@@ -44,7 +47,16 @@ const tapBlock = async (page: Page, id: string, x = 0.5, y = 0.5) => {
   await page.mouse.click(b.x + b.width * x, b.y + b.height * y);
 };
 const playerTime = (page: Page) => page.evaluate(() => (window as unknown as { __fakeYt: { player: { now(): number } } }).__fakeYt.player.now());
-const selected = (page: Page) => page.locator('[aria-current="true"]');
+/** The selected card's name: Full track or a loop's. */
+const selected = (page: Page) => page.locator('[aria-current="true"] b');
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A card's main button, which selects it. Its name starts with the loop's (the range follows). */
+const card = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(name)}`) });
+/** Opens a loop for editing: select its card, then its pencil. */
+const editLoop = async (page: Page, name: string) => {
+  await card(page, name).click();
+  await page.getByRole('button', { name: `Edit ${name}` }).click();
+};
 const savedHere = (page: Page) =>
   page.evaluate((videoId) => {
     const raw = localStorage.getItem(`melodicus:v1:sections:${videoId}`);
@@ -79,7 +91,8 @@ test('a tap on a block selects its loop: the part under the finger, or the solo 
   expect(await playerTime(page)).toBeCloseTo(140, 0);
 
   // Zoomed to the part now. The solo shows above it: a tap there selects the solo.
-  await tapBlock(page, 'c', 0.5, 0.05);
+  const solo = await box(page, 'c');
+  await page.mouse.click(solo.x + solo.width / 2, solo.y + 8);
   await expect(selected(page)).toHaveText('Guitar solo');
   expect(await playerTime(page)).toBeCloseTo(128, 0);
 
@@ -90,7 +103,7 @@ test('a tap on a block selects its loop: the part under the finger, or the solo 
 
 test('a tap inside the selected loop seeks; outside it, goes back to Full track', async ({ page }) => {
   await openWith(page);
-  await page.getByRole('button', { name: 'Chorus hook', exact: true }).click();
+  await card(page, 'Chorus hook').click();
   await expect(selected(page)).toHaveText('Chorus hook');
 
   await tapBlock(page, 'b', 0.75);
@@ -100,7 +113,7 @@ test('a tap inside the selected loop seeks; outside it, goes back to Full track'
   // Past the loop's end, on empty track.
   const chorus = await box(page, 'b');
   await page.mouse.click(chorus.x + chorus.width + 40, chorus.y + chorus.height / 2);
-  await expect(selected(page)).toHaveCount(0);
+  await expect(selected(page)).toHaveText('Full track');
   expect(await playerTime(page)).toBeGreaterThan(74);
 });
 
@@ -131,8 +144,7 @@ test('a new loop is the seconds just played; its end snaps to another loop’s e
 
 test('a handle moves by keyboard; Cancel discards the change, and Undo brings it back to save', async ({ page }) => {
   await openWith(page);
-  await page.getByRole('button', { name: 'Options for Intro riff' }).click();
-  await page.getByRole('menuitem', { name: 'Rename' }).click();
+  await editLoop(page, 'Intro riff');
   const end = page.getByRole('slider', { name: 'Loop end' });
   await end.focus();
   for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowRight');
@@ -151,8 +163,7 @@ test('a handle moves by keyboard; Cancel discards the change, and Undo brings it
 
 test('holding a dragged handle at the edge of the view scrolls it, stretching the loop past what was in view', async ({ page }) => {
   await openWith(page);
-  await page.getByRole('button', { name: 'Options for Solo pt 2' }).click();
-  await page.getByRole('menuitem', { name: 'Rename' }).click();
+  await editLoop(page, 'Solo pt 2');
   const timeline = await page.getByTestId('loop-timeline').boundingBox();
   const end = await page.getByRole('slider', { name: 'Loop end' }).boundingBox();
   const before = await page.getByTestId('loop-timeline').evaluate((element) => element.scrollLeft);
@@ -167,8 +178,7 @@ test('holding a dragged handle at the edge of the view scrolls it, stretching th
 
 test('Escape leaves edit mode; an unchanged loop needs no Undo', async ({ page }) => {
   await openWith(page);
-  await page.getByRole('button', { name: 'Options for Intro riff' }).click();
-  await page.getByRole('menuitem', { name: 'Rename' }).click();
+  await editLoop(page, 'Intro riff');
   await expect(page.getByTestId('loop-range')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('loop-range')).toHaveCount(0);
@@ -178,14 +188,13 @@ test('Escape leaves edit mode; an unchanged loop needs no Undo', async ({ page }
 
 test('Delete in edit mode deletes the loop, and Undo brings it back', async ({ page }) => {
   await openWith(page);
-  await page.getByRole('button', { name: 'Options for Chorus hook' }).click();
-  await page.getByRole('menuitem', { name: 'Rename' }).click();
+  await editLoop(page, 'Chorus hook');
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('Deleted “Chorus hook”')).toBeVisible();
   await expect(page.locator('[data-loop-id]')).toHaveCount(5);
-  await expect(selected(page)).toHaveCount(0);
+  await expect(selected(page)).toHaveText('Full track');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('button', { name: 'Chorus hook', exact: true })).toBeVisible();
+  await expect(card(page, 'Chorus hook')).toBeVisible();
 });
 
 test('zooming in shows the overview’s window, which scrolls the timeline when dragged', async ({ page }) => {
@@ -215,8 +224,7 @@ test('zooming in shows the overview’s window, which scrolls the timeline when 
 test('a share link’s loop, changed in the new player, saves the song with it changed', async ({ page }) => {
   await mockSupabase(page);
   await openWith(page, [], '#v1=10-20:Intro,30-45.5:Solo');
-  await page.getByRole('button', { name: 'Options for Solo' }).click();
-  await page.getByRole('menuitem', { name: 'Rename' }).click();
+  await editLoop(page, 'Solo');
   await page.getByRole('textbox', { name: 'Loop name' }).fill('Solo, slow');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Changes saved')).toBeVisible();
@@ -230,11 +238,11 @@ test('a share link’s loop, changed in the new player, saves the song with it c
 
 test('the playhead moves with playback', async ({ page }) => {
   await openWith(page);
-  await page.getByRole('button', { name: 'Chorus hook', exact: true }).click();
+  await card(page, 'Chorus hook').click();
   const playhead = page.getByTestId('playhead');
   await expect(playhead).toHaveText('1:02.0');
   const startX = (await playhead.boundingBox())!.x;
-  await page.getByRole('button', { name: 'Play or Pause' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(playhead).not.toHaveText('1:02.0');
   await expect.poll(async () => (await playhead.boundingBox())!.x).toBeGreaterThan(startX);
 });
@@ -259,4 +267,121 @@ test.describe('on a touch screen', () => {
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
     await expect(selected(page)).toHaveText('Chorus hook');
   });
+});
+
+for (const height of [629, 560, 500]) {
+  test(`fits a ${height}px-tall phone without scrolling, viewing and editing`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height });
+    await openWith(page);
+    const fits = async () => {
+      for (const control of [
+        page.getByRole('button', { name: 'Play', exact: true }),
+        page.getByRole('button', { name: 'Zoom in' }),
+        page.getByTestId('loop-timeline'),
+      ]) {
+        const b = (await control.boundingBox())!;
+        expect(b.y + b.height).toBeLessThanOrEqual(height);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
+      const scrolled = await page.locator('main').evaluate((main) => main.parentElement!.parentElement!.scrollTop);
+      expect(scrolled).toBe(0);
+    };
+    await expect(page.getByRole('button', { name: 'New loop' })).toBeVisible();
+    await fits();
+    await editLoop(page, 'Guitar solo');
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeInViewport();
+    await fits();
+  });
+}
+
+test('the cards: Full track first, a card selects its loop, the arrow keys step, Space plays', async ({ page }) => {
+  await openWith(page);
+  await expect(selected(page)).toHaveText('Full track');
+  // Of loops that start together, the longer first: the solo, then its parts.
+  await expect(page.getByRole('list', { name: 'Loops' }).locator('b')).toHaveText([
+    'Full track',
+    'Intro riff',
+    'Chorus hook',
+    'Guitar solo',
+    'Solo pt 1',
+    'Solo pt 2',
+    'Solo pt 3',
+  ]);
+
+  await card(page, 'Chorus hook').click();
+  await expect(selected(page)).toHaveText('Chorus hook');
+  expect(await playerTime(page)).toBeCloseTo(62, 0);
+  // Only the selected card offers editing.
+  await expect(page.getByRole('button', { name: /^Edit / })).toHaveCount(1);
+
+  await page.keyboard.press('ArrowRight');
+  await expect(selected(page)).toHaveText('Guitar solo');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(selected(page)).toHaveText('Full track');
+
+  await page.locator('body').click({ position: { x: 5, y: 60 } });
+  await page.keyboard.press(' ');
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await page.keyboard.press(' ');
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+});
+
+test('the + tile reads New loop until there is a loop, then is a plus', async ({ page }) => {
+  await openWith(page, []);
+  const tile = page.getByRole('button', { name: 'New loop' });
+  await expect(tile).toHaveText('New loop');
+  const wide = (await tile.boundingBox())!.width;
+  await tile.click();
+  await page.getByRole('textbox', { name: 'Loop name' }).fill('First');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(selected(page)).toHaveText('First');
+  await expect(tile).toHaveText('');
+  expect((await tile.boundingBox())!.width).toBeLessThan(wide);
+});
+
+test('notices show at the top, and a tap elsewhere closes them', async ({ page }) => {
+  await openWith(page);
+  await editLoop(page, 'Intro riff');
+  await page.getByRole('textbox', { name: 'Loop name' }).fill('Intro');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const notice = page.getByText('Changes saved');
+  await expect(notice).toBeVisible();
+  expect((await notice.boundingBox())!.y).toBeLessThan(120);
+  await page.mouse.click(200, 400);
+  await expect(notice).toHaveCount(0);
+});
+
+test('speed: slower and faster step, and the speed itself goes back to 1×', async ({ page }) => {
+  await openWith(page);
+  await page.getByRole('button', { name: 'Slower' }).click();
+  await page.getByRole('button', { name: 'Slower' }).click();
+  await expect(page.getByRole('button', { name: /^Speed / })).toHaveText('0.5×');
+  await page.getByRole('button', { name: /^Speed / }).click();
+  await expect(page.getByRole('button', { name: /^Speed / })).toHaveText('1×');
+  await page.getByRole('button', { name: 'Faster' }).click();
+  await expect(page.getByRole('button', { name: /^Speed / })).toHaveText('1.25×');
+});
+
+test('Play morphs from a circle to a cookie while playing', async ({ page }) => {
+  await openWith(page);
+  const fill = page.getByRole('button', { name: 'Play', exact: true }).locator('[data-fill]');
+  const resting = await fill.evaluate((element) => element.style.clipPath);
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const playing = page.getByRole('button', { name: 'Pause', exact: true }).locator('[data-fill]');
+  expect(await playing.evaluate((element) => element.style.clipPath)).not.toBe(resting);
+});
+
+test('loops from a share link offer Save song above the timeline', async ({ page }) => {
+  await mockSupabase(page);
+  await openWith(page, [], '#v1=10-20:Intro,30-45.5:Solo');
+  await expect(page.getByText('2 loops from a shared link')).toBeVisible();
+  await page.getByRole('button', { name: 'Save song' }).click();
+  await expect(page.getByText('Saved to My songs')).toBeVisible();
+  await expect(page.getByText('2 loops from a shared link')).toHaveCount(0);
+  expect(await savedHere(page)).toEqual([
+    ['Intro', 10, 20],
+    ['Solo', 30, 45.5],
+  ]);
 });
