@@ -19,3 +19,6 @@ export const LOOP_COLORS = [
 /** The theme token for the loop at this position in start-time order (loop.0 to loop.5, then round again). */
 export const loopColorToken = (index: number): string =>
   `loop.${((index % LOOP_COLORS.length) + LOOP_COLORS.length) % LOOP_COLORS.length}`;
+
+/** The CSS colour for the loop at this position, for styles Chakra doesn't resolve itself (color-mix, inline styles). */
+export const loopColorVar = (index: number): string => `var(--chakra-colors-${loopColorToken(index).replace('.', '-')})`;

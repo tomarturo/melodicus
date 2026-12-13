@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import type { NewSection, Section } from '../sections/types';
+import type { LoopTimes, NewSection, Section } from '../sections/types';
 import type { PlayerController } from './playerController';
 import { newLoopRange } from './timeline/timelineGeometry';
 
@@ -25,6 +25,12 @@ export interface LoopSessionState {
   selectedId: string | null;
   /** The loop being edited, or null outside edit mode. */
   edit: EditSession | null;
+  /**
+   * Asks the timeline to show a loop: zoomed to fit it, or zoomed all the way
+   * out for null. `seq` goes up with each request, so asking twice for the
+   * same loop still counts.
+   */
+  focus: { seq: number; target: LoopTimes | null };
 }
 
 type Listener = () => void;
@@ -57,7 +63,9 @@ export const draftToSection = ({ name, start_time, end_time }: LoopDraft): NewSe
  * Saving is the page's job (it has the storage), which then calls finishEdit.
  */
 export class LoopSession {
-  private state: LoopSessionState = { selectedId: null, edit: null };
+  private state: LoopSessionState = { selectedId: null, edit: null, focus: { seq: 0, target: null } };
+  /** The selected loop's bounds, to find it again if its id changes (see syncSections). */
+  private selectedTimes: LoopTimes | null = null;
   private listeners = new Set<Listener>();
 
   constructor(private readonly controller: PlayerController) {}
@@ -74,15 +82,42 @@ export class LoopSession {
   /** Selects a saved loop and plays it from its start. */
   select(section: Section) {
     if (this.state.edit) return;
-    this.update({ selectedId: section.id });
+    this.setSelected(section, true);
     this.controller.jumpToLoop(section.start_time, section.end_time, section.id);
   }
 
-  /** Back to the whole song, without moving playback. */
-  selectFullTrack() {
+  /**
+   * Back to the whole song, without moving playback. The timeline zooms out,
+   * unless `keepView` (a tap on the track, which shouldn't move it).
+   */
+  selectFullTrack({ keepView = false }: { keepView?: boolean } = {}) {
     if (this.state.edit) return;
-    this.update({ selectedId: null });
+    this.setSelected(null, !keepView);
     this.controller.clearLoop();
+  }
+
+  /**
+   * A tap on the timeline, at `time`, on `hit` (the loop it landed on, see
+   * hitLoop). In view mode a tap on a loop that isn't selected selects it, and
+   * any other tap seeks there; outside the selected loop, that also goes back
+   * to Full track. While editing, a tap seeks, but only inside the draft.
+   */
+  tapTimeline(time: number, hit: Section | null) {
+    const { edit, selectedId } = this.state;
+    if (edit) {
+      const { start_time, end_time } = edit.draft;
+      this.controller.seek(Math.min(Math.max(time, start_time), end_time - 0.05));
+      return;
+    }
+    if (hit && hit.id !== selectedId) {
+      this.select(hit);
+      return;
+    }
+    const { duration } = this.controller.getState();
+    const target = Math.min(Math.max(time, 0), duration ?? Infinity);
+    const selected = this.selectedTimes;
+    if (selected && (target < selected.start_time || target > selected.end_time)) this.selectFullTrack({ keepView: true });
+    this.controller.seek(target);
   }
 
   /**
@@ -104,6 +139,7 @@ export class LoopSession {
     this.update({
       selectedId: section ? section.id : returnToId,
       edit: { sectionId: section?.id ?? null, draft, original: draft, returnToId },
+      focus: this.focusOn(draft),
     });
     if (section) {
       // Editing the loop that's playing shouldn't interrupt it.
@@ -146,7 +182,8 @@ export class LoopSession {
     const { edit } = this.state;
     if (!edit) return null;
     const back = sections.find((section) => section.id === (edit.sectionId ?? edit.returnToId)) ?? null;
-    this.update({ edit: null, selectedId: back?.id ?? null });
+    this.update({ edit: null });
+    this.setSelected(back, true);
     if (back) this.controller.resetLoop(back.start_time, back.end_time, back.id);
     else this.controller.clearLoop();
     return edit;
@@ -155,25 +192,48 @@ export class LoopSession {
   /** Undo after a Cancel: back into edit mode with the draft as it was. */
   reopenEdit(session: EditSession) {
     if (this.state.edit) return;
-    this.update({ edit: session, selectedId: session.sectionId ?? session.returnToId });
+    this.update({
+      edit: session,
+      selectedId: session.sectionId ?? session.returnToId,
+      focus: this.focusOn(session.draft),
+    });
     this.controller.jumpToLoop(session.draft.start_time, session.draft.end_time, session.sectionId);
   }
 
   /** After the page has saved the draft: leaves edit mode with the saved loop selected, still playing. */
   finishEdit(saved: Section) {
-    this.update({ edit: null, selectedId: saved.id });
+    this.update({ edit: null });
+    this.setSelected(saved, true);
     this.controller.resetLoop(saved.start_time, saved.end_time, saved.id);
   }
 
   /**
    * Keeps the selection pointing at a loop that exists, when the saved loops
-   * change: a selected loop that's gone (deleted, or replaced when a share
-   * link's loops are saved) falls back to Full track.
+   * change. A loop from a share link gets a new id when the song is saved, so
+   * a selected loop that's gone is looked for by its bounds first; if none
+   * matches (it was deleted), the selection falls back to Full track.
    */
   syncSections(sections: Section[]) {
     const { selectedId, edit } = this.state;
     if (edit || selectedId === null) return;
-    if (!sections.some((section) => section.id === selectedId)) this.selectFullTrack();
+    if (sections.some((section) => section.id === selectedId)) return;
+    const times = this.selectedTimes;
+    const moved = times && sections.find((section) => section.start_time === times.start_time && section.end_time === times.end_time);
+    if (moved) {
+      this.update({ selectedId: moved.id });
+      this.controller.setLoopOrigin(moved.id);
+    } else {
+      this.selectFullTrack();
+    }
+  }
+
+  private setSelected(section: Section | null, focus: boolean) {
+    this.selectedTimes = section && { start_time: section.start_time, end_time: section.end_time };
+    this.update({ selectedId: section?.id ?? null, ...(focus ? { focus: this.focusOn(this.selectedTimes) } : {}) });
+  }
+
+  private focusOn(target: LoopTimes | null): LoopSessionState['focus'] {
+    return { seq: this.state.focus.seq + 1, target: target && { start_time: target.start_time, end_time: target.end_time } };
   }
 
   /** Moves playback to the loop's start if it's outside the loop. */
