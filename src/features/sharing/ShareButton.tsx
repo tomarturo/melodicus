@@ -59,6 +59,7 @@ const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
         variant="loud"
         boxSize="32px"
         minW="32px"
+        borderRadius="16px"
       />
       <Modal isOpen={dialog.isOpen} onClose={dialog.onClose}>
         <ModalOverlay />
@@ -90,7 +91,7 @@ const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
               <Button variant="quiet" onClick={() => window.open(link, '_blank')}>
                 Open in new tab
               </Button>
-              <Button variant="pill" onClick={copy}>
+              <Button variant="loud" onClick={copy}>
                 Copy link
               </Button>
             </HStack>

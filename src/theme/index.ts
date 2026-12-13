@@ -1,4 +1,7 @@
 import { extendTheme, type ThemeConfig } from '@chakra-ui/react';
+import { m3Dark, m3Light, type M3Role } from './m3Tokens';
+import { LOOP_COLORS } from './loopColors';
+import { EFFECTS_DURATION, EFFECTS_EASING, SPRING_DURATION, SPRING_EASING } from './motion';
 
 const config: ThemeConfig = {
   // Light only for now; dark values arrive with the color-mode toggle.
@@ -15,41 +18,63 @@ const config: ThemeConfig = {
 // strong fills and text in place of pure black.
 const INK = '#161719';
 
+/**
+ * Material 3 colour roles, generated from the brand colour (see
+ * scripts/m3-tokens), as m3.primary, m3.surfaceContainer and so on. Each has
+ * its dark value ready for when the colour-mode toggle arrives.
+ */
+const m3Colors = Object.fromEntries(
+  (Object.keys(m3Light) as M3Role[]).map((role) => [`m3.${role}`, { default: m3Light[role], _dark: m3Dark[role] }]),
+);
+
+/** The loop colours as loop.0 to loop.5; loopColorToken picks one by position. */
+const loopColors = Object.fromEntries(
+  LOOP_COLORS.map((color, index) => [`loop.${index}`, { default: color.light, _dark: color.dark }]),
+);
+
 const semanticTokens = {
   colors: {
+    ...m3Colors,
+    ...loopColors,
     ink: { default: INK },
     'ink.hover': { default: '#2B2C30' },
     'ink.active': { default: '#3A3B40' },
+    // The content panels' colours point at the Material 3 roles (m3.*), each
+    // the role nearest the value it replaced. Material has two text tones where
+    // this had three, so default and strong text are both onSurface.
     // Surfaces
-    'bg.panel': { default: '#FAF9F6' },
-    'bg.surface': { default: 'white' },
-    'bg.subtle': { default: 'blackAlpha.50' },
-    'bg.muted': { default: 'blackAlpha.100' },
-    'bg.mutedHover': { default: 'blackAlpha.200' },
+    'bg.panel': { default: 'm3.surface' },
+    'bg.surface': { default: 'm3.surfaceContainerLowest' },
+    'bg.subtle': { default: 'm3.surfaceContainer' },
+    'bg.muted': { default: 'm3.surfaceContainerHigh' },
+    'bg.mutedHover': { default: 'm3.surfaceContainerHighest' },
     // Dark fills for emphasis: primary buttons, icon buttons on hover.
-    'bg.inverse': { default: 'blackAlpha.800' },
-    'bg.inverseHover': { default: 'blackAlpha.900' },
+    'bg.inverse': { default: 'm3.inverseSurface' },
+    'bg.inverseHover': { default: 'ink' },
     'bg.inverseStrong': { default: 'ink' },
 
     // Text and icons
-    'fg.default': { default: 'blackAlpha.800' },
-    'fg.strong': { default: 'blackAlpha.900' },
-    'fg.muted': { default: 'blackAlpha.700' },
-    'fg.placeholder': { default: 'blackAlpha.600' },
-    'fg.max': { default: 'ink' },
+    'fg.default': { default: 'm3.onSurface' },
+    'fg.strong': { default: 'm3.onSurface' },
+    'fg.muted': { default: 'm3.onSurfaceVariant' },
+    'fg.placeholder': { default: 'm3.outline' },
+    'fg.max': { default: 'm3.onSurface' },
     // On the dark inverse fills.
-    'fg.inverse': { default: 'white' },
-    'fg.onInverse': { default: 'whiteAlpha.900' },
+    'fg.inverse': { default: 'm3.inverseOnSurface' },
+    'fg.onInverse': { default: 'm3.inverseOnSurface' },
 
-    // Borders
-    'border.subtle': { default: 'blackAlpha.100' },
-    'border.default': { default: 'blackAlpha.200' },
-    'border.strong': { default: 'blackAlpha.300' },
+    // Borders. Material's outlines are darker than the hairlines here, so the
+    // two lightest borders use the surface tones that match them.
+    'border.subtle': { default: 'm3.surfaceContainerHigh' },
+    'border.default': { default: 'm3.surfaceContainerHighest' },
+    'border.strong': { default: 'm3.outlineVariant' },
+    // No Material role between outlineVariant and outline.
     'border.strongHover': { default: 'blackAlpha.400' },
-    'border.emphasis': { default: 'blackAlpha.700' },
-    'border.focus': { default: 'blackAlpha.900' },
+    'border.emphasis': { default: 'm3.outline' },
+    'border.focus': { default: 'm3.onSurface' },
     'border.inverse': { default: 'ink' },
 
+    // The dark frame keeps its own colours: Material has no role for it.
     // The dark frame around the panels: page background and sidebar.
     'chrome.bg': { default: INK },
     'chrome.raised': { default: '#1F2023' },
@@ -62,27 +87,65 @@ const semanticTokens = {
 };
 
 /*
- * Three button styles, all rounded. Each works at any Chakra size: sm in the
- * row under the timeline, md in dialogs.
- *   loud:  black fill. The action answering what the person just did (Save
- *          loop, Update), and the Share button over the video.
+ * Button styles, Material 3 Expressive. Each works at any Chakra size: sm in
+ * the row under the timeline, md in dialogs, lg for the homepage's big calls
+ * to action (Open the demo, Find your song).
+ *   loud:   filled, primary purple. The main action: the one answering what
+ *           the person just did (Save loop, Update), the Share button, and
+ *           every dialog's confirming action (Save loop, Copy link, Log in),
+ *           except a destructive one, which is danger.
  *   loudInverse: loud for dark surfaces, an off-white fill with ink text.
- *          The demo card's button on the homepage.
- *   pill:  soft fill. Standing controls and dialog actions.
- *   quiet: hairline outline. Secondary choices beside a louder one (Cancel).
- *   danger: red fill. The action that destroys something for good (Delete
- *          account), only ever behind a confirmation.
- * Hover thickens the outline with a 1px shadow rather than a wider border, so
- * nothing shifts.
+ *           The demo card's button on the homepage.
+ *   tonal:  the light purple container. The one standing control that leads,
+ *           Play.
+ *   pill:   neutral fill. Standing controls, such as Restart.
+ *   quiet:  outlined. Secondary choices beside a louder one (Cancel).
+ *   danger: filled red. The action that destroys something for good (Delete
+ *           account), only ever behind a confirmation.
+ *   dangerTonal: the light red container. Delete beside Cancel and Save,
+ *           where Undo follows.
  *
- * Sizes are Chakra's, except lg: the homepage's big calls to action (Open the
- * demo, Find your song), 52px tall.
+ * Every button is a pill at rest, and its corners tighten when pressed, with
+ * a spring. The rest radius is half the size's height: a radius larger than
+ * that looks the same, but would spend most of the animation out of sight.
+ * A button given a height of its own needs a matching borderRadius.
+ *
+ * Hover and press lay the label's colour over the fill, at 8% and 10%:
+ * Material's state layers.
  */
 // The hover edge is the darkest text color, border and ring alike, so it
 // reads as one 2px line. Chakra has no boxShadowColor prop, so the color is
-// written into the shadow itself.
+// written into the shadow itself. Used by controls that aren't Buttons, such
+// as the speed selector.
 export const HOVER_EDGE = 'fg.strong';
 export const HOVER_RING = '0 0 0 1px var(--chakra-colors-fg-strong)';
+
+/** A colour token as a CSS variable, for mixing in CSS. */
+const cssColor = (token: string) => (token === 'transparent' ? 'transparent' : `var(--chakra-colors-${token.replace(/\./g, '-')})`);
+/** Material's state layer: the `on` colour over `base` at `percent`. */
+const stateLayer = (on: string, base: string, percent: number) =>
+  `color-mix(in srgb, ${cssColor(on)} ${percent}%, ${cssColor(base)})`;
+
+// Material's disabled button: a faint fill and a faded label, whatever the style.
+const DISABLED_FILL = stateLayer('m3.onSurface', 'transparent', 10);
+const DISABLED_LABEL = stateLayer('m3.onSurface', 'transparent', 38);
+const disabledFilled = { bg: DISABLED_FILL, color: DISABLED_LABEL, borderColor: 'transparent' };
+
+/** A filled button: `base` fill, `on` label, state layers of the label colour. */
+const filled = (base: string, on: string) => ({
+  bg: base,
+  color: on,
+  _hover: { bg: stateLayer(on, base, 8), _disabled: disabledFilled },
+  _active: { bg: stateLayer(on, base, 10) },
+  _disabled: disabledFilled,
+});
+
+/** Pill at rest (half the height), tighter when pressed: Material's pressed shapes. */
+const shape = (height: number, pressed: number) => ({
+  borderRadius: `${height / 2}px`,
+  _active: { borderRadius: `${pressed}px` },
+});
+
 const components = {
   // Every dialog: the content panel's off-white and its rounded corners.
   Modal: {
@@ -91,78 +154,39 @@ const components = {
     },
   },
   Button: {
+    baseStyle: {
+      // The shape springs; colours ease without a bounce.
+      transitionProperty: 'border-radius, background-color, border-color, color',
+      transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
+      transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
+      // Material's disabled colours replace Chakra's faded opacity.
+      _disabled: { opacity: 1, cursor: 'not-allowed', boxShadow: 'none' },
+    },
     sizes: {
-      lg: { h: '52px', minW: '52px', px: 8, fontSize: 'md' },
+      xs: shape(24, 6),
+      sm: shape(32, 8),
+      md: shape(40, 8),
+      lg: { h: '52px', minW: '52px', px: 8, fontSize: 'md', ...shape(52, 12) },
     },
     variants: {
-      loud: {
-        rounded: 'full',
-        bg: 'ink',
-        border: '1px',
-        borderColor: 'ink',
-        color: 'fg.inverse',
-        _hover: {
-          bg: 'ink.hover',
-          borderColor: 'ink.hover',
-          _disabled: { bg: 'ink', borderColor: 'ink' },
-        },
-        _active: { bg: 'ink.active', borderColor: 'ink.active' },
-      },
-      loudInverse: {
-        rounded: 'full',
-        bg: 'bg.panel',
-        border: '1px',
-        borderColor: 'bg.panel',
-        color: 'ink',
-        _hover: {
-          bg: 'white',
-          borderColor: 'white',
-          _disabled: { bg: 'bg.panel', borderColor: 'bg.panel' },
-        },
-        _active: { bg: 'whiteAlpha.800', borderColor: 'whiteAlpha.800' },
-      },
-      danger: {
-        rounded: 'full',
-        bg: 'red.700',
-        border: '1px',
-        borderColor: 'red.700',
-        color: 'white',
-        _hover: {
-          bg: 'red.800',
-          borderColor: 'red.800',
-          _disabled: { bg: 'red.700', borderColor: 'red.700' },
-        },
-        _active: { bg: 'red.900', borderColor: 'red.900' },
-      },
-      pill: {
-        rounded: 'full',
-        bg: 'bg.muted',
-        border: '1px',
-        borderColor: 'border.default',
-        color: 'fg.default',
-        _hover: {
-          boxShadow: HOVER_RING,
-          bg: 'bg.mutedHover',
-          borderColor: HOVER_EDGE,
-          color: 'fg.strong',
-          _disabled: { bg: 'bg.muted', boxShadow: 'none', borderColor: 'border.default', color: 'fg.default' },
-        },
-      },
+      loud: filled('m3.primary', 'm3.onPrimary'),
+      loudInverse: filled('bg.panel', 'ink'),
+      tonal: filled('m3.primaryContainer', 'm3.onPrimaryContainer'),
+      pill: filled('m3.surfaceContainerHighest', 'm3.onSurface'),
       quiet: {
-        rounded: 'full',
         bg: 'transparent',
+        color: 'm3.onSurfaceVariant',
         border: '1px',
-        borderColor: 'border.strong',
-        color: 'fg.default',
+        borderColor: 'm3.outlineVariant',
         _hover: {
-          boxShadow: HOVER_RING,
-          bg: 'bg.mutedHover',
-          borderColor: HOVER_EDGE,
-          color: 'fg.strong',
-          _disabled: { bg: 'transparent', boxShadow: 'none', borderColor: 'border.strong', color: 'fg.default' },
+          bg: stateLayer('m3.onSurfaceVariant', 'transparent', 8),
+          _disabled: { bg: 'transparent' },
         },
-        _active: { bg: 'bg.muted' },
+        _active: { bg: stateLayer('m3.onSurfaceVariant', 'transparent', 10) },
+        _disabled: { bg: 'transparent', color: DISABLED_LABEL, borderColor: stateLayer('m3.onSurface', 'transparent', 12) },
       },
+      danger: filled('m3.error', 'm3.onError'),
+      dangerTonal: filled('m3.errorContainer', 'm3.onErrorContainer'),
     },
   },
 };

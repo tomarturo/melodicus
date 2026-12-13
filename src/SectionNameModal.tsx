@@ -135,7 +135,7 @@ const SectionNameModal = ({
           </Button>
           <Button
           w="130px"
-          variant="pill"
+          variant="loud"
           isLoading={isSaving}
           loadingText="Saving"
           onClick={onSave}>
