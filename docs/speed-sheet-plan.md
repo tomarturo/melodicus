@@ -1,5 +1,17 @@
 # Speed sheet: plan
 
+> **Decided:** no slider. A custom speed would need a way to confirm it,
+> and that means a submit button in the sheet. What shipped: tapping the
+> speed in the middle of the − / 1× / + group opens a sheet with every
+> speed as a radio button, 1× marked Normal. One tap applies the speed and
+> closes the sheet, and so does tapping the speed already picked.
+> - The arrow keys move the speed and leave the sheet open; Enter or Escape
+>   closes it.
+> - The reset to 1× on the middle tap is gone: 1× Normal is in the sheet.
+> - From `md` up it's a dialog, as the rule says.
+>
+> The rest of this page is the original plan, kept for the record.
+
 The last item in dialogs-and-sheets-plan.md. Speed gets a sheet with every
 preset as a radio button and a slider for anything in between.
 
