@@ -43,6 +43,21 @@ describe('LocalSectionsRepo', () => {
     await expect(repo.retimeSection(video.videoId, created.id, { start_time: 50, end_time: 40 })).rejects.toThrow();
   });
 
+  it('updates a loop’s name and times together, and rejects an end before the start without writing', async () => {
+    const repo = new LocalSectionsRepo();
+    const created = await repo.createSection(video, { name: 'Solo', start_time: 30, end_time: 45 });
+    const updated = await repo.updateSection(video.videoId, created.id, { name: 'Solo pt 1', start_time: 30, end_time: 38 });
+    expect(updated).toEqual({ id: created.id, name: 'Solo pt 1', start_time: 30, end_time: 38 });
+    expect(await repo.listSections(video.videoId)).toEqual([updated]);
+    await expect(
+      repo.updateSection(video.videoId, created.id, { name: 'Broken', start_time: 50, end_time: 40 }),
+    ).rejects.toThrow();
+    expect(await repo.listSections(video.videoId)).toEqual([updated]);
+    await expect(repo.updateSection(video.videoId, 'gone', { name: null, start_time: 1, end_time: 2 })).rejects.toThrow(
+      'That loop no longer exists.',
+    );
+  });
+
   it('adds a video to the saved-songs index when its first loop is saved', async () => {
     const repo = new LocalSectionsRepo();
     await repo.createSection(video, { name: null, start_time: 1, end_time: 2 });

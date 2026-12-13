@@ -55,6 +55,21 @@ describe('SupabaseSectionsRepo', () => {
     expect(await repo.listSections(video.videoId)).toEqual([retimed]);
   });
 
+  it('updates a loop’s name and times in one request, and refuses an end before the start without sending', async () => {
+    const repo = new SupabaseSectionsRepo(client, USER);
+    const created = await repo.createSection(video, { name: 'Solo', start_time: 30, end_time: 45 });
+    fake.log = [];
+    const updated = await repo.updateSection(video.videoId, created.id, { name: 'Solo pt 1', start_time: 30, end_time: 38 });
+    expect(updated).toMatchObject({ id: created.id, name: 'Solo pt 1', start_time: 30, end_time: 38 });
+    expect(fake.log).toHaveLength(1);
+    expect(await repo.listSections(video.videoId)).toEqual([updated]);
+    fake.log = [];
+    await expect(
+      repo.updateSection(video.videoId, created.id, { name: 'Broken', start_time: 50, end_time: 40 }),
+    ).rejects.toThrow();
+    expect(fake.log).toEqual([]);
+  });
+
   it('imports loops without duplicates, in one insert', async () => {
     const repo = new SupabaseSectionsRepo(client, USER);
     await repo.createSection(video, { name: 'A', start_time: 10, end_time: 20 });

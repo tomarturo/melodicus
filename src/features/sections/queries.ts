@@ -50,6 +50,11 @@ export function useSectionMutations(videoId: string) {
         repo.retimeSection(videoId, sectionId, times),
       onSettled: refresh,
     }),
+    update: useMutation({
+      mutationFn: ({ sectionId, changes }: { sectionId: string; changes: NewSection }) =>
+        repo.updateSection(videoId, sectionId, changes),
+      onSettled: refresh,
+    }),
     remove: useMutation({
       mutationFn: (sectionId: string) => repo.deleteSection(videoId, sectionId),
       onSettled: refresh,
