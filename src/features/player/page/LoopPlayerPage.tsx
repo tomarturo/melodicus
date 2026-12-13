@@ -137,12 +137,8 @@ const LoopPlayerPage = ({
           )}
         </Flex>
         {linkLoopCount > 0 && !edit && (
-          <Flex
-            mx="4"
-            flex="none"
-            align="center"
-            gap="3"
-          >
+          // Full bleed on the neutral wash; its text lines up with the title.
+          <Flex flex="none" align="center" gap="3" px="4" py="2" bg="wash">
             <Text flex="1" fontSize="15px">
               {linkLoopCount === 1 ? 'A loop from a shared link' : `${linkLoopCount} loops from a shared link`}
             </Text>
