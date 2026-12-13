@@ -43,6 +43,13 @@ const semanticTokens = {
     hairline: { default: 'rgba(31, 30, 28, 0.07)', _dark: 'rgba(255, 255, 255, 0.08)' },
     'hairline.strong': { default: 'rgba(31, 30, 28, 0.09)', _dark: 'rgba(255, 255, 255, 0.13)' },
     wash: { default: 'rgba(31, 30, 28, 0.035)', _dark: 'rgba(255, 255, 255, 0.035)' },
+    // The selected tab's pill on its track: a step darker than the track,
+    // with a little of the purple, as on Material's own site. Not the pale
+    // purple of a call to action.
+    'tab.selected': {
+      default: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 10%, var(--chakra-colors-m3-surfaceDim))',
+      _dark: 'color-mix(in srgb, var(--chakra-colors-m3-primary) 18%, var(--chakra-colors-m3-surfaceContainerHighest))',
+    },
     // A see-through white for controls over the song's colour wash, which
     // tints them a little. In dark, a faint light, so it doesn't glow.
     glass: { default: 'rgba(255, 255, 255, 0.7)', _dark: 'rgba(255, 255, 255, 0.08)' },
@@ -235,34 +242,47 @@ const components = {
       },
     },
   },
-  // Tabs drawn as Material 3 Expressive's connected button group, single
-  // select: neutral pills 2px apart, round on the outer ends and tighter where
-  // they meet. The selected one fills dark, ink on the light page, and
-  // springs fully round: not the tonal purple, which is how a call to action
-  // looks here. Still tabs underneath, for the arrow keys and screen readers.
+  // Tabs as Material 3's own site draws them: one rounded track, the
+  // selected tab a pill that slides along it, between a segmented control
+  // and a tab bar. The selected label goes bold (and its icon filled, in the
+  // page). The pill is the indicator part, with the TabIndicator inside the
+  // TabList; the track has a fixed width, since the indicator is only
+  // measured when the selection changes.
   Tabs: {
     variants: {
-      connected: {
-        tablist: { gap: '2px', justifyContent: 'center' },
+      segmented: {
+        tablist: {
+          position: 'relative',
+          bg: 'm3.surfaceContainer',
+          borderRadius: 'm3.full',
+          // The pill's spring overshoots: the track keeps it inside.
+          overflow: 'hidden',
+        },
         tab: {
-          ...shapeVars(BUTTON_SHAPES.md),
-          h: 'var(--button-height)',
-          px: '5',
+          position: 'relative',
+          zIndex: 1,
+          flex: '1',
+          h: '12',
+          px: '4',
+          gap: '2',
+          borderRadius: 'm3.full',
           fontSize: '15px',
-          fontWeight: '600',
-          ...filled('wash', 'm3.onSurfaceVariant', 'hairline.strong'),
-          borderRadius: 'var(--shape-inner)',
-          '&:first-of-type': { borderLeftRadius: 'var(--shape-round)' },
-          '&:last-of-type': { borderRightRadius: 'var(--shape-round)' },
-          transitionProperty: 'border-radius, background-color, border-color, color',
-          transitionDuration: `${SPRING_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}, ${EFFECTS_DURATION}`,
-          transitionTimingFunction: `${SPRING_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}, ${EFFECTS_EASING}`,
-          _selected: {
-            ...filled('m3.inverseSurface', 'm3.inverseOnSurface', 'm3.inverseSurface'),
-            borderRadius: 'var(--shape-round)',
-          },
-          '&:not([aria-selected=true]):active': { borderRadius: 'var(--shape-round)' },
-          _focusVisible: { outline: '2px solid', outlineColor: 'm3.primary', outlineOffset: '2px', boxShadow: 'raised' },
+          fontWeight: '500',
+          color: 'm3.onSurfaceVariant',
+          transition: `color ${EFFECTS_DURATION} ${EFFECTS_EASING}, background-color ${EFFECTS_DURATION} ${EFFECTS_EASING}`,
+          '@media (hover: hover)': { '&:not([aria-selected=true]):hover': { bg: 'wash' } },
+          _selected: { color: 'm3.onSurface', fontWeight: '600' },
+          // Inside the tab: the track clips anything outside it.
+          _focusVisible: { outline: '2px solid', outlineColor: 'm3.primary', outlineOffset: '-2px' },
+        },
+        indicator: {
+          top: '0',
+          bottom: '0',
+          borderRadius: 'm3.full',
+          bg: 'tab.selected',
+          // Chakra sets its own 200ms ease inline; the spring wins.
+          transitionDuration: `${SPRING_DURATION} !important`,
+          transitionTimingFunction: `${SPRING_EASING} !important`,
         },
         tabpanel: { px: '0' },
       },
