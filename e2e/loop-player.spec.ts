@@ -60,6 +60,21 @@ const savedHere = (page: Page) =>
     const raw = localStorage.getItem(`melodicus:v1:sections:${videoId}`);
     return raw ? (JSON.parse(raw) as Array<{ name: string | null; start_time: number; end_time: number }>).map((loop) => [loop.name, loop.start_time, loop.end_time]) : null;
   }, VIDEO_ID);
+/** Waits until the timeline's scroll has stopped: two readings in a row the same. */
+const timelineAtRest = async (page: Page) => {
+  let last = Number.NaN;
+  await expect
+    .poll(
+      async () => {
+        const now = await page.getByTestId('loop-timeline').evaluate((element) => element.scrollLeft);
+        const still = now === last;
+        last = now;
+        return still;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+};
 /** Drags a handle by a number of px, slowly enough for every move to register. */
 const dragHandle = async (page: Page, name: 'Loop start' | 'Loop end', dx: number) => {
   const handle = await page.getByRole('slider', { name }).boundingBox();
@@ -162,6 +177,8 @@ test('a handle moves by keyboard; Cancel discards the change, and Undo brings it
 test('holding a dragged handle at the edge of the view scrolls it, stretching the loop past what was in view', async ({ page }) => {
   await openWith(page);
   await editLoop(page, 'Solo pt 2');
+  // Selecting the loop scrolls it smoothly into view; grab the handle once that's done.
+  await timelineAtRest(page);
   const timeline = await page.getByTestId('loop-timeline').boundingBox();
   const end = await page.getByRole('slider', { name: 'Loop end' }).boundingBox();
   const before = await page.getByTestId('loop-timeline').evaluate((element) => element.scrollLeft);
@@ -475,7 +492,8 @@ test('a failed save shows an error that a tap elsewhere doesn’t close, and kee
   const alert = page.getByRole('alert').filter({ hasText: 'Couldn’t save the loop' });
   await expect(alert).toBeVisible();
   // Unlike other notices, an error stays through a tap elsewhere, and its own time.
-  await page.getByTestId('loop-range').click();
+  // The range's left end: the notice sits at the top, over the middle of the header.
+  await page.getByTestId('loop-range').click({ position: { x: 4, y: 4 } });
   await page.waitForTimeout(5000);
   await expect(alert).toBeVisible();
   // Still editing, so Save is there to try again.
