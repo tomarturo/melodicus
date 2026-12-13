@@ -2,24 +2,20 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Box,
   Button,
+  Flex,
   FormControl,
   FormLabel,
   HStack,
   Input,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-  ModalOverlay,
   PinInput,
   PinInputField,
   Stack,
   Text,
+  type HTMLChakraProps,
 } from '@chakra-ui/react';
 import { EnvelopeSimple } from '@phosphor-icons/react';
 import Callout from './components/Callout';
+import Sheet from './components/Sheet';
 import { useAuth } from './contexts/AuthContext';
 import { errorCause } from './lib/errors';
 
@@ -162,114 +158,114 @@ const AuthModal = ({ isOpen, onClose }: AuthModalProps) => {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
-      <ModalOverlay />
-      <ModalContent as="form" onSubmit={handleSubmit} noValidate={false}>
-        <ModalHeader pb={1}>{step === 'email' ? 'Log in or sign up' : 'Check your email'}</ModalHeader>
-        <ModalCloseButton />
-        <ModalBody>
-          <Text fontSize="sm" color="fg.muted" mb={5}>
-            {step === 'email' ? (
-              'Enter your email and we’ll send you a code. No password needed. New here? The code creates your account.'
-            ) : (
-              <>
-                We sent a code to{' '}
-                <Text as="span" fontWeight="semibold" color="fg.strong">
-                  {email.trim()}
-                </Text>
-                . Enter it here to log in.
-              </>
-            )}
+    // Tall on a phone, so the field sits high and the keyboard never covers it.
+    <Sheet
+      isOpen={isOpen}
+      onClose={onClose}
+      tall
+      title={step === 'email' ? 'Log in or sign up' : 'Check your email'}
+      contentProps={{ as: 'form', onSubmit: handleSubmit, noValidate: false } as HTMLChakraProps<'section'>}
+    >
+      <Text fontSize="sm" color="fg.muted" mb={5}>
+        {step === 'email' ? (
+          'Enter your email and we’ll send you a code. No password needed. New here? The code creates your account.'
+        ) : (
+          <>
+            We sent a code to{' '}
+            <Text as="span" fontWeight="semibold" color="fg.strong">
+              {email.trim()}
+            </Text>
+            . Enter it here to log in.
+          </>
+        )}
+      </Text>
+      <Stack spacing={4}>
+        {step === 'email' ? (
+          <FormControl isRequired>
+            <FormLabel fontSize="sm" fontWeight="medium" color="fg.default" requiredIndicator={<></>}>
+              Email
+            </FormLabel>
+            <Input
+              {...fieldStyle}
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </FormControl>
+        ) : (
+          <Box role="group" aria-labelledby="login-code-label">
+            <Text id="login-code-label" fontSize="sm" fontWeight="medium" color="fg.default" mb={2}>
+              Code
+            </Text>
+            {/* otp: the number pad, and the code offered from the email on
+                phones; a pasted or autofilled code fills every box. */}
+            <HStack spacing={{ base: 2, sm: 3 }}>
+              <PinInput
+                otp
+                // The app's field look: filled, with its dark focus edge, not Chakra's blue.
+                variant="filled"
+                focusBorderColor="border.focus"
+                type="number"
+                autoFocus
+                placeholder=""
+                value={code}
+                isDisabled={loading}
+                onChange={(value) => {
+                  setCode(value);
+                  setError(null);
+                }}
+                onComplete={(value) => void verify(value)}
+              >
+                {CODE_BOXES.map((index) => (
+                  <PinInputField
+                    key={index}
+                    ref={index === 0 ? firstBoxRef : undefined}
+                    aria-label={`Digit ${index + 1} of ${LOGIN_CODE_LENGTH}`}
+                    {...codeBoxStyle}
+                  />
+                ))}
+              </PinInput>
+            </HStack>
+          </Box>
+        )}
+        {step === 'code' && (
+          <Callout icon={EnvelopeSimple}>
+            Not in your inbox? Check your spam folder or search for{' '}
+            <Text as="span" fontWeight="semibold">
+              {LOGIN_EMAIL_FROM}
+            </Text>
+          </Callout>
+        )}
+        {error && (
+          <Text role="alert" fontSize="sm" color="red.700">
+            {error}
           </Text>
-          <Stack spacing={4}>
-            {step === 'email' ? (
-              <FormControl isRequired>
-                <FormLabel fontSize="sm" fontWeight="medium" color="fg.default" requiredIndicator={<></>}>
-                  Email
-                </FormLabel>
-                <Input
-                  {...fieldStyle}
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </FormControl>
-            ) : (
-              <Box role="group" aria-labelledby="login-code-label">
-                <Text id="login-code-label" fontSize="sm" fontWeight="medium" color="fg.default" mb={2}>
-                  Code
-                </Text>
-                {/* otp: the number pad, and the code offered from the email on
-                    phones; a pasted or autofilled code fills every box. */}
-                <HStack spacing={{ base: 2, sm: 3 }}>
-                  <PinInput
-                    otp
-                    // The app's field look: filled, with its dark focus edge, not Chakra's blue.
-                    variant="filled"
-                    focusBorderColor="border.focus"
-                    type="number"
-                    autoFocus
-                    placeholder=""
-                    value={code}
-                    isDisabled={loading}
-                    onChange={(value) => {
-                      setCode(value);
-                      setError(null);
-                    }}
-                    onComplete={(value) => void verify(value)}
-                  >
-                    {CODE_BOXES.map((index) => (
-                      <PinInputField
-                        key={index}
-                        ref={index === 0 ? firstBoxRef : undefined}
-                        aria-label={`Digit ${index + 1} of ${LOGIN_CODE_LENGTH}`}
-                        {...codeBoxStyle}
-                      />
-                    ))}
-                  </PinInput>
-                </HStack>
-              </Box>
-            )}
-            {step === 'code' && (
-              <Callout icon={EnvelopeSimple}>
-                Not in your inbox? Check your spam folder or search for{' '}
-                <Text as="span" fontWeight="semibold">
-                  {LOGIN_EMAIL_FROM}
-                </Text>
-              </Callout>
-            )}
-            {error && (
-              <Text role="alert" fontSize="sm" color="red.700">
-                {error}
-              </Text>
-            )}
+        )}
+      </Stack>
+      <Flex direction="column" align="center" gap={4} pt={6}>
+        <Button
+          type="submit"
+          variant="loud"
+          w="100%"
+          isLoading={loading}
+          loadingText={step === 'email' ? 'Sending code' : 'Logging in'}
+        >
+          {step === 'email' ? 'Email me a code' : 'Log in'}
+        </Button>
+        {step === 'code' && (
+          <Stack direction="row" spacing={5} fontSize="sm">
+            <Button {...linkButtonStyle} isDisabled={resendIn > 0 || loading} onClick={() => void send()}>
+              {resendIn > 0 ? `Send a new code in ${resendIn}s` : 'Send a new code'}
+            </Button>
+            <Button {...linkButtonStyle} isDisabled={loading} onClick={changeEmail}>
+              Use a different email
+            </Button>
           </Stack>
-        </ModalBody>
-        <ModalFooter flexDirection="column" gap={4} pt={6}>
-          <Button
-            type="submit"
-            variant="loud"
-            w="100%"
-            isLoading={loading}
-            loadingText={step === 'email' ? 'Sending code' : 'Logging in'}
-          >
-            {step === 'email' ? 'Email me a code' : 'Log in'}
-          </Button>
-          {step === 'code' && (
-            <Stack direction="row" spacing={5} fontSize="sm">
-              <Button {...linkButtonStyle} isDisabled={resendIn > 0 || loading} onClick={() => void send()}>
-                {resendIn > 0 ? `Send a new code in ${resendIn}s` : 'Send a new code'}
-              </Button>
-              <Button {...linkButtonStyle} isDisabled={loading} onClick={changeEmail}>
-                Use a different email
-              </Button>
-            </Stack>
-          )}
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+        )}
+      </Flex>
+    </Sheet>
   );
 };
 

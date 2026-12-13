@@ -89,7 +89,7 @@ export async function youtubeSearch(request: Request, env: Env, fetchImpl: typeo
   return answer({ items }, 200, SEARCH_CACHE);
 }
 
-/** GET /api/youtube-video?id=… : a video's title, length and thumbnail. */
+/** GET /api/youtube-video?id=… : a video's title, channel, description, length and thumbnail. */
 export async function youtubeVideo(request: Request, env: Env, fetchImpl: typeof fetch = fetch): Promise<Response> {
   const id = new URL(request.url).searchParams.get('id') ?? '';
   if (!VIDEO_ID.test(id)) return failure(400, 'badRequest');
@@ -103,6 +103,9 @@ export async function youtubeVideo(request: Request, env: Env, fetchImpl: typeof
       contentDetails: { duration: str(obj(obj(item)?.contentDetails)?.duration) },
       snippet: {
         title: str(snippet?.title),
+        // As search keeps them, for the song's details.
+        channelTitle: str(snippet?.channelTitle),
+        description: str(snippet?.description),
         thumbnails: { medium: { url: str(obj(obj(snippet?.thumbnails)?.medium)?.url) } },
       },
     };

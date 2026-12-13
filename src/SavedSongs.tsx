@@ -175,11 +175,11 @@ const SongRow = ({ song, onRemove }: { song: SavedSongWithLoops; onRemove: () =>
               <MenuItem
                 fontSize="14px"
                 fontWeight="medium"
-                color="red.700"
+                color="m3.error"
                 icon={<Icon as={Trash} boxSize="16px" />}
                 iconSpacing="2"
-                _hover={{ bg: 'red.50', color: 'red.800' }}
-                _focus={{ bg: 'red.50', color: 'red.800' }}
+                _hover={{ bg: 'm3.errorContainer', color: 'm3.onErrorContainer' }}
+                _focus={{ bg: 'm3.errorContainer', color: 'm3.onErrorContainer' }}
                 onClick={onRemove}
               >
                 Remove

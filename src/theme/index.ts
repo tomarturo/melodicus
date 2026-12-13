@@ -203,6 +203,13 @@ const buttonSize = (size: ButtonSize, rest: Record<string, unknown> = {}) => {
   return { h: `${shape.height}px`, minW: `${shape.height}px`, px: `${shape.padding}px`, ...rest, ...shapeVars(shape) };
 };
 
+/** The scrim behind dialogs and sheets: ink at 40%. */
+const SCRIM = 'rgba(22, 23, 25, 0.4)';
+/** Dialogs and sheets float well above the page. */
+const OVERLAY_SHADOW = '0 2px 6px rgba(22, 23, 25, 0.08), 0 12px 32px rgba(22, 23, 25, 0.16)';
+/** A dialog's or sheet's title: the player header's title type, left-aligned. */
+const OVERLAY_HEADER = { px: '6', pt: '6', pb: '2', fontSize: '20px', lineHeight: '1.25', fontWeight: '600', letterSpacing: '-0.02em' };
+
 const components = {
   // A loop in the loop player's card row: a selectable surface in its loop's
   // colour (--card-color). Selected (data-selected), it fills with the colour,
@@ -229,9 +236,60 @@ const components = {
     },
   },
   // Every dialog: the content panel's off-white and its rounded corners.
+  // Dialogs (docs/dialogs-and-sheets-plan.md): decisions the app needs, and,
+  // from tablet width up, the sheets too. Material's extra-large corners,
+  // and 16px clear of the screen's edges on a phone.
   Modal: {
     baseStyle: {
-      dialog: { bg: 'bg.panel', borderRadius: 'xl' },
+      overlay: { bg: SCRIM },
+      dialogContainer: { px: '4' },
+      dialog: { bg: 'bg.panel', borderRadius: 'm3.extraLarge', boxShadow: OVERLAY_SHADOW },
+      header: OVERLAY_HEADER,
+      closeButton: { top: '4', insetEnd: '4', borderRadius: 'm3.full' },
+      body: { px: '6', py: '2' },
+      footer: { px: '6', pt: '5', pb: '6', gap: '3' },
+    },
+  },
+  // The scrim, for the phone's navigation drawer and the sheets alike.
+  Drawer: {
+    baseStyle: { overlay: { bg: SCRIM } },
+  },
+  // Sheets on a phone (components/Sheet.tsx): floating 16px clear of the
+  // screen's edges, every corner rounded, with a handle to drag them away.
+  Sheet: {
+    parts: ['surface', 'handle', 'header', 'body', 'footer'],
+    baseStyle: {
+      surface: {
+        bg: 'bg.panel',
+        borderRadius: 'm3.extraLarge',
+        boxShadow: OVERLAY_SHADOW,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        w: '100%',
+        maxW: '560px',
+        mx: 'auto',
+        maxH: 'calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))',
+        pointerEvents: 'auto',
+      },
+      // A 32×4 pill in a target big enough to grab, and a Close button for
+      // screen readers and keyboards.
+      handle: {
+        display: 'grid',
+        placeItems: 'center',
+        alignSelf: 'center',
+        w: '48px',
+        h: '24px',
+        flex: 'none',
+        cursor: 'grab',
+        touchAction: 'none',
+        '&::before': { content: '""', w: '32px', h: '4px', borderRadius: 'm3.full', bg: 'color-mix(in srgb, var(--chakra-colors-m3-onSurfaceVariant) 40%, transparent)' },
+        _focusVisible: { outline: '2px solid', outlineColor: 'm3.primary', borderRadius: 'm3.small' },
+      },
+      header: { ...OVERLAY_HEADER, pt: '1', touchAction: 'none' },
+      body: { px: '6', py: '2', flex: '1', minH: '0', overflowY: 'auto' },
+      // Stacked, full width, the main action on top (it comes last, as in a dialog).
+      footer: { px: '6', pt: '5', pb: '6', display: 'flex', flexDirection: 'column-reverse', gap: '3', '& > *': { w: '100%' } },
     },
   },
   Button: {

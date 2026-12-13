@@ -9,6 +9,8 @@ const VideoDetailsResponseSchema = z.object({
         snippet: z
           .object({
             title: z.string().optional(),
+            channelTitle: z.string().optional(),
+            description: z.string().optional(),
             thumbnails: z.object({ medium: z.object({ url: z.string() }).optional() }).optional(),
           })
           .optional(),
@@ -20,11 +22,13 @@ const VideoDetailsResponseSchema = z.object({
 export interface VideoDetails {
   duration: string | null;
   title: string | null;
+  channelTitle: string | null;
+  description: string | null;
   thumbnailUrl: string | null;
 }
 
 /**
- * Fetches title, duration and thumbnail for one video, through the app's own
+ * Fetches title, channel, description, duration and thumbnail for one video, through the app's own
  * /api/youtube-video, which holds the YouTube API key (api/_youtube.ts).
  */
 export async function fetchVideoDetails(videoId: string): Promise<VideoDetails> {
@@ -38,6 +42,8 @@ export async function fetchVideoDetails(videoId: string): Promise<VideoDetails> 
   return {
     duration: item.contentDetails?.duration ?? null,
     title: item.snippet?.title ?? null,
+    channelTitle: item.snippet?.channelTitle ?? null,
+    description: item.snippet?.description || null,
     thumbnailUrl: item.snippet?.thumbnails?.medium?.url ?? null,
   };
 }

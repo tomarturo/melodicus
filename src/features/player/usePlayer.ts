@@ -57,7 +57,7 @@ export function usePlayerState(controller: PlayerController): PlayerState {
   return useSyncExternalStore(controller.subscribe, controller.getState);
 }
 
-/** Title, thumbnail and duration from the YouTube Data API. */
+/** Title, channel, description, thumbnail and duration from the YouTube Data API. */
 export function useVideoDetails(videoId: string, controller: PlayerController) {
   const query = useQuery({
     queryKey: ['videoDetails', videoId],
@@ -72,6 +72,8 @@ export function useVideoDetails(videoId: string, controller: PlayerController) {
 
   return {
     title: query.data?.title ?? null,
+    channelTitle: query.data?.channelTitle ?? null,
+    description: query.data?.description ?? null,
     thumbnailUrl: query.data?.thumbnailUrl ?? null,
     error: query.error,
   };
