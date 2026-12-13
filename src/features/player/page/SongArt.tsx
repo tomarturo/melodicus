@@ -53,16 +53,10 @@ export const SongArt = ({ videoId, size, ...rest }: { videoId: string; size: num
 };
 
 /**
- * Solid behind the header, then an eased fade (quick at first, settling to
- * nothing) through the gap below it, ending at the line over the timeline.
- */
-const WASH_FADE =
-  'linear-gradient(to bottom, #000 65%, rgba(0,0,0,0.8) 74%, rgba(0,0,0,0.5) 83%, rgba(0,0,0,0.22) 91%, rgba(0,0,0,0.06) 97%, transparent)';
-
-/**
  * The song's colours as a soft wash behind the header: its thumbnail, blurred
- * past recognition and faint, fading into the page below. Faint enough that
- * the header's text keeps its contrast over any picture.
+ * past recognition and faint, ending in a clean edge that divides the header
+ * from the timeline. Faint enough that the header's text keeps its contrast
+ * over any picture.
  */
 export const SongWash = ({ videoId, ...rest }: { videoId: string } & BoxProps) => {
   const { state, imgProps } = useLoaded();
@@ -74,7 +68,6 @@ export const SongWash = ({ videoId, ...rest }: { videoId: string } & BoxProps) =
       position="absolute"
       overflow="hidden"
       pointerEvents="none"
-      sx={{ maskImage: WASH_FADE, WebkitMaskImage: WASH_FADE }}
       {...rest}
     >
       <Box
@@ -92,7 +85,7 @@ export const SongWash = ({ videoId, ...rest }: { videoId: string } & BoxProps) =
         // layer, so the blur is drawn once rather than on every repaint.
         transform="scale(1.4)"
         willChange="transform"
-        filter="blur(40px) saturate(1.6)"
+        filter="blur(20px) saturate(1.6)"
         opacity={state === 'loaded' ? 0.32 : 0}
         transition="opacity 0.6s"
         {...imgProps}
