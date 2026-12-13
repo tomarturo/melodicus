@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, Button, Flex, Icon, IconButton, chakra, useStyleConfig } from '@chakra-ui/react';
+import { Box, Button, Flex, Icon, IconButton, chakra, useStyleConfig, type ButtonProps } from '@chakra-ui/react';
 import { ArrowRight, MusicNotesSimple, PencilSimple, Plus } from '@phosphor-icons/react';
 import { formatClock } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
@@ -14,25 +14,42 @@ interface LoopCardsProps {
   onSelect: (section: Section | null) => void;
   onEdit: (section: Section) => void;
   onNew: () => void;
+  /**
+   * How the cards are laid out: a row that scrolls sideways (phones), or a
+   * grid that shows every card and scrolls down if they don't all fit
+   * (tablets and desktop).
+   */
+  layout: 'row' | 'grid';
 }
 
 const FULL_TRACK = 'full-track';
 const clock = (time: number) => formatClock(time, { tenths: Math.round(time * 10) % 10 !== 0 });
 
 /**
- * The card row: Full track, then each loop, in a carousel that snaps to
- * cards, with the + tile pinned at its end. The selected card shows a pencil
- * that opens it for editing. A fade at the right edge shows while more cards
- * are hidden that way.
+ * The cards: Full track, then each loop. The selected card shows a pencil
+ * that opens it for editing.
+ *   - As a row: a carousel that snaps to cards, with the + tile pinned at its
+ *     end. A fade at the right edge shows while more cards are hidden.
+ *   - As a grid: every card, with the + tile in the last cell. It takes the
+ *     height its cards need, up to three rows (the timeline above gets the
+ *     rest), and scrolls past that, with a fade at the top or bottom while
+ *     more are hidden that way.
  */
-const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew }: LoopCardsProps) => {
+const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layout }: LoopCardsProps) => {
+  const isGrid = layout === 'grid';
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(false);
+  // Whether more cards are hidden before (above, in a grid) or after.
+  const [more, setMore] = useState({ before: false, after: false });
 
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return undefined;
-    const update = () => setMore(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 4);
+    const update = () =>
+      setMore(
+        isGrid
+          ? { before: scroller.scrollTop > 4, after: scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 4 }
+          : { before: false, after: scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 4 },
+      );
     update();
     const observer = new ResizeObserver(update);
     observer.observe(scroller);
@@ -41,18 +58,95 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew }: Loo
       observer.disconnect();
       stop();
     };
-  }, [loops.length]);
+  }, [loops.length, isGrid]);
 
   // The selected card comes into view, from a tap on the timeline too.
   useEffect(() => {
     const scroller = scrollerRef.current;
     const card = scroller?.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(selectedId ?? FULL_TRACK)}"]`);
     if (!scroller || !card) return;
-    const outside = card.offsetLeft < scroller.scrollLeft || card.offsetLeft + card.offsetWidth > scroller.scrollLeft + scroller.clientWidth;
-    if (outside) scroller.scrollTo({ left: card.offsetLeft - 16, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [selectedId]);
+    const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    if (isGrid) {
+      const view = scroller.getBoundingClientRect();
+      const box = card.getBoundingClientRect();
+      if (box.top < view.top) scroller.scrollBy({ top: box.top - view.top - 4, behavior });
+      else if (box.bottom > view.bottom) scroller.scrollBy({ top: box.bottom - view.bottom + 4, behavior });
+    } else {
+      const outside = card.offsetLeft < scroller.scrollLeft || card.offsetLeft + card.offsetWidth > scroller.scrollLeft + scroller.clientWidth;
+      if (outside) scroller.scrollTo({ left: card.offsetLeft - 16, behavior });
+    }
+  }, [selectedId, isGrid]);
 
   const hasLoops = loops.length > 0;
+  // A mask that fades out the edges where more cards are hidden.
+  const fade = (direction: string) => {
+    if (!more.before && !more.after) return {};
+    const image = `linear-gradient(${direction}, ${more.before ? 'transparent, #000 28px' : '#000'}, ${more.after ? '#000 calc(100% - 28px), transparent' : '#000'})`;
+    return { maskImage: image, WebkitMaskImage: image };
+  };
+
+  const cards = (
+    <>
+      <LoopCard
+        id={FULL_TRACK}
+        color="var(--chakra-colors-m3-onSurfaceVariant)"
+        name="Full track"
+        icon
+        range={['0:00', clock(duration)]}
+        isSelected={selectedId === null}
+        onSelect={() => onSelect(null)}
+      />
+      {loops.map((loop) => (
+        <LoopCard
+          key={loop.id}
+          id={loop.id}
+          color={loop.color}
+          name={loop.name || 'Unnamed'}
+          range={[clock(loop.start_time), clock(loop.end_time)]}
+          isSelected={loop.id === selectedId}
+          onSelect={() => onSelect(loop)}
+          onEdit={() => onEdit(loop)}
+        />
+      ))}
+    </>
+  );
+
+  if (isGrid) {
+    return (
+      // The scroller wraps the grid, so the grid's rows always get their
+      // cards' full height.
+      <Box
+        ref={scrollerRef}
+        flex="0 1 auto"
+        // Three rows of cards, or less of a short screen.
+        maxH="min(38vh, 256px)"
+        minH="84px"
+        overflowY="auto"
+        px="4"
+        py="1"
+        sx={{
+          scrollbarWidth: 'thin',
+          ...fade('180deg'),
+        }}
+      >
+        <Box
+          as="ul"
+          aria-label="Loops"
+          listStyleType="none"
+          display="grid"
+          gridTemplateColumns="repeat(auto-fill, minmax(184px, 1fr))"
+          // Every row a card's height, the + tile's too when it's alone in the last row.
+          gridAutoRows="1fr"
+          gap="2"
+        >
+          {cards}
+          <Box as="li" display="flex">
+            <NewLoopTile hasLoops={hasLoops} onNew={onNew} flex="1" h="auto" />
+          </Box>
+        </Box>
+      </Box>
+    );
+  }
 
   return (
     <Flex flex="none" align="center" pr="4">
@@ -73,64 +167,46 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew }: Loo
           scrollPaddingInline: '16px',
           scrollbarWidth: 'none',
           '&::-webkit-scrollbar': { display: 'none' },
-          ...(more && {
-            maskImage: 'linear-gradient(90deg, #000 calc(100% - 28px), transparent)',
-            WebkitMaskImage: 'linear-gradient(90deg, #000 calc(100% - 28px), transparent)',
-          }),
+          ...fade('90deg'),
         }}
       >
-        <LoopCard
-          id={FULL_TRACK}
-          color="var(--chakra-colors-m3-onSurfaceVariant)"
-          name="Full track"
-          icon
-          range={['0:00', clock(duration)]}
-          isSelected={selectedId === null}
-          onSelect={() => onSelect(null)}
-        />
-        {loops.map((loop) => (
-          <LoopCard
-            key={loop.id}
-            id={loop.id}
-            color={loop.color}
-            name={loop.name || 'Unnamed'}
-            range={[clock(loop.start_time), clock(loop.end_time)]}
-            isSelected={loop.id === selectedId}
-            onSelect={() => onSelect(loop)}
-            onEdit={() => onEdit(loop)}
-          />
-        ))}
+        {cards}
       </Flex>
-      {/* The + tile: Material's square shape at the xl size, with the
-          size's padding. With its label until there's a first loop, then a
-          plus, a little wider than it is tall. */}
-      {hasLoops ? (
-        <IconButton
-          variant="loud"
-          size="xl"
-          data-shape="square"
-          aria-label="New loop"
-          flexShrink={0}
-          minW="64px"
-          icon={<Icon as={Plus} weight="bold" boxSize="30px" />}
-          onClick={onNew}
-        />
-      ) : (
-        <Button
-          variant="loud"
-          size="xl"
-          data-shape="square"
-          flexShrink={0}
-          fontSize="16px"
-          leftIcon={<Icon as={Plus} weight="bold" boxSize="22px" />}
-          onClick={onNew}
-        >
-          New loop
-        </Button>
-      )}
+      <NewLoopTile hasLoops={hasLoops} onNew={onNew} flexShrink={0} />
     </Flex>
   );
 };
+
+/**
+ * The + tile: Material's square shape at the xl size, with the size's
+ * padding. With its label until there's a first loop, then a plus, a little
+ * wider than it is tall.
+ */
+const NewLoopTile = ({ hasLoops, onNew, ...rest }: { hasLoops: boolean; onNew: () => void } & ButtonProps) =>
+  hasLoops ? (
+    <IconButton
+      variant="loud"
+      size="xl"
+      data-shape="square"
+      aria-label="New loop"
+      minW="64px"
+      icon={<Icon as={Plus} weight="bold" boxSize="30px" />}
+      onClick={onNew}
+      {...rest}
+    />
+  ) : (
+    <Button
+      variant="loud"
+      size="xl"
+      data-shape="square"
+      fontSize="16px"
+      leftIcon={<Icon as={Plus} weight="bold" boxSize="22px" />}
+      onClick={onNew}
+      {...rest}
+    >
+      New loop
+    </Button>
+  );
 
 interface LoopCardProps {
   id: string;

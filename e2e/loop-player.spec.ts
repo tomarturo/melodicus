@@ -560,3 +560,50 @@ test('Share without loops shares the song on its own', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Share this song' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Share link' })).toHaveValue(new RegExp(`/video/${VIDEO_ID}$`));
 });
+
+test.describe('on a tablet or desktop', () => {
+  const MANY = Array.from({ length: 14 }, (_, i) => ({ id: `m${i}`, name: `Part ${i + 1}`, start_time: i * 14, end_time: i * 14 + 12 }));
+  const pageScroll = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
+
+  test('the cards are a grid that shows them all, the + tile in its last cell', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await openWith(page);
+    for (const loop of LOOPS) await expect(card(page, loop.name)).toBeInViewport({ ratio: 1 });
+    const plus = (await page.getByRole('button', { name: 'New loop' }).boundingBox())!;
+    const last = (await page.locator('[data-card-id="f"]').boundingBox())!;
+    // In the grid, after the last card, as tall as a card.
+    expect(plus.y).toBeGreaterThanOrEqual(last.y - 1);
+    expect(plus.height).toBeGreaterThanOrEqual(last.height - 4);
+    expect(await pageScroll(page)).toBe(0);
+  });
+
+  for (const [width, height] of [[820, 1180], [1180, 820], [1280, 680]] as const) {
+    test(`at ${width}×${height}, many loops scroll inside the grid, keeping the selected one in view`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openWith(page, MANY);
+      await page.getByRole('button', { name: 'Faster' }).focus();
+      // The arrow keys step through the cards, down past what's in view.
+      for (let i = 0; i < 14; i += 1) await page.keyboard.press('ArrowRight');
+      await expect(selected(page)).toHaveText('Part 14');
+      await expect(card(page, 'Part 14')).toBeInViewport({ ratio: 1 });
+      // The grid holds more than it shows.
+      const grid = page.getByRole('list', { name: 'Loops' }).locator('..');
+      expect(await grid.evaluate((el) => el.scrollHeight > el.clientHeight + 10)).toBe(true);
+      expect(await pageScroll(page)).toBe(0);
+    });
+  }
+
+  test('editing, Cancel and Save keep their width rather than sharing the row', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page);
+    await editLoop(page, 'Intro riff');
+    const cancel = (await page.getByRole('button', { name: 'Cancel' }).boundingBox())!;
+    const save = (await page.getByRole('button', { name: 'Save', exact: true }).boundingBox())!;
+    const band = (await page.getByRole('region', { name: 'Timeline' }).boundingBox())!;
+    expect(cancel.width).toBeCloseTo(160, 0);
+    expect(save.width).toBeCloseTo(160, 0);
+    // At the end of the row.
+    expect(band.x + band.width - (save.x + save.width)).toBeCloseTo(16, 0);
+    expect(await pageScroll(page)).toBe(0);
+  });
+});

@@ -18,6 +18,8 @@ import LoopCards from './LoopCards';
 
 /** Below this window height, the page takes its compact sizes, so a phone never scrolls. */
 const COMPACT_QUERY = '(max-height: 760px)';
+/** Tablets and up: the cards become a grid, and the edit row's buttons stop stretching. */
+const WIDE_QUERY = '(min-width: 48em)';
 
 interface LoopPlayerPageProps {
   videoId: string;
@@ -68,6 +70,7 @@ const LoopPlayerPage = ({
   onSelectLoop,
 }: LoopPlayerPageProps) => {
   const [compact] = useMediaQuery(COMPACT_QUERY, { ssr: false });
+  const [wide] = useMediaQuery(WIDE_QUERY, { ssr: false });
   const buttonSize: ButtonSize = compact ? 'md' : 'lg';
   const { edit, selectedId } = state;
 
@@ -146,6 +149,7 @@ const LoopPlayerPage = ({
           draftColor={draftColor}
           duration={duration}
           buttonSize={buttonSize}
+          wide={wide}
           isSaving={isSavingEdit}
           onSave={onSaveEdit}
           onCancel={onCancelEdit}
@@ -159,6 +163,7 @@ const LoopPlayerPage = ({
             onSelect={onSelectLoop}
             onEdit={(section) => session.openEdit(section)}
             onNew={() => session.openEdit()}
+            layout={wide ? 'grid' : 'row'}
           />
         )}
       </Flex>
@@ -195,7 +200,8 @@ const LoopPlayerPage = ({
 };
 
 const EditHeader = ({ edit, compact, onRename }: { edit: EditSession; compact: boolean; onRename: (name: string) => void }) => (
-  <Box>
+  // As wide as a long name needs, not the whole of a desktop window.
+  <Box maxW="720px">
     <Input
       aria-label="Loop name"
       placeholder={edit.sectionId === null ? 'Name the new loop' : 'Unnamed'}

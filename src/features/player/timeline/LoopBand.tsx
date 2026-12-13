@@ -19,6 +19,8 @@ interface LoopBandProps {
   duration: number;
   /** The edit row's buttons. */
   buttonSize: ButtonSize;
+  /** Tablets and up, for the edit row's layout. */
+  wide: boolean;
   isSaving: boolean;
   onSave: () => void;
   onCancel: () => void;
@@ -39,6 +41,7 @@ const LoopBand = ({
   draftColor,
   duration,
   buttonSize,
+  wide,
   isSaving,
   onSave,
   onCancel,
@@ -81,6 +84,7 @@ const LoopBand = ({
           canDelete={edit.sectionId !== null}
           isSaving={isSaving}
           size={buttonSize}
+          wide={wide}
           onDelete={onDelete}
           onCancel={onCancel}
           onSave={onSave}
