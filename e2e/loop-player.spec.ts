@@ -614,31 +614,6 @@ test.describe('on a tablet or desktop', () => {
     const cancel = (await page.getByRole('button', { name: 'Cancel' }).boundingBox())!;
     const save = (await page.getByRole('button', { name: 'Save', exact: true }).boundingBox())!;
     const band = (await page.getByRole('region', { name: 'Timeline' }).boundingBox())!;
-    // Temporary: WebKit lays this row out differently on CI.
-    console.log(
-      'edit-row',
-      JSON.stringify(
-        await page.getByRole('region', { name: 'Timeline' }).evaluate((section) => {
-          const save = [...section.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save')!;
-          const group = save.parentElement!;
-          const row = group.parentElement!;
-          const rect = (el: Element) => {
-            const r = el.getBoundingClientRect();
-            return [Math.round(r.left), Math.round(r.right), Math.round(r.width)];
-          };
-          const css = (el: Element, ...props: string[]) => Object.fromEntries(props.map((p) => [p, getComputedStyle(el).getPropertyValue(p)]));
-          return {
-            viewport: innerWidth,
-            doc: [document.documentElement.scrollWidth, document.documentElement.clientWidth],
-            section: rect(section),
-            row: { rect: rect(row), ...css(row, 'display', 'padding-right', 'width') },
-            kids: [...row.children].map((el) => ({ tag: el.tagName, text: el.textContent?.trim(), rect: rect(el), ...css(el, 'flex', 'margin-left', 'width', 'min-width', 'display') })),
-            buttons: [...group.children].map((el) => ({ text: el.textContent?.trim(), rect: rect(el), ...css(el, 'flex', 'width', 'min-width', 'margin-inline-start') })),
-            sectionKids: [...section.children].map((el) => ({ tag: el.tagName, rect: rect(el), sw: el.scrollWidth })),
-          };
-        }),
-      ),
-    );
     expect(cancel.width).toBeCloseTo(160, 0);
     expect(save.width).toBeCloseTo(160, 0);
     // At the end of the row.

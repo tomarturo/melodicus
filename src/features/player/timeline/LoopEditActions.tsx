@@ -21,7 +21,9 @@ interface LoopEditActionsProps {
  * the end at a set width.
  */
 const LoopEditActions = ({ canDelete, isSaving, size, wide, onDelete, onCancel, onSave }: LoopEditActionsProps) => {
-  const width = wide ? { flex: '0 0 160px' } : { flex: '1 1 0' };
+  // A set width, not a flex basis: WebKit sizes the group from its buttons'
+  // widths but ignores their flex bases, so Save would overflow it.
+  const width = wide ? { flex: 'none', w: '160px' } : { flex: '1 1 0' };
   return (
     <Flex gap="2" align="center" px="4" pt="1">
       {canDelete && (
