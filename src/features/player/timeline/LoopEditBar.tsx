@@ -52,25 +52,23 @@ const LoopEditBar = ({ edit, isSaving, onRename, onDelete, onCancel, onSave }: L
         {!isNew && (
           <Button
             variant="dangerTonal"
-            h="48px"
+            size="lg"
             px="18px"
             pl="14px"
             fontSize="16px"
             leftIcon={<Icon as={Trash} boxSize="20px" />}
             iconSpacing="6px"
-            borderRadius="24px"
-            _active={{ borderRadius: '14px' }}
             isDisabled={isSaving}
             onClick={onDelete}
           >
             Delete
           </Button>
         )}
-        <ConnectedButtonGroup height={48} flex="1" minW="0">
-          <Button variant="pill" flex="1 1 0" minW="0" fontSize="16px" isDisabled={isSaving} onClick={onCancel}>
+        <ConnectedButtonGroup size="lg" flex="1" minW="0">
+          <Button variant="pill" flex="1 1 0" fontSize="16px" isDisabled={isSaving} onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="loud" flex="1 1 0" minW="0" fontSize="16px" isLoading={isSaving} loadingText="Saving" onClick={onSave}>
+          <Button variant="loud" flex="1 1 0" fontSize="16px" isLoading={isSaving} loadingText="Saving" onClick={onSave}>
             Save
           </Button>
         </ConnectedButtonGroup>
