@@ -28,7 +28,7 @@ const HomePage = () => {
               <Heading as='h1' size='3xl' color='fg.strong' textAlign="center">Learn the songs & licks you love</Heading>
               {/* Each phrase holds together, so a line only breaks between them:
                   never "the hard parts" alone on a line. */}
-              <Text fontSize='xl' color='fg.default' align="center">
+              <Text fontSize={{ base: 'lg', sm: 'xl' }} color='fg.default' align="center">
                 {['Any song on YouTube.', 'Unlimited loops.', 'Slow down the hard parts.'].map((phrase, i) => (
                   <Fragment key={phrase}>
                     {i > 0 && ' '}
