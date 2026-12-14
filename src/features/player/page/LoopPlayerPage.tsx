@@ -165,6 +165,9 @@ const LoopPlayerPage = ({
         {linkLoopCount > 0 && !edit && (
           <ActionBanner
             mx="4"
+            // The wash ends where the gap below the header does, so without
+            // this the banner would butt right up against its edge.
+            mt={compact ? '8px' : '10px'}
             size={buttonSize}
             message={linkLoopCount === 1 ? 'A loop from a shared link' : `${linkLoopCount} loops from a shared link`}
             action={
