@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery, type TextProps } from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery, type FlexProps } from '@chakra-ui/react';
 import { Info, Pause, Play, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import ActionBanner from '../../../components/ActionBanner';
 import MorphButton from '../../../components/MorphButton';
 import { loopColorVar } from '../../../theme/loopColors';
+import { SPRING_DURATION, SPRING_EASING } from '../../../theme/motion';
 import type { ButtonSize } from '../../../theme/shape';
 import { formatLoopRange } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
 import ShareButton from '../../sharing/ShareButton';
+import QuickName from './QuickName';
 import { SongArt, SongWash } from './SongArt';
 import { NewLoopTile } from './LoopCards';
 import SongDetails, { songFacts } from './SongDetails';
@@ -115,10 +117,14 @@ const LoopPlayerPage = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [controller, edit, loops, selectedId, onSelectLoop]);
 
-  // The song view's header height, held while editing so nothing below shifts.
   const details = useDisclosure();
+  // The song header's height, which the wash behind it follows as it shrinks and grows.
   const headerRef = useRef<HTMLDivElement>(null);
-  const [viewHeaderHeight, setViewHeaderHeight] = useState<number | null>(null);
+  const [headerHeight, setHeaderHeight] = useState<number | null>(null);
+  // Wider, the song view's header height: editing, the slim header and the
+  // loop's row together keep it, so the timeline below stays put.
+  const topRef = useRef<HTMLDivElement>(null);
+  const [viewTopHeight, setViewTopHeight] = useState<number | null>(null);
   // The timeline and cards' height in the song view, which editing keeps on wider screens.
   const workRef = useRef<HTMLDivElement>(null);
   const [viewWorkHeight, setViewWorkHeight] = useState<number | null>(null);
@@ -131,18 +137,24 @@ const LoopPlayerPage = ({
   }, [edit, wide]);
   useEffect(() => {
     const header = headerRef.current;
-    // The header holds its song-view height while editing, so it's measured in the song view.
-    if (!header || edit) return undefined;
-    const observer = new ResizeObserver(() => setViewHeaderHeight(header.getBoundingClientRect().height));
+    if (!header) return undefined;
+    const observer = new ResizeObserver(() => setHeaderHeight(header.getBoundingClientRect().height));
     observer.observe(header);
     return () => observer.disconnect();
-  }, [edit]);
+  }, []);
+  useEffect(() => {
+    const top = topRef.current;
+    if (!top || edit || !wide) return undefined;
+    const observer = new ResizeObserver(() => setViewTopHeight(top.getBoundingClientRect().height));
+    observer.observe(top);
+    return () => observer.disconnect();
+  }, [edit, wide]);
 
   return (
     // Isolated, so the song's wash can sit behind everything else on the page.
     <Flex direction="column" flex="1" minH="360px" h="100%" overflow="hidden" bg="m3.surface" position="relative" isolation="isolate">
       {/* Down to the timeline: the padding above the header, the header, and the gap below it. */}
-      <SongWash videoId={videoId} top="0" left="0" right="0" h={`${(viewHeaderHeight ?? 48) + (compact ? 18 : 22)}px`} zIndex={-1} />
+      <SongWash videoId={videoId} top="0" left="0" right="0" h={`${(headerHeight ?? 48) + (compact ? 18 : 22)}px`} zIndex={-1} />
       <SongDetails
         isOpen={details.isOpen}
         onClose={details.onClose}
@@ -154,31 +166,49 @@ const LoopPlayerPage = ({
         loopCount={sections.length}
       />
       <Flex as="main" direction="column" gap={compact ? '10px' : '14px'} pt="2" pb="2" flex="1" minH="0">
-        {/* The header keeps the song view's height in edit mode, so nothing below moves. */}
+        {/* The song header, and while a loop is edited, the loop's own row under
+            it. Editing, the song header shrinks to a slim bar, so the song stays
+            in sight; wider, the two keep the song view's height between them,
+            the loop's row at the bottom, by the timeline. */}
         <Flex
-          ref={headerRef}
-          px="4"
-          // Room around the large cover on wider screens; the wash grows with it.
-          py={wide ? (compact ? '2' : '4') : undefined}
+          ref={topRef}
+          direction="column"
+          justify="space-between"
           flex="none"
-          align="center"
-          gap={wide ? '5' : '3'}
-          minH={`${headerMinHeight(compact)}px`}
-          h={edit && viewHeaderHeight ? `${viewHeaderHeight}px` : undefined}
+          gap={compact ? '10px' : '14px'}
+          minH={wide && edit && viewTopHeight ? `${viewTopHeight}px` : undefined}
         >
-          <SongArt videoId={videoId} size={artSize(wide, compact)} borderRadius={wide ? 'm3.medium' : 'm3.small'} />
-          {edit ? (
-            <EditHeader edit={edit} compact={compact} wide={wide} onRename={(name) => session.renameDraft(name)} />
-          ) : (
-            <Flex flex="1" minW="0" align="center" gap="4">
-              {wide ? (
-                <SongHero title={title ?? ''} facts={songFacts({ title: title ?? '', channel, duration, loopCount: sections.length })} compact={compact} />
-              ) : (
-                <SongTitle title={title ?? ''} compact={compact} />
-              )}
-              <HeaderActions videoId={videoId} sections={sections} onDetails={details.onOpen} size={wide ? 'lg' : 'md'} />
-            </Flex>
-          )}
+          <Flex
+            ref={headerRef}
+            px="4"
+            // Room around the large cover on wider screens; the wash grows with it.
+            py={wide ? (edit ? '1' : compact ? '2' : '4') : undefined}
+            flex="none"
+            align="center"
+            gap={wide && !edit ? '5' : '3'}
+            minH={edit ? undefined : `${headerMinHeight(compact)}px`}
+          >
+            <SongArt
+              videoId={videoId}
+              size={artSize(wide, compact, Boolean(edit))}
+              borderRadius={wide && !edit ? 'm3.medium' : 'm3.small'}
+              transition={`width ${SPRING_DURATION} ${SPRING_EASING}, height ${SPRING_DURATION} ${SPRING_EASING}`}
+              sx={{ '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}
+            />
+            {edit ? (
+              <SongLine title={title ?? ''} wide={wide} />
+            ) : (
+              <Flex flex="1" minW="0" align="center" gap="4">
+                {wide ? (
+                  <SongHero title={title ?? ''} facts={songFacts({ title: title ?? '', channel, duration, loopCount: sections.length })} compact={compact} />
+                ) : (
+                  <SongTitle title={title ?? ''} compact={compact} />
+                )}
+                <HeaderActions videoId={videoId} sections={sections} onDetails={details.onOpen} size={wide ? 'lg' : 'md'} />
+              </Flex>
+            )}
+          </Flex>
+          {edit && <LoopRow edit={edit} color={draftColor} compact={compact} wide={wide} onRename={(name) => session.renameDraft(name)} />}
         </Flex>
         {linkLoopCount > 0 && !edit && (
           <ActionBanner
@@ -298,8 +328,12 @@ const headerMinHeight = (compact: boolean) => 18 + 1 + titleLineHeight(compact);
 /**
  * The song's picture in the header: a small square on phones; wider, the
  * song's cover, growing with the screen's height from 128px to 192px.
+ * Editing a loop, smaller, beside the song's name in one line.
  */
-const artSize = (wide: boolean, compact: boolean) => (wide ? (compact ? '88px' : 'clamp(128px, 18vh, 192px)') : compact ? '44px' : '48px');
+const artSize = (wide: boolean, compact: boolean, editing: boolean) => {
+  if (editing) return wide ? (compact ? '40px' : '48px') : '32px';
+  return wide ? (compact ? '88px' : 'clamp(128px, 18vh, 192px)') : compact ? '44px' : '48px';
+};
 
 /**
  * Tablets and desktop: the song as a proper header beside its cover, its
@@ -341,40 +375,68 @@ const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
   );
 };
 
-interface EditHeaderProps {
+/** Editing a loop: the song in one quiet line, its name then the artist. */
+const SongLine = ({ title, wide }: { title: string; wide: boolean }) => {
+  const { song, artist } = splitTitle(title);
+  return (
+    <Flex flex="1" minW="0" align="baseline" gap="2" fontSize={wide ? '17px' : '15px'} lineHeight="1.3">
+      <Heading as="h1" fontSize="inherit" lineHeight="inherit" fontWeight="600" noOfLines={1} flexShrink={1} minW="0" wordBreak="break-all">
+        {song}
+      </Heading>
+      {artist && (
+        <Text fontWeight="500" color="m3.onSurfaceVariant" noOfLines={1} flexShrink={2} minW="0" wordBreak="break-all">
+          {artist}
+        </Text>
+      )}
+    </Flex>
+  );
+};
+
+interface LoopRowProps {
   edit: EditSession;
+  /** The loop's colour on the timeline. */
+  color: string;
   compact: boolean;
-  /** Tablets and desktop: the name at the song header's size. */
+  /** Tablets and desktop: the name at the song header's size, its range under it. */
   wide: boolean;
   onRename: (name: string) => void;
 }
 
-/** The loop's name, centred beside the art, and its range at the end, where the song view has Share. */
-const EditHeader = ({ edit, compact, wide, onRename }: EditHeaderProps) =>
-  wide ? (
-    // Wider: the range under the name, as the artist is under the song's title.
-    <Box flex="1" minW="0" maxW="720px">
-      <LoopNameInput edit={edit} compact={compact} wide={wide} onRename={onRename} />
-      <LoopRange edit={edit} fontSize={compact ? '16px' : '18px'} mt="2" />
-    </Box>
-  ) : (
-    <Flex flex="1" minW="0" align="center" justify="space-between" gap="4">
-      {/* As wide as a long name needs, not the whole of a desktop window. */}
-      <Box flex="1" minW="0" maxW="720px">
+/**
+ * Editing a loop, under the slim song header: the loop's name, its range in
+ * its colour, and words and numbers that add to the name in a tap.
+ */
+const LoopRow = ({ edit, color, compact, wide, onRename }: LoopRowProps) => (
+  <Flex direction="column" gap={wide ? '3' : '2.5'} px="4" pt={wide ? '0' : '1'} flex="none">
+    {wide ? (
+      // Wider: the range under the name, as the artist is under the song's title.
+      <Box maxW="720px">
         <LoopNameInput edit={edit} compact={compact} wide={wide} onRename={onRename} />
+        <LoopRange edit={edit} color={color} fontSize={compact ? '15px' : '16px'} mt="1.5" />
       </Box>
-      <LoopRange edit={edit} fontSize="15px" flex="none" />
-    </Flex>
-  );
-
-/** The loop's start and end, as it's edited. */
-const LoopRange = ({ edit, ...rest }: { edit: EditSession } & TextProps) => (
-  <Text data-testid="loop-range" fontWeight="500" color="m3.onSurfaceVariant" sx={{ fontVariantNumeric: 'tabular-nums' }} {...rest}>
-    {formatLoopRange(edit.draft.start_time, edit.draft.end_time)}
-  </Text>
+    ) : (
+      <Flex align="center" justify="space-between" gap="4">
+        <Box flex="1" minW="0">
+          <LoopNameInput edit={edit} compact={compact} wide={wide} onRename={onRename} />
+        </Box>
+        <LoopRange edit={edit} color={color} fontSize="15px" flex="none" />
+      </Flex>
+    )}
+    <QuickName name={edit.draft.name} onName={onRename} layout={wide ? (compact ? 'row' : 'wrap') : 'rows'} />
+  </Flex>
 );
 
-const LoopNameInput = ({ edit, compact, wide, onRename }: EditHeaderProps) => (
+/** The loop's start and end, as it's edited, after a square in its colour, as on its card. */
+const LoopRange = ({ edit, color, ...rest }: { edit: EditSession; color: string } & Omit<FlexProps, 'color'>) => (
+  <Flex align="center" gap="2" {...rest}>
+    <Box aria-hidden flex="none" boxSize="10px" borderRadius="2px" bg={color} />
+    <Text data-testid="loop-range" fontSize="inherit" fontWeight="500" color="m3.onSurfaceVariant" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+      {formatLoopRange(edit.draft.start_time, edit.draft.end_time)}
+    </Text>
+  </Flex>
+);
+
+const LoopNameInput = ({ edit, compact, wide, onRename }: Omit<LoopRowProps, 'color'>) => (
   <Input
     aria-label="Loop name"
     placeholder={edit.sectionId === null ? 'Name the new loop' : 'Unnamed'}

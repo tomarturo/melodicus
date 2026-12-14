@@ -195,6 +195,39 @@ test('holding a dragged handle at the edge of the view scrolls it, stretching th
   expect(Number(await page.getByRole('slider', { name: 'Loop end' }).getAttribute('aria-valuenow'))).toBeGreaterThan(170);
 });
 
+test('editing, the song shrinks to a slim bar, and the quick-add words name the loop without the keyboard', async ({ page }) => {
+  await openWith(page);
+  await page.getByRole('button', { name: 'New loop' }).click();
+  // The song stays in sight, without its actions.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E song');
+  await expect(page.getByRole('button', { name: 'Song details' })).toHaveCount(0);
+  const words = page.getByRole('group', { name: 'Add to the name' });
+  await words.getByRole('button', { name: 'Verse', exact: true }).click();
+  await words.getByRole('button', { name: 'Riff', exact: true }).click();
+  await words.getByRole('button', { name: 'B', exact: true }).click();
+  const name = page.getByRole('textbox', { name: 'Loop name' });
+  await expect(name).toHaveValue('Verse riff B');
+  await expect(name).not.toBeFocused();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Loop saved')).toBeVisible();
+  await expect(selected(page)).toHaveText('Verse riff B');
+});
+
+test('wider, the timeline stays put between the song view and editing', async ({ page }) => {
+  for (const [width, height] of [[820, 1180], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await openWith(page);
+    const top = async () => (await page.getByTestId('loop-timeline').boundingBox())!.y;
+    const before = await top();
+    await editLoop(page, 'Guitar solo');
+    await expect(page.getByTestId('loop-range')).toBeVisible();
+    // The art shrinks with a spring; measure once it has settled.
+    await page.waitForTimeout(500);
+    expect(Math.abs((await top()) - before), `${width}×${height}`).toBeLessThanOrEqual(1);
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('Escape leaves edit mode; an unchanged loop needs no Undo', async ({ page }) => {
   await openWith(page);
   await editLoop(page, 'Intro riff');
