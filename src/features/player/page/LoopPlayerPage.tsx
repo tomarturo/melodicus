@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Flex, Grid, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery } from '@chakra-ui/react';
+import { Box, Button, Flex, Grid, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery, type FlexProps } from '@chakra-ui/react';
 import { Info, Pause, Play, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import ActionBanner from '../../../components/ActionBanner';
@@ -11,7 +11,7 @@ import type { Section } from '../../sections/types';
 import ShareButton from '../../sharing/ShareButton';
 import { SongArt, SongWash } from './SongArt';
 import { NewLoopTile } from './LoopCards';
-import SongDetails from './SongDetails';
+import SongDetails, { songFacts } from './SongDetails';
 import SpeedControl from './SpeedControl';
 import { splitTitle } from './songTitle';
 import type { EditSession, LoopSession, LoopSessionState } from '../loopSession';
@@ -152,17 +152,21 @@ const LoopPlayerPage = ({
           px="4"
           flex="none"
           align="center"
-          gap="3"
+          gap={wide ? '5' : '3'}
           minH={`${headerMinHeight(compact)}px`}
           h={edit && viewHeaderHeight ? `${viewHeaderHeight}px` : undefined}
         >
-          <SongArt videoId={videoId} size={compact ? 44 : 48} />
+          <SongArt videoId={videoId} size={artSize(wide, compact)} borderRadius={wide ? 'm3.medium' : 'm3.small'} />
           {edit ? (
             <EditHeader edit={edit} compact={compact} onRename={(name) => session.renameDraft(name)} />
           ) : (
             <Flex flex="1" minW="0" align="center" gap="4">
-              <SongTitle title={title ?? ''} compact={compact} />
-              <HeaderActions videoId={videoId} sections={sections} onDetails={details.onOpen} />
+              {wide ? (
+                <SongHero title={title ?? ''} facts={songFacts({ title: title ?? '', channel, duration, loopCount: sections.length })} compact={compact} />
+              ) : (
+                <SongTitle title={title ?? ''} compact={compact} />
+              )}
+              <HeaderActions videoId={videoId} sections={sections} onDetails={details.onOpen} alignSelf={wide ? 'start' : undefined} />
             </Flex>
           )}
         </Flex>
@@ -262,6 +266,32 @@ const titleLineHeight = (compact: boolean) => (compact ? 20 : 22) * 1.2;
 /** One title line and the small line under it, in either view. */
 const headerMinHeight = (compact: boolean) => 18 + 1 + titleLineHeight(compact);
 
+/** The song's picture in the header: a small square on phones, the song's cover on wider screens. */
+const artSize = (wide: boolean, compact: boolean) => (wide ? (compact ? 88 : 128) : compact ? 44 : 48);
+
+/**
+ * Tablets and desktop: the song as a proper header beside its cover, its
+ * name large, the artist under it, then the facts from Song details.
+ */
+const SongHero = ({ title, facts, compact }: { title: string; facts: string; compact: boolean }) => {
+  const { song, artist } = splitTitle(title);
+  return (
+    <Box flex="1" minW="0">
+      <Heading as="h1" fontSize={compact ? '26px' : '32px'} lineHeight="1.15" fontWeight="650" letterSpacing="-0.025em" noOfLines={2}>
+        {song}
+      </Heading>
+      {artist && (
+        <Text fontSize={compact ? '16px' : '18px'} lineHeight="1.3" fontWeight="500" color="m3.onSurface" mt="1" noOfLines={1}>
+          {artist}
+        </Text>
+      )}
+      <Text fontSize="14px" color="m3.onSurfaceVariant" mt={compact ? '1' : '2'} noOfLines={1} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        {facts}
+      </Text>
+    </Box>
+  );
+};
+
 /** The song's name, with its artist in a quiet line under it. */
 const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
   const { song, artist } = splitTitle(title);
@@ -336,8 +366,8 @@ const LoopNameInput = ({ edit, compact, onRename }: EditHeaderProps) => (
  * The song's actions in the header, as a connected pair over its colour wash:
  * Details (the song's thumbnail and what we know about it), then Share.
  */
-const HeaderActions = ({ videoId, sections, onDetails }: { videoId: string; sections: Section[]; onDetails: () => void }) => (
-  <ConnectedButtonGroup size="md" variant="glass" role="group" aria-label="Song" flexShrink={0} holdWidth={2}>
+const HeaderActions = ({ videoId, sections, onDetails, ...rest }: { videoId: string; sections: Section[]; onDetails: () => void } & FlexProps) => (
+  <ConnectedButtonGroup size="md" variant="glass" role="group" aria-label="Song" flexShrink={0} holdWidth={2} {...rest}>
     <IconButton aria-label="Song details" icon={<Icon as={Info} boxSize="20px" />} onClick={onDetails} />
     <ShareButton videoId={videoId} savedSections={sections} />
   </ConnectedButtonGroup>
