@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addToName } from './QuickName';
+import { addToName } from './NameLoopSheet';
 
 describe('addToName', () => {
   it('starts a name capitalized and adds later words in lowercase', () => {

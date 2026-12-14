@@ -10,7 +10,7 @@ import type { ButtonSize } from '../../../theme/shape';
 import { formatLoopRange } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
 import ShareButton from '../../sharing/ShareButton';
-import QuickName from './QuickName';
+import NameLoopSheet from './NameLoopSheet';
 import { SongArt, SongWash } from './SongArt';
 import { NewLoopTile } from './LoopCards';
 import SongDetails, { songFacts } from './SongDetails';
@@ -118,6 +118,12 @@ const LoopPlayerPage = ({
   }, [controller, edit, loops, selectedId, onSelectLoop]);
 
   const details = useDisclosure();
+  // A new loop starts with its name, in a sheet of quick-add words.
+  const naming = useDisclosure();
+  const startNewLoop = () => {
+    session.openEdit();
+    naming.onOpen();
+  };
   // The song header's height, which the wash behind it follows as it shrinks and grows.
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState<number | null>(null);
@@ -155,6 +161,16 @@ const LoopPlayerPage = ({
     <Flex direction="column" flex="1" minH="360px" h="100%" overflow="hidden" bg="m3.surface" position="relative" isolation="isolate">
       {/* Down to the timeline: the padding above the header, the header, and the gap below it. */}
       <SongWash videoId={videoId} top="0" left="0" right="0" h={`${(headerHeight ?? 48) + (compact ? 18 : 22)}px`} zIndex={-1} />
+      <NameLoopSheet
+        isOpen={naming.isOpen && Boolean(edit)}
+        name={edit?.draft.name ?? ''}
+        onName={(name) => session.renameDraft(name)}
+        onDone={naming.onClose}
+        onSkip={() => {
+          session.renameDraft('');
+          naming.onClose();
+        }}
+      />
       <SongDetails
         isOpen={details.isOpen}
         onClose={details.onClose}
@@ -260,7 +276,7 @@ const LoopPlayerPage = ({
               duration={duration}
               onSelect={onSelectLoop}
               onEdit={(section) => session.openEdit(section)}
-              onNew={() => session.openEdit()}
+              onNew={startNewLoop}
               layout={wide ? 'grid' : 'row'}
             />
           )}
@@ -302,7 +318,7 @@ const LoopPlayerPage = ({
             always in view, set apart from the playback controls by more than
             their own gap. Not while editing a loop. */}
         {wide && !edit && (
-          <NewLoopTile labelled size={compact ? 'lg' : 'xl'} ml={compact ? '8' : '10'} flexShrink={0} onNew={() => session.openEdit()} />
+          <NewLoopTile labelled size={compact ? 'lg' : 'xl'} ml={compact ? '8' : '10'} flexShrink={0} onNew={startNewLoop} />
         )}
       </Flex>
     </Flex>
@@ -397,34 +413,30 @@ interface LoopRowProps {
   /** The loop's colour on the timeline. */
   color: string;
   compact: boolean;
-  /** Tablets and desktop: the name at the song header's size, its range under it. */
+  /** Tablets and desktop: the name at the song header's size; taller ones, its range under it. */
   wide: boolean;
   onRename: (name: string) => void;
 }
 
 /**
- * Editing a loop, under the slim song header: the loop's name, its range in
- * its colour, and words and numbers that add to the name in a tap.
+ * Editing a loop, under the slim song header: the loop's name, which can be
+ * typed over, and its range in its colour.
  */
-const LoopRow = ({ edit, color, compact, wide, onRename }: LoopRowProps) => (
-  <Flex direction="column" gap={wide ? '3' : '2.5'} px="4" pt={wide ? '0' : '1'} flex="none">
-    {wide ? (
-      // Wider: the range under the name, as the artist is under the song's title.
-      <Box maxW="720px">
+const LoopRow = ({ edit, color, compact, wide, onRename }: LoopRowProps) =>
+  wide && !compact ? (
+    // Wider: the range under the name, as the artist is under the song's title.
+    <Box px="4" maxW="752px" flex="none">
+      <LoopNameInput edit={edit} compact={compact} wide={wide} onRename={onRename} />
+      <LoopRange edit={edit} color={color} fontSize="16px" mt="1.5" />
+    </Box>
+  ) : (
+    <Flex px="4" align="center" justify="space-between" gap="4" maxW={wide ? '752px' : undefined} flex="none">
+      <Box flex="1" minW="0">
         <LoopNameInput edit={edit} compact={compact} wide={wide} onRename={onRename} />
-        <LoopRange edit={edit} color={color} fontSize={compact ? '15px' : '16px'} mt="1.5" />
       </Box>
-    ) : (
-      <Flex align="center" justify="space-between" gap="4">
-        <Box flex="1" minW="0">
-          <LoopNameInput edit={edit} compact={compact} wide={wide} onRename={onRename} />
-        </Box>
-        <LoopRange edit={edit} color={color} fontSize="15px" flex="none" />
-      </Flex>
-    )}
-    <QuickName name={edit.draft.name} onName={onRename} layout={wide ? (compact ? 'row' : 'wrap') : 'rows'} />
-  </Flex>
-);
+      <LoopRange edit={edit} color={color} fontSize="15px" flex="none" />
+    </Flex>
+  );
 
 /** The loop's start and end, as it's edited, after a square in its colour, as on its card. */
 const LoopRange = ({ edit, color, ...rest }: { edit: EditSession; color: string } & Omit<FlexProps, 'color'>) => (

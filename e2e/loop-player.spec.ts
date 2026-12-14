@@ -33,6 +33,21 @@ const openWith = async (page: Page, loops = LOOPS, hash = '') => {
   await page.waitForFunction(() => (window as unknown as { __fakeYt?: { player: unknown } }).__fakeYt?.player);
 };
 
+/** A new loop opens on its name: typed here, then Done. */
+const nameNewLoop = async (page: Page, name: string) => {
+  const sheet = page.getByRole('dialog', { name: 'Name this loop' });
+  await sheet.getByRole('textbox', { name: 'Loop name' }).fill(name);
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet).toHaveCount(0);
+};
+
+/** A new loop opens on its name; Skip goes straight on to its edges. */
+const skipNaming = async (page: Page) => {
+  const sheet = page.getByRole('dialog', { name: 'Name this loop' });
+  await sheet.getByRole('button', { name: 'Skip' }).click();
+  await expect(sheet).toHaveCount(0);
+};
+
 const block = (page: Page, id: string) => page.locator(`[data-loop-id="${id}"]`);
 const box = async (page: Page, id: string) => {
   const found = await block(page, id).boundingBox();
@@ -135,6 +150,7 @@ test('a new loop is the seconds just played; its end snaps to another loop’s e
   await page.evaluate(() => (window as unknown as { __fakeYt: { player: { seekTo(t: number): void } } }).__fakeYt.player.seekTo(70));
   await page.waitForTimeout(100);
   await page.getByRole('button', { name: 'New loop' }).click();
+  await skipNaming(page);
   await expect(page.getByTestId('loop-range')).toHaveText('1:02 → 1:10');
   // Not one of the saved loops: no Delete.
   await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
@@ -195,22 +211,39 @@ test('holding a dragged handle at the edge of the view scrolls it, stretching th
   expect(Number(await page.getByRole('slider', { name: 'Loop end' }).getAttribute('aria-valuenow'))).toBeGreaterThan(170);
 });
 
-test('editing, the song shrinks to a slim bar, and the quick-add words name the loop without the keyboard', async ({ page }) => {
+test('a new loop starts with its name: the quick-add words build it without the keyboard', async ({ page }) => {
   await openWith(page);
   await page.getByRole('button', { name: 'New loop' }).click();
-  // The song stays in sight, without its actions.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E song');
-  await expect(page.getByRole('button', { name: 'Song details' })).toHaveCount(0);
-  const words = page.getByRole('group', { name: 'Add to the name' });
+  const sheet = page.getByRole('dialog', { name: 'Name this loop' });
+  const sheetName = sheet.getByRole('textbox', { name: 'Loop name' });
+  await expect(sheet.getByRole('button', { name: 'Done' })).toBeFocused();
+  const words = sheet.getByRole('group', { name: 'Add to the name' });
   await words.getByRole('button', { name: 'Verse', exact: true }).click();
   await words.getByRole('button', { name: 'Riff', exact: true }).click();
   await words.getByRole('button', { name: 'B', exact: true }).click();
-  const name = page.getByRole('textbox', { name: 'Loop name' });
-  await expect(name).toHaveValue('Verse riff B');
-  await expect(name).not.toBeFocused();
+  await expect(sheetName).toHaveValue('Verse riff B');
+  await expect(sheetName).not.toBeFocused();
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet).toHaveCount(0);
+
+  // Then the edges, with the name in the header, the song in a slim bar above it.
+  await expect(page.getByRole('textbox', { name: 'Loop name' })).toHaveValue('Verse riff B');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E song');
+  await expect(page.getByRole('button', { name: 'Song details' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Loop saved')).toBeVisible();
   await expect(selected(page)).toHaveText('Verse riff B');
+});
+
+test('Skip goes on to the edges unnamed', async ({ page }) => {
+  await openWith(page);
+  await page.getByRole('button', { name: 'New loop' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Name this loop' });
+  await sheet.getByRole('button', { name: 'Solo', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Skip' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Loop name' })).toHaveValue('');
+  await expect(page.getByTestId('loop-range')).toBeVisible();
 });
 
 test('wider, the timeline stays put between the song view and editing', async ({ page }) => {
@@ -386,7 +419,7 @@ test('the + tile reads New loop until there is a loop, then is a plus', async ({
   await expect(tile).toHaveText('New loop');
   const wide = (await tile.boundingBox())!.width;
   await tile.click();
-  await page.getByRole('textbox', { name: 'Loop name' }).fill('First');
+  await nameNewLoop(page, 'First');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(selected(page)).toHaveText('First');
   await expect(tile).toHaveText('');
@@ -511,7 +544,7 @@ test('a guest saves, renames and deletes a loop, and the song shows under My son
   await mockSupabase(page);
   await openWith(page, []);
   await page.getByRole('button', { name: 'New loop' }).click();
-  await page.getByRole('textbox', { name: 'Loop name' }).fill('Chorus');
+  await nameNewLoop(page, 'Chorus');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(selected(page)).toHaveText('Chorus');
 
@@ -533,7 +566,7 @@ test('a guest saves, renames and deletes a loop, and the song shows under My son
 test('tapping Save twice while a slow save is in flight saves the loop once', async ({ page }) => {
   const db = await openSignedIn(page, { writeDelayMs: 800 });
   await page.getByRole('button', { name: 'New loop' }).click();
-  await page.getByRole('textbox', { name: 'Loop name' }).fill('Once');
+  await nameNewLoop(page, 'Once');
   // Both clicks land before React can re-render the button as busy.
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((button: HTMLButtonElement) => {
     button.click();
@@ -553,6 +586,7 @@ test('a failed save shows an error that a tap elsewhere doesn’t close, and kee
       : route.fallback(),
   );
   await page.getByRole('button', { name: 'New loop' }).click();
+  await skipNaming(page);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
 
   const alert = page.getByRole('alert').filter({ hasText: 'Couldn’t save the loop' });
