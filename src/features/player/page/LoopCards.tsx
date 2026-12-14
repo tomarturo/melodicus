@@ -118,7 +118,9 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
       // cards' full height.
       <Box
         ref={scrollerRef}
-        flex="1 1 auto"
+        // As tall as its cards, sitting on the playback bar with the timeline
+        // above; it scrolls once they need more height than is left.
+        flex="0 1 auto"
         minH="84px"
         overflowY="auto"
         px="4"

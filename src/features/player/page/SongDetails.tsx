@@ -19,11 +19,13 @@ interface SongDetailsProps {
 
 /**
  * The song's facts on one line: its channel (unless that's just the artist
- * again), its length once known, and how many loops it has.
+ * again, or their Topic channel), its length once known, and how many loops it has.
  */
 export const songFacts = ({ title, channel, duration, loopCount }: { title: string; channel: string | null; duration: number; loopCount: number }) => {
   const { artist } = splitTitle(title);
-  return [channel === artist ? null : channel, duration > 0 ? formatClock(duration) : null, `${loopCount} ${loopCount === 1 ? 'loop' : 'loops'}`]
+  // YouTube's auto-generated "Artist - Topic" channels are the artist too.
+  const sameAsArtist = channel !== null && channel.replace(/\s+-\s+Topic$/, '') === artist;
+  return [sameAsArtist ? null : channel, duration > 0 ? formatClock(duration) : null, `${loopCount} ${loopCount === 1 ? 'loop' : 'loops'}`]
     .filter(Boolean)
     .join(' · ');
 };

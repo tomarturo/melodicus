@@ -150,6 +150,8 @@ const LoopPlayerPage = ({
         <Flex
           ref={headerRef}
           px="4"
+          // Room around the large cover on wider screens; the wash grows with it.
+          py={wide ? (compact ? '2' : '4') : undefined}
           flex="none"
           align="center"
           gap={wide ? '5' : '3'}

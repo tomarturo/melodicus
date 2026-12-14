@@ -66,7 +66,7 @@ const LoopBand = ({
   }, [edit, onCancel]);
 
   return (
-    <Flex as="section" aria-label="Timeline" direction="column" gap="6px" borderBottom="1px solid" borderColor="hairline" pt="1" pb="3" flex={wide ? 'none' : '1 1 auto'} minH="0">
+    <Flex as="section" aria-label="Timeline" direction="column" gap="6px" borderBottom="1px solid" borderColor="hairline" pt="1" pb="3" flex={wide ? 'none' : '1 1 auto'} minH="0" mt={wide ? 'auto' : undefined}>
       <Flex {...(wide ? { h: 'clamp(220px, 32vh, 340px)', flex: 'none' } : { flex: '1 1 190px', minH: '96px' })} direction="column">
         <LoopTimeline
           view={view}
