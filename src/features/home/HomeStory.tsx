@@ -48,7 +48,22 @@ const ResultSketch = ({ faded }: { faded?: boolean }) => (
 
 const SearchPicture = () => (
   <Stack w="100%" spacing={2.5}>
-    <Flex h="38px" align="center" justify="space-between" pl={3.5} pr={3} borderRadius="full" bg="bg.muted" fontSize="sm" color="fg.default">
+    {/* The search bar in small: the Input `bar` variant's raised pill, and its
+        loud submit button. */}
+    <Flex
+      h="38px"
+      align="center"
+      justify="space-between"
+      pl={4}
+      pr="3px"
+      borderRadius="m3.full"
+      bg="m3.surfaceContainerLowest"
+      border="1px solid"
+      borderColor="hairline.strong"
+      boxShadow="raised"
+      fontSize="sm"
+      color="m3.onSurface"
+    >
       <Text as="span">
         kid charlemagne steely dan
         <Box
@@ -58,11 +73,25 @@ const SearchPicture = () => (
           h="16px"
           ml="1px"
           verticalAlign="-3px"
-          bg="fg.default"
+          bg="m3.onSurface"
           sx={{ animation: 'home-blink 1.1s steps(1) infinite', '@media (prefers-reduced-motion: reduce)': { animation: 'none' } }}
         />
       </Text>
-      <Icon as={MagnifyingGlass} boxSize="16px" />
+      <Flex
+        w="30px"
+        h="30px"
+        flexShrink={0}
+        align="center"
+        justify="center"
+        borderRadius="m3.full"
+        bg="m3.primaryContainer"
+        border="1px solid"
+        borderColor="edge.tonal"
+        boxShadow="raised"
+        color="m3.primary"
+      >
+        <Icon as={MagnifyingGlass} boxSize="15px" />
+      </Flex>
     </Flex>
     <ResultSketch />
     <ResultSketch faded />
