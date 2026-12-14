@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery, type FlexProps } from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery } from '@chakra-ui/react';
 import { Info, Pause, Play, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import ActionBanner from '../../../components/ActionBanner';
@@ -121,11 +121,14 @@ const LoopPlayerPage = ({
   const [viewHeaderHeight, setViewHeaderHeight] = useState<number | null>(null);
   useEffect(() => {
     const header = headerRef.current;
-    if (!header || edit) return undefined;
+    // On a phone the header holds its song-view height while editing, so it's
+    // measured in the song view only; wider, it fills the spare height in
+    // either mode, so it's measured in both.
+    if (!header || (edit && !wide)) return undefined;
     const observer = new ResizeObserver(() => setViewHeaderHeight(header.getBoundingClientRect().height));
     observer.observe(header);
     return () => observer.disconnect();
-  }, [edit]);
+  }, [edit, wide]);
 
   return (
     // Isolated, so the song's wash can sit behind everything else on the page.
@@ -147,17 +150,19 @@ const LoopPlayerPage = ({
         <Flex
           ref={headerRef}
           px="4"
-          // Room around the large cover on wider screens; the wash grows with it.
+          // Wider, the header takes the spare height, its wash with it, down to
+          // the timeline, with its contents centred in it and room around the
+          // large cover however little height there is.
           py={wide ? (compact ? '2' : '4') : undefined}
-          flex="none"
+          flex={wide ? '1 0 auto' : 'none'}
           align="center"
           gap={wide ? '5' : '3'}
           minH={`${headerMinHeight(compact)}px`}
-          h={edit && viewHeaderHeight ? `${viewHeaderHeight}px` : undefined}
+          h={edit && !wide && viewHeaderHeight ? `${viewHeaderHeight}px` : undefined}
         >
           <SongArt videoId={videoId} size={artSize(wide, compact)} borderRadius={wide ? 'm3.medium' : 'm3.small'} />
           {edit ? (
-            <EditHeader edit={edit} compact={compact} onRename={(name) => session.renameDraft(name)} />
+            <EditHeader edit={edit} compact={compact} wide={wide} onRename={(name) => session.renameDraft(name)} />
           ) : (
             <Flex flex="1" minW="0" align="center" gap="4">
               {wide ? (
@@ -165,7 +170,7 @@ const LoopPlayerPage = ({
               ) : (
                 <SongTitle title={title ?? ''} compact={compact} />
               )}
-              <HeaderActions videoId={videoId} sections={sections} onDetails={details.onOpen} alignSelf={wide ? 'start' : undefined} />
+              <HeaderActions videoId={videoId} sections={sections} onDetails={details.onOpen} size={wide ? 'lg' : 'md'} />
             </Flex>
           )}
         </Flex>
@@ -255,10 +260,17 @@ const LoopPlayerPage = ({
 
 /** The header's small line under the song's name: the artist. */
 const HEADER_SUBLINE = { fontSize: '13px', lineHeight: '18px', fontWeight: '500', color: 'm3.onSurfaceVariant', mt: '1px' } as const;
-/** The header's title line: the song's name, or the loop's name in edit mode. */
-const titleType = (compact: boolean) =>
-  ({ fontSize: compact ? '20px' : '22px', lineHeight: '1.2', fontWeight: '600', letterSpacing: '-0.02em' }) as const;
-const titleLineHeight = (compact: boolean) => (compact ? 20 : 22) * 1.2;
+/** The header's title line: the song's name, or the loop's name in edit mode. Larger on wider screens. */
+const titleSize = (compact: boolean, wide = false) => (wide ? (compact ? 26 : 32) : compact ? 20 : 22);
+const TITLE_LEADING = 1.2;
+const titleType = (compact: boolean, wide = false) =>
+  ({
+    fontSize: `${titleSize(compact, wide)}px`,
+    lineHeight: String(TITLE_LEADING),
+    fontWeight: wide ? '650' : '600',
+    letterSpacing: wide ? '-0.025em' : '-0.02em',
+  }) as const;
+const titleLineHeight = (compact: boolean, wide = false) => titleSize(compact, wide) * TITLE_LEADING;
 /** One title line and the small line under it, in either view. */
 const headerMinHeight = (compact: boolean) => 18 + 1 + titleLineHeight(compact);
 
@@ -273,7 +285,7 @@ const SongHero = ({ title, facts, compact }: { title: string; facts: string; com
   const { song, artist } = splitTitle(title);
   return (
     <Box flex="1" minW="0">
-      <Heading as="h1" fontSize={compact ? '26px' : '32px'} lineHeight="1.15" fontWeight="650" letterSpacing="-0.025em" noOfLines={2}>
+      <Heading as="h1" {...titleType(compact, true)} noOfLines={2}>
         {song}
       </Heading>
       {artist && (
@@ -308,20 +320,22 @@ const SongTitle = ({ title, compact }: { title: string; compact: boolean }) => {
 interface EditHeaderProps {
   edit: EditSession;
   compact: boolean;
+  /** Tablets and desktop: the name at the song header's size. */
+  wide: boolean;
   onRename: (name: string) => void;
 }
 
 /** The loop's name, centred beside the art, and its range at the end, where the song view has Share. */
-const EditHeader = ({ edit, compact, onRename }: EditHeaderProps) => (
+const EditHeader = ({ edit, compact, wide, onRename }: EditHeaderProps) => (
   <Flex flex="1" minW="0" align="center" justify="space-between" gap="4">
     {/* As wide as a long name needs, not the whole of a desktop window. */}
     <Box flex="1" minW="0" maxW="720px">
-      <LoopNameInput edit={edit} compact={compact} onRename={onRename} />
+      <LoopNameInput edit={edit} compact={compact} wide={wide} onRename={onRename} />
     </Box>
     <Text
       data-testid="loop-range"
       flex="none"
-      fontSize="15px"
+      fontSize={wide ? '18px' : '15px'}
       fontWeight="500"
       color="m3.onSurfaceVariant"
       sx={{ fontVariantNumeric: 'tabular-nums' }}
@@ -331,7 +345,7 @@ const EditHeader = ({ edit, compact, onRename }: EditHeaderProps) => (
   </Flex>
 );
 
-const LoopNameInput = ({ edit, compact, onRename }: EditHeaderProps) => (
+const LoopNameInput = ({ edit, compact, wide, onRename }: EditHeaderProps) => (
   <Input
     aria-label="Loop name"
     placeholder={edit.sectionId === null ? 'Name the new loop' : 'Unnamed'}
@@ -339,9 +353,9 @@ const LoopNameInput = ({ edit, compact, onRename }: EditHeaderProps) => (
     maxLength={40}
     autoComplete="off"
     variant="unstyled"
-    {...titleType(compact)}
+    {...titleType(compact, wide)}
     // The song title's line height exactly, its dashed underline included.
-    h={`${titleLineHeight(compact)}px`}
+    h={`${titleLineHeight(compact, wide)}px`}
     py="0"
     borderRadius="0"
     borderBottom="1.5px dashed"
@@ -362,11 +376,14 @@ const LoopNameInput = ({ edit, compact, onRename }: EditHeaderProps) => (
  * The song's actions in the header, as a connected pair over its colour wash:
  * Details (the song's thumbnail and what we know about it), then Share.
  */
-const HeaderActions = ({ videoId, sections, onDetails, ...rest }: { videoId: string; sections: Section[]; onDetails: () => void } & FlexProps) => (
-  <ConnectedButtonGroup size="md" variant="glass" role="group" aria-label="Song" flexShrink={0} holdWidth={2} {...rest}>
-    <IconButton aria-label="Song details" icon={<Icon as={Info} boxSize="20px" />} onClick={onDetails} />
-    <ShareButton videoId={videoId} savedSections={sections} />
-  </ConnectedButtonGroup>
-);
+const HeaderActions = ({ videoId, sections, onDetails, size }: { videoId: string; sections: Section[]; onDetails: () => void; size: 'md' | 'lg' }) => {
+  const iconSize = size === 'lg' ? '22px' : '20px';
+  return (
+    <ConnectedButtonGroup size={size} variant="glass" role="group" aria-label="Song" flexShrink={0} holdWidth={2}>
+      <IconButton aria-label="Song details" icon={<Icon as={Info} boxSize={iconSize} />} onClick={onDetails} />
+      <ShareButton videoId={videoId} savedSections={sections} iconSize={iconSize} />
+    </ConnectedButtonGroup>
+  );
+};
 
 export default LoopPlayerPage;
