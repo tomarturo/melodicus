@@ -318,7 +318,7 @@ const LoopNameInput = ({ edit, compact, onRename }: EditHeaderProps) => (
  * Details (the song's thumbnail and what we know about it), then Share.
  */
 const HeaderActions = ({ videoId, sections, onDetails }: { videoId: string; sections: Section[]; onDetails: () => void }) => (
-  <ConnectedButtonGroup size="md" variant="glass" role="group" aria-label="Song" flexShrink={0}>
+  <ConnectedButtonGroup size="md" variant="glass" role="group" aria-label="Song" flexShrink={0} holdWidth={2}>
     <IconButton aria-label="Song details" icon={<Icon as={Info} boxSize="20px" />} onClick={onDetails} />
     <ShareButton videoId={videoId} savedSections={sections} />
   </ConnectedButtonGroup>

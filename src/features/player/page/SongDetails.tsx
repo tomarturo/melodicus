@@ -3,6 +3,7 @@ import { Box, Button, Image, Text } from '@chakra-ui/react';
 import Sheet from '../../../components/Sheet';
 import { formatClock } from '../../../utils/formatTime';
 import { splitTitle } from './songTitle';
+import { songThumbnail } from './SongArt';
 
 interface SongDetailsProps {
   isOpen: boolean;
@@ -48,9 +49,10 @@ const SongDetails = ({ isOpen, onClose, videoId, title, channel, description, du
           {artist}
         </Text>
       )}
-      {/* hqdefault, cropped to 16:9: twice mqdefault's detail, without its letterbox bars. */}
+      {/* The whole thumbnail, as in the search results: for music uploads,
+          YouTube's own blurred padding around the square cover art. */}
       <Box borderRadius="m3.large" overflow="hidden" bg="wash" aspectRatio={16 / 9} boxShadow="raised">
-        <Image src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`} alt="" w="100%" h="100%" objectFit="cover" />
+        <Image src={songThumbnail(videoId)} alt="" w="100%" h="100%" objectFit="cover" />
       </Box>
       <Text fontSize="14px" color="m3.onSurfaceVariant" mt="4" sx={{ fontVariantNumeric: 'tabular-nums' }}>
         {facts.join(' · ')}
