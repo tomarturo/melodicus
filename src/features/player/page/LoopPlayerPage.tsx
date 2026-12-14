@@ -148,12 +148,9 @@ const LoopPlayerPage = ({
         <Flex
           ref={headerRef}
           px="4"
-          // Wider, the song view's header takes the spare height, its wash with
-          // it, down to the timeline, with its contents centred in it and room
-          // around the large cover however little height there is. Editing, it
-          // keeps that height, and the timeline takes the cards' room.
+          // Room around the large cover on wider screens; the wash grows with it.
           py={wide ? (compact ? '2' : '4') : undefined}
-          flex={wide && !edit ? '1 0 auto' : 'none'}
+          flex="none"
           align="center"
           gap={wide ? '5' : '3'}
           minH={`${headerMinHeight(compact)}px`}
@@ -386,7 +383,8 @@ const LoopNameInput = ({ edit, compact, wide, onRename }: EditHeaderProps) => (
 const HeaderActions = ({ videoId, sections, onDetails, size }: { videoId: string; sections: Section[]; onDetails: () => void; size: 'md' | 'lg' }) => {
   const iconSize = size === 'lg' ? '22px' : '20px';
   return (
-    <ConnectedButtonGroup size={size} variant="glass" role="group" aria-label="Song" flexShrink={0} holdWidth={2}>
+    // Wider, at the top of the header, beside the song's name, rather than centred on the cover.
+    <ConnectedButtonGroup size={size} variant="glass" role="group" aria-label="Song" flexShrink={0} holdWidth={2} alignSelf={size === 'lg' ? 'start' : undefined}>
       <IconButton aria-label="Song details" icon={<Icon as={Info} boxSize={iconSize} />} onClick={onDetails} />
       <ShareButton videoId={videoId} savedSections={sections} iconSize={iconSize} />
     </ConnectedButtonGroup>
