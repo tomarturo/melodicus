@@ -7,7 +7,7 @@ type HintTone = 'tip' | 'error';
 const HINT_LINE = '20px';
 
 /**
- * The small uppercase label (PRO TIP, TRY AGAIN). A fixed-height flex box
+ * The small uppercase label (TIP, TRY AGAIN). A fixed-height flex box
  * with a line height of 1, so its letters sit in the middle rather than on
  * an inherited line box.
  */
@@ -50,7 +50,10 @@ const HintRow = ({ tone, badge, children }: HintRowProps) => (
     role={tone === 'error' ? 'alert' : undefined}
     fontSize="sm"
     lineHeight={HINT_LINE}
-    textAlign={['left', 'left', 'center']}
+    textAlign="center"
+    // Inset like the search bar's text (its `bar` variant's px 5), so a
+    // wrapped line never runs wider than the field's text above it.
+    px="5"
     color={tone === 'error' ? 'red.500' : 'inherit'}
     // Wrapped, its lines come out even rather than leaving a word or two alone.
     sx={{ textWrap: 'balance' }}
