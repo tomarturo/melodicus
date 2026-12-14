@@ -16,6 +16,7 @@ import {
   useBreakpointValue,
   useMultiStyleConfig,
   type HTMLChakraProps,
+  type ModalProps,
 } from '@chakra-ui/react';
 import { SPRING_DURATION, SPRING_EASING } from '../theme/motion';
 
@@ -31,6 +32,8 @@ interface SheetProps {
   initialFocusRef?: RefObject<HTMLElement>;
   /** Props for the surface, such as as="form" and onSubmit. */
   contentProps?: HTMLChakraProps<'section'>;
+  /** The dialog's width from tablet width up, for content that needs more room than the default. */
+  size?: ModalProps['size'];
 }
 
 /** Past this share of its height, or flicked down faster than this (px/ms), a dragged sheet closes. */
@@ -44,7 +47,7 @@ const CLOSE_VELOCITY = 0.5;
  * way it's Chakra's Modal underneath, so focus, Escape and scroll locking work
  * as in every other dialog.
  */
-const Sheet = ({ isOpen, onClose, title, children, footer, tall = false, initialFocusRef, contentProps }: SheetProps) => {
+const Sheet = ({ isOpen, onClose, title, children, footer, tall = false, initialFocusRef, contentProps, size }: SheetProps) => {
   const isPhone = useBreakpointValue({ base: true, md: false }, { ssr: false }) ?? false;
   const styles = useMultiStyleConfig('Sheet', {});
   const surfaceRef = useRef<HTMLElement>(null);
@@ -54,7 +57,7 @@ const Sheet = ({ isOpen, onClose, title, children, footer, tall = false, initial
 
   if (!isPhone) {
     return (
-      <Modal isOpen={isOpen} onClose={onClose} initialFocusRef={initialFocusRef} isCentered>
+      <Modal isOpen={isOpen} onClose={onClose} initialFocusRef={initialFocusRef} size={size} isCentered>
         <ModalOverlay />
         <ModalContent {...contentProps}>
           <ModalHeader>{title}</ModalHeader>
