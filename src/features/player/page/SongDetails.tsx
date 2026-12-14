@@ -18,6 +18,19 @@ interface SongDetailsProps {
 }
 
 /**
+ * The song's facts on one line: its channel (unless that's just the artist
+ * again, or their Topic channel), its length once known, and how many loops it has.
+ */
+export const songFacts = ({ title, channel, duration, loopCount }: { title: string; channel: string | null; duration: number; loopCount: number }) => {
+  const { artist } = splitTitle(title);
+  // YouTube's auto-generated "Artist - Topic" channels are the artist too.
+  const sameAsArtist = channel !== null && channel.replace(/\s+-\s+Topic$/, '') === artist;
+  return [sameAsArtist ? null : channel, duration > 0 ? formatClock(duration) : null, `${loopCount} ${loopCount === 1 ? 'loop' : 'loops'}`]
+    .filter(Boolean)
+    .join(' · ');
+};
+
+/**
  * What we know about the song, from what the player already fetched
  * (docs/song-details-plan.md): its thumbnail, name and artist, channel,
  * length, loops and description, and a way back to the video on YouTube.
@@ -25,8 +38,6 @@ interface SongDetailsProps {
 const SongDetails = ({ isOpen, onClose, videoId, title, channel, description, duration, loopCount }: SongDetailsProps) => {
   const { song, artist } = splitTitle(title);
   const [showAll, setShowAll] = useState(false);
-  // The channel is often just the artist again.
-  const facts = [channel === artist ? null : channel, duration > 0 ? formatClock(duration) : null, `${loopCount} ${loopCount === 1 ? 'loop' : 'loops'}`].filter(Boolean);
 
   return (
     <Sheet
@@ -55,7 +66,7 @@ const SongDetails = ({ isOpen, onClose, videoId, title, channel, description, du
         <Image src={songThumbnail(videoId)} alt="" w="100%" h="100%" objectFit="cover" />
       </Box>
       <Text fontSize="14px" color="m3.onSurfaceVariant" mt="4" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-        {facts.join(' · ')}
+        {songFacts({ title, channel, duration, loopCount })}
       </Text>
       {description && (
         <Box mt="3">

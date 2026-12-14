@@ -10,6 +10,8 @@ import Sheet from '../../components/Sheet';
 interface ShareButtonProps {
   videoId: string;
   savedSections: Section[];
+  /** The icon's size, for a larger button. */
+  iconSize?: string;
 }
 
 /** Link to this video, carrying its saved loops when there are any. */
@@ -21,7 +23,7 @@ export const shareLinkFor = (origin: string, videoId: string, sections: Section[
  * from the button group it's in. With saved loops the link
  * brings them along; without, it shares the song on its own.
  */
-const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
+const ShareButton = ({ videoId, savedSections, iconSize = '20px' }: ShareButtonProps) => {
   const notify = useNotify();
   const dialog = useDisclosure();
   const link = useMemo(() => shareLinkFor(window.location.origin, videoId, savedSections), [videoId, savedSections]);
@@ -40,7 +42,7 @@ const ShareButton = ({ videoId, savedSections }: ShareButtonProps) => {
     <>
       <IconButton
         aria-label="Share"
-        icon={<Icon as={ShareFat} boxSize="20px" />}
+        icon={<Icon as={ShareFat} boxSize={iconSize} />}
         onClick={dialog.onOpen}
         flexShrink={0}
       />
