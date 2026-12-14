@@ -119,6 +119,16 @@ const LoopPlayerPage = ({
   const details = useDisclosure();
   const headerRef = useRef<HTMLDivElement>(null);
   const [viewHeaderHeight, setViewHeaderHeight] = useState<number | null>(null);
+  // The timeline and cards' height in the song view, which editing keeps on wider screens.
+  const workRef = useRef<HTMLDivElement>(null);
+  const [viewWorkHeight, setViewWorkHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const work = workRef.current;
+    if (!work || edit || !wide) return undefined;
+    const observer = new ResizeObserver(() => setViewWorkHeight(work.getBoundingClientRect().height));
+    observer.observe(work);
+    return () => observer.disconnect();
+  }, [edit, wide]);
   useEffect(() => {
     const header = headerRef.current;
     // The header holds its song-view height while editing, so it's measured in the song view.
@@ -185,31 +195,46 @@ const LoopPlayerPage = ({
             }
           />
         )}
-        <LoopBand
-          controller={controller}
-          session={session}
-          state={state}
-          loops={loops}
-          draftColor={draftColor}
-          duration={duration}
-          buttonSize={buttonSize}
-          wide={wide}
-          isSaving={isSavingEdit}
-          onSave={onSaveEdit}
-          onCancel={onCancelEdit}
-          onDelete={onDeleteFromEdit}
-        />
-        {!edit && (
-          <LoopCards
+        {/* Wider, the timeline and the cards are one block, centred between the
+            header and the playback bar. Editing, it keeps the height it had with
+            the cards, so the timeline stays put. On a phone the block is no box
+            at all: its children sit in the column directly. */}
+        <Flex
+          ref={workRef}
+          display={wide ? 'flex' : 'contents'}
+          direction="column"
+          gap={compact ? '10px' : '14px'}
+          flex="0 1 auto"
+          minH="0"
+          my="auto"
+          h={wide && edit && viewWorkHeight ? `${viewWorkHeight}px` : undefined}
+        >
+          <LoopBand
+            controller={controller}
+            session={session}
+            state={state}
             loops={loops}
-            selectedId={selectedId}
+            draftColor={draftColor}
             duration={duration}
-            onSelect={onSelectLoop}
-            onEdit={(section) => session.openEdit(section)}
-            onNew={() => session.openEdit()}
-            layout={wide ? 'grid' : 'row'}
+            buttonSize={buttonSize}
+            wide={wide}
+            isSaving={isSavingEdit}
+            onSave={onSaveEdit}
+            onCancel={onCancelEdit}
+            onDelete={onDeleteFromEdit}
           />
-        )}
+          {!edit && (
+            <LoopCards
+              loops={loops}
+              selectedId={selectedId}
+              duration={duration}
+              onSelect={onSelectLoop}
+              onEdit={(section) => session.openEdit(section)}
+              onNew={() => session.openEdit()}
+              layout={wide ? 'grid' : 'row'}
+            />
+          )}
+        </Flex>
       </Flex>
       {/* The whole row centred, New loop included, with as much room on
           either side of it. */}

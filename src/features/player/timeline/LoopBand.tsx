@@ -77,10 +77,6 @@ const LoopBand = ({
       pb="3"
       flex={wide ? 'none' : '1 1 auto'}
       minH="0"
-      // Wider, the timeline and the cards below it are centred between the
-      // header and the playback bar; editing, with no cards, the timeline alone.
-      mt={wide ? 'auto' : undefined}
-      mb={wide && edit ? 'auto' : undefined}
     >
       <Flex {...(wide ? { h: 'clamp(220px, 32vh, 340px)', flex: 'none' } : { flex: '1 1 190px', minH: '96px' })} direction="column">
         <LoopTimeline
