@@ -118,9 +118,7 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
       // cards' full height.
       <Box
         ref={scrollerRef}
-        flex="0 1 auto"
-        // Three rows of cards, or less of a short screen.
-        maxH="min(38vh, 256px)"
+        flex="1 1 auto"
         minH="84px"
         overflowY="auto"
         px="4"
