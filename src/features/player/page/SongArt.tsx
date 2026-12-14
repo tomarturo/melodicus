@@ -19,13 +19,13 @@ const useLoaded = () => {
 };
 
 /** The song's picture as a square: the middle of its thumbnail. */
-export const SongArt = ({ videoId, size, ...rest }: { videoId: string; size: number } & BoxProps) => {
+export const SongArt = ({ videoId, size, ...rest }: { videoId: string; size: number | string } & BoxProps) => {
   const { state, imgProps } = useLoaded();
   return (
     <Box
       flex="none"
-      w={`${size}px`}
-      h={`${size}px`}
+      w={typeof size === 'number' ? `${size}px` : size}
+      h={typeof size === 'number' ? `${size}px` : size}
       borderRadius="m3.small"
       overflow="hidden"
       bg="wash"

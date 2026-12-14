@@ -49,6 +49,9 @@ const LoopBand = ({
 }: LoopBandProps) => {
   const view = useTimelineView(controller, duration);
   const { edit, selectedId, focus } = state;
+  // Wider, the song view's timeline has a set height, the header taking the
+  // rest; editing, it takes the cards' room too, as on a phone.
+  const fixedHeight = wide && !edit;
 
   const { focus: showInView } = view;
   useEffect(() => {
@@ -66,8 +69,8 @@ const LoopBand = ({
   }, [edit, onCancel]);
 
   return (
-    <Flex as="section" aria-label="Timeline" direction="column" gap="6px" borderBottom="1px solid" borderColor="hairline" pt="1" pb="3" flex={wide ? 'none' : '1 1 auto'} minH="0">
-      <Flex {...(wide ? { h: 'clamp(220px, 32vh, 340px)', flex: 'none' } : { flex: '1 1 190px', minH: '96px' })} direction="column">
+    <Flex as="section" aria-label="Timeline" direction="column" gap="6px" borderBottom="1px solid" borderColor="hairline" pt="1" pb="3" flex={fixedHeight ? 'none' : '1 1 auto'} minH="0">
+      <Flex {...(fixedHeight ? { h: 'clamp(220px, 32vh, 340px)', flex: 'none' } : { flex: '1 1 190px', minH: '96px' })} direction="column">
         <LoopTimeline
           view={view}
           controller={controller}
