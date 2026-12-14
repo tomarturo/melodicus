@@ -61,10 +61,15 @@ async function callYouTube(
   return { items: Array.isArray(data?.items) ? data.items : [] };
 }
 
+// A link, not a search: the app opens links itself or says what's wrong with
+// them, so one never spends search quota. A backstop for a request that
+// skips the app.
+const LINK = /(^|\s)([a-z][a-z0-9+.-]*:\/\/|www\.)|(^|[\s./])(youtube\.com|youtu\.be)(\/|$|\s)/i;
+
 /** GET /api/youtube-search?q=… : video results for a search. */
 export async function youtubeSearch(request: Request, env: Env, fetchImpl: typeof fetch = fetch): Promise<Response> {
   const query = (new URL(request.url).searchParams.get('q') ?? '').trim();
-  if (!query || query.length > MAX_QUERY_LENGTH) return failure(400, 'badRequest');
+  if (!query || query.length > MAX_QUERY_LENGTH || LINK.test(query)) return failure(400, 'badRequest');
 
   const result = await callYouTube('search', { q: query, type: 'video', part: 'snippet' }, env, fetchImpl);
   if (result instanceof Response) return result;

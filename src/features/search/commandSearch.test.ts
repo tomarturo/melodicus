@@ -28,6 +28,12 @@ describe('commandActions', () => {
     ]);
   });
 
+  it('says what’s wrong with a link it can’t open, and never offers to search for it', () => {
+    expect(commandActions('vimeo.com/123', songs)).toEqual([{ kind: 'bad-link', error: 'notYouTube' }]);
+    expect(commandActions('https://youtu.be/dQw4w9', songs)).toEqual([{ kind: 'bad-link', error: 'cutOff' }]);
+    expect(actionPath({ kind: 'bad-link', error: 'noVideo' })).toBeNull();
+  });
+
   it('caps the number of songs listed', () => {
     const many = Array.from({ length: 10 }, (_, i) => song(String(i), `Song ${i}`));
     expect(commandActions('song', many, 6).filter((action) => action.kind === 'open-song')).toHaveLength(6);

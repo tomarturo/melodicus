@@ -25,16 +25,48 @@ test('a new visitor sees how it works, the demo and what they get', async ({ pag
 
 test('Find your song goes back up to the song search, ready to type', async ({ page }) => {
   await page.goto('/');
-  // Start from the other tab, so the button has to switch back.
-  await page.getByRole('tab', { name: 'Paste a link' }).click();
   const button = page.getByRole('button', { name: 'Find your song' });
   await button.scrollIntoViewIfNeeded();
   await button.click();
 
-  await expect(page.getByRole('tab', { name: 'Find a song' })).toHaveAttribute('aria-selected', 'true');
-  const search = page.getByPlaceholder('Enter a song title & artist');
+  const search = page.getByRole('searchbox', { name: 'Search for a song, or paste a link' });
   await expect(search).toBeFocused();
   await expect(search).toBeInViewport();
+});
+
+test('the one search bar searches for a song, or opens a pasted YouTube link', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox', { name: 'Search for a song, or paste a link' });
+
+  await page.getByRole('search').getByRole('button', { name: 'Search' }).click();
+  await expect(page.getByText('Enter a song title & artist, or paste a YouTube link.')).toBeVisible();
+
+  // Wrong or broken links each say why, and never search.
+  let searches = 0;
+  await page.route('**/api/youtube-search**', (route) => {
+    searches += 1;
+    return route.fulfill({ json: { items: [] } });
+  });
+  for (const [link, message] of [
+    ['https://www.youtube.com/@someone', 'That YouTube link isn’t to a video.'],
+    ['vimeo.com/123', 'Only YouTube links work here.'],
+    ['https://youtu.be/dQw4w9', 'That link looks cut off.'],
+  ]) {
+    await search.fill(link!);
+    await search.press('Enter');
+    await expect(page.getByText(message!)).toBeVisible();
+  }
+  expect(searches).toBe(0);
+  await expect(page).toHaveURL(/\/$/);
+
+  await search.fill('youtu.be/dQw4w9WgXcQ');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/video\/dQw4w9WgXcQ$/);
+
+  await page.goto('/');
+  await search.fill('little wing');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/search\/little%20wing$/);
 });
 
 test('someone with saved songs sees their recent songs instead', async ({ page }) => {

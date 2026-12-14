@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Box, Flex, Heading, Image, Stack, Text } from '@chakra-ui/react';
+import { Box, Flex, Heading, Image, Stack, Text, chakra, useMultiStyleConfig } from '@chakra-ui/react';
 
 interface SongListRowProps {
   videoId: string;
@@ -55,22 +55,9 @@ const SongListRow = ({ videoId, title, thumbnailUrl, meta, children, trailing }:
 
 export default SongListRow;
 
-/** A small pill under a song's title, in the loop pills' purple. */
-export const SongPill = ({ children }: { children: ReactNode }) => (
-  <Flex
-    as="li"
-    align="center"
-    h="24px"
-    px={2.5}
-    borderRadius="full"
-    bg="purple.50"
-    color="purple.800"
-    border="1px"
-    borderColor="purple.200"
-    fontSize="xs"
-    fontWeight="medium"
-    whiteSpace="nowrap"
-  >
-    {children}
-  </Flex>
-);
+/** A small chip under a song's title, such as "Saved · 2 loops": a loop chip's surface, without the colour. */
+export const SongPill = ({ children }: { children: ReactNode }) => {
+  const styles = useMultiStyleConfig('LoopChip', {});
+  return <chakra.li __css={styles.chip}>{children}</chakra.li>;
+};
+

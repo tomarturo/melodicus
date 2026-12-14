@@ -61,8 +61,8 @@ describe('LocalSectionsRepo', () => {
     await repo.createSection(video, { name: null, start_time: 5, end_time: 9 });
     const [song] = await repo.listSavedSongs();
     expect(song!.loops).toEqual([
-      { name: null, start_time: 5 },
-      { name: 'Solo', start_time: 60 },
+      { name: null, start_time: 5, end_time: 9 },
+      { name: 'Solo', start_time: 60, end_time: 70 },
     ]);
   });
 

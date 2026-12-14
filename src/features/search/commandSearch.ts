@@ -1,10 +1,12 @@
-import { videoIdFromUrl } from '../../lib/youtubeUrl';
+import { readSongInput, type SongInputError } from './songInput';
 import type { SavedSong } from '../sections/types';
 
 export type CommandAction =
   | { kind: 'open-video'; videoId: string }
   | { kind: 'open-song'; song: SavedSong }
-  | { kind: 'search-youtube'; query: string };
+  | { kind: 'search-youtube'; query: string }
+  // A link that can't open: said, and never searched for.
+  | { kind: 'bad-link'; error: SongInputError };
 
 const normalize = (text: string) => text.toLocaleLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
 
@@ -16,8 +18,9 @@ const normalize = (text: string) => text.toLocaleLowerCase().normalize('NFKD').r
  */
 export function commandActions(input: string, songs: SavedSong[], maxSongs = 6): CommandAction[] {
   const query = input.trim();
-  const videoId = videoIdFromUrl(query);
-  if (videoId) return [{ kind: 'open-video', videoId }];
+  const reading = readSongInput(query);
+  if (reading.kind === 'video') return [{ kind: 'open-video', videoId: reading.videoId }];
+  if (reading.kind === 'badLink') return [{ kind: 'bad-link', error: reading.reason }];
 
   const terms = normalize(query).split(/\s+/).filter(Boolean);
   const matches = songs.filter((song) => {
@@ -28,8 +31,8 @@ export function commandActions(input: string, songs: SavedSong[], maxSongs = 6):
   return query ? [{ kind: 'search-youtube', query }, ...songActions] : songActions;
 }
 
-/** Where an action leads. */
-export function actionPath(action: CommandAction): string {
+/** Where an action leads, or null for one that goes nowhere. */
+export function actionPath(action: CommandAction): string | null {
   switch (action.kind) {
     case 'open-video':
       return `/video/${action.videoId}`;
@@ -37,5 +40,7 @@ export function actionPath(action: CommandAction): string {
       return `/video/${action.song.videoId}`;
     case 'search-youtube':
       return `/search/${encodeURIComponent(action.query)}`;
+    case 'bad-link':
+      return null;
   }
 }

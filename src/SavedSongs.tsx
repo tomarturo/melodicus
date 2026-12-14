@@ -7,24 +7,20 @@ import {
   Heading,
   Icon,
   IconButton,
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuList,
-  Portal,
   Stack,
   Text,
   useBreakpointValue,
   useDisclosure,
 } from '@chakra-ui/react';
-import { DotsThree, MusicNotes, Trash } from '@phosphor-icons/react';
+import { MusicNotes, Trash } from '@phosphor-icons/react';
 import { useAuth } from './contexts/AuthContext';
 import { errorCause, errorMessage } from './lib/errors';
 import { useNotify } from './lib/notify';
 import { useDeleteSavedSong, useSavedSongsQuery } from './features/sections/queries';
 import type { SavedSongWithLoops } from './features/sections/types';
 import AuthModal from './AuthModal';
-import SongListRow, { SongPill } from './features/songs/SongListRow';
+import LoopChips from './features/songs/LoopChips';
+import SongListRow from './features/songs/SongListRow';
 
 // How long a removed song can be brought back before it's really deleted.
 const UNDO_MS = 5000;
@@ -131,24 +127,6 @@ const RepertoireBanner = ({
   );
 };
 
-/** A song's loops by name, as small pills like the ones above the timeline. */
-const LoopChips = ({ loops }: { loops: SavedSongWithLoops['loops'] }) => {
-  const shown = loops.slice(0, MAX_LOOP_CHIPS);
-  const rest = loops.length - shown.length;
-  return (
-    <Flex as="ul" aria-label="Loops" listStyleType="none" wrap="wrap" gap={1.5}>
-      {shown.map((loop, index) => (
-        <SongPill key={`${loop.start_time}-${index}`}>{loop.name || 'Unnamed'}</SongPill>
-      ))}
-      {rest > 0 && (
-        <Flex as="li" align="center" h="24px" px={1} fontSize="xs" color="fg.muted">
-          +{rest} more
-        </Flex>
-      )}
-    </Flex>
-  );
-};
-
 const SongRow = ({ song, onRemove }: { song: SavedSongWithLoops; onRemove: () => void }) => {
   const title = song.title || 'Untitled video';
   return (
@@ -158,38 +136,16 @@ const SongRow = ({ song, onRemove }: { song: SavedSongWithLoops; onRemove: () =>
       thumbnailUrl={`https://img.youtube.com/vi/${song.videoId}/mqdefault.jpg`}
       meta={`${countLabel(song.loops.length, 'loop', 'loops')} · Saved ${formatSavedDate(song.savedAt)}`}
       trailing={
-        <Menu isLazy placement="bottom-end" gutter={4}>
-          <MenuButton
-            as={IconButton}
-            aria-label={`Options for ${title}`}
-            icon={<Icon as={DotsThree} weight="bold" boxSize="20px" />}
-            variant="ghost"
-            size="sm"
-            borderRadius="full"
-            color="fg.muted"
-            _hover={{ bg: 'bg.muted', color: 'fg.strong' }}
-            _active={{ bg: 'bg.mutedHover' }}
-          />
-          <Portal>
-            <MenuList minW="0" w="136px" py="1" boxShadow="md" borderColor="transparent" rootProps={{ zIndex: 'dropdown' }}>
-              <MenuItem
-                fontSize="14px"
-                fontWeight="medium"
-                color="m3.error"
-                icon={<Icon as={Trash} boxSize="16px" />}
-                iconSpacing="2"
-                _hover={{ bg: 'm3.errorContainer', color: 'm3.onErrorContainer' }}
-                _focus={{ bg: 'm3.errorContainer', color: 'm3.onErrorContainer' }}
-                onClick={onRemove}
-              >
-                Remove
-              </MenuItem>
-            </MenuList>
-          </Portal>
-        </Menu>
+        <IconButton
+          aria-label={`Remove ${title}`}
+          icon={<Icon as={Trash} boxSize="20px" />}
+          variant="pill"
+          size="md"
+          onClick={onRemove}
+        />
       }
     >
-      {song.loops.length > 0 && <LoopChips loops={song.loops} />}
+      {song.loops.length > 0 && <LoopChips loops={song.loops} max={MAX_LOOP_CHIPS} />}
     </SongListRow>
   );
 };

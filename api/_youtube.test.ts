@@ -41,6 +41,18 @@ describe('youtubeSearch', () => {
     });
   });
 
+  it('refuses a link without calling YouTube, so a pasted link never spends search quota', async () => {
+    for (const q of ['https://vimeo.com/1', 'www.youtube.com/@someone', 'youtu.be/abc', 'see https://youtu.be/dQw4w9WgXcQ', 'youtube.com']) {
+      const fetchImpl = youTubeAnswers(200, { items: [] });
+      const response = await youtubeSearch(get(`/api/youtube-search?q=${encodeURIComponent(q)}`), ENV, fetchImpl);
+      expect(response.status, q).toBe(400);
+      expect(fetchImpl, q).not.toHaveBeenCalled();
+    }
+    // Words that only look a little like links still search.
+    const fetchImpl = youTubeAnswers(200, { items: [] });
+    expect((await youtubeSearch(get('/api/youtube-search?q=AC%2FDC%20st.vincent'), ENV, fetchImpl)).status).toBe(200);
+  });
+
   it('never sends the key back to the browser', async () => {
     const response = await youtubeSearch(get('/api/youtube-search?q=x'), ENV, youTubeAnswers(200, { items: [searchItem('abc12345678', 't')] }));
     expect(await response.text()).not.toContain('server-key');

@@ -235,6 +235,64 @@ const components = {
       },
     },
   },
+  // The song search bar (components/SongSearchBar.tsx): a raised pill with
+  // the thin edge and shadow of the buttons, 48px tall, with room at the end
+  // for its loud submit button.
+  Input: {
+    variants: {
+      bar: {
+        field: {
+          h: '12',
+          px: '5',
+          borderRadius: 'm3.full',
+          bg: 'm3.surfaceContainerLowest',
+          border: '1px solid',
+          borderColor: 'hairline.strong',
+          boxShadow: 'raised',
+          color: 'm3.onSurface',
+          // 16px, so iPhones don't zoom in on focus.
+          fontSize: '16px',
+          transition: `border-color ${EFFECTS_DURATION} ${EFFECTS_EASING}, box-shadow ${EFFECTS_DURATION} ${EFFECTS_EASING}`,
+          _placeholder: { color: 'm3.onSurfaceVariant', opacity: 1 },
+          // No browser-drawn clear button: the submit button sits there.
+          '&::-webkit-search-cancel-button': { appearance: 'none' },
+          '@media (hover: hover)': { _hover: { borderColor: 'm3.outlineVariant' } },
+          _focusVisible: {
+            borderColor: 'm3.primary',
+            boxShadow: '0 0 0 1px var(--chakra-colors-m3-primary), var(--chakra-shadows-raised)',
+          },
+          _invalid: {
+            borderColor: 'm3.error',
+            boxShadow: '0 0 0 1px var(--chakra-colors-m3-error), var(--chakra-shadows-raised)',
+          },
+        },
+      },
+    },
+  },
+  // A loop named in a song list (My songs, the home page's recent songs): a
+  // small LoopCard, with the same surface and the same colour square by
+  // start-time order (--chip-color). Not interactive.
+  LoopChip: {
+    parts: ['chip', 'dot'],
+    baseStyle: {
+      chip: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '1.5',
+        h: '7',
+        px: '2.5',
+        borderRadius: 'm3.full',
+        border: '1px solid',
+        borderColor: 'hairline.strong',
+        bg: 'wash',
+        color: 'm3.onSurface',
+        fontSize: '13px',
+        fontWeight: '500',
+        whiteSpace: 'nowrap',
+      },
+      dot: { flex: 'none', boxSize: '8px', borderRadius: '2px', bg: 'var(--chip-color)' },
+    },
+  },
   // Every dialog: the content panel's off-white and its rounded corners.
   // Dialogs (docs/dialogs-and-sheets-plan.md): decisions the app needs, and,
   // from tablet width up, the sheets too. Material's extra-large corners,

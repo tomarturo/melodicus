@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Database } from '../../lib/database.types';
 import {
   SectionSchema,
+  byPlayingOrder,
   withoutDuplicates,
   type NewSection,
   type SavedSongWithLoops,
@@ -31,6 +32,7 @@ const LoopRowSchema = z.object({
   saved_song_id: z.string(),
   name: z.string().nullable(),
   start_time: z.number(),
+  end_time: z.number(),
 });
 
 const toSection = (row: unknown): Section => SectionSchema.parse(SectionRowSchema.parse(row));
@@ -127,13 +129,13 @@ export class SupabaseSectionsRepo implements SectionsRepository {
     // grouped onto their songs here.
     const loopRows = z.array(LoopRowSchema).parse(
       unwrap(
-        await this.client.from('saved_sections').select('saved_song_id, name, start_time').order('start_time', { ascending: true }),
+        await this.client.from('saved_sections').select('saved_song_id, name, start_time, end_time').order('start_time', { ascending: true }),
         'load your loops',
       ),
     );
     const loopsBySong = new Map<string, SavedSongWithLoops['loops']>();
-    for (const { saved_song_id, name, start_time } of loopRows) {
-      loopsBySong.set(saved_song_id, [...(loopsBySong.get(saved_song_id) ?? []), { name, start_time }]);
+    for (const { saved_song_id, name, start_time, end_time } of loopRows.sort(byPlayingOrder)) {
+      loopsBySong.set(saved_song_id, [...(loopsBySong.get(saved_song_id) ?? []), { name, start_time, end_time }]);
     }
     return songs.map((row) => ({
       videoId: row.video_id,

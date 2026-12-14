@@ -44,7 +44,7 @@ test('searching again stays in the app and escapes the query', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'A song' })).toBeVisible();
   await page.evaluate(() => ((window as unknown as { stayedInApp: boolean }).stayedInApp = true));
 
-  const field = page.getByRole('searchbox', { name: 'Search YouTube' });
+  const field = page.getByRole('searchbox', { name: 'Search for a song, or paste a link' });
   await field.fill('AC/DC #1');
   await field.press('Enter');
   await expect(page).toHaveURL(/\/search\/AC%2FDC%20%231$/);
@@ -52,13 +52,13 @@ test('searching again stays in the app and escapes the query', async ({ page }) 
   expect(await page.evaluate(() => (window as unknown as { stayedInApp?: boolean }).stayedInApp)).toBe(true);
 });
 
-test('an empty search turns the pro tip into an error', async ({ page }) => {
+test('an empty search turns the tip into an error', async ({ page }) => {
   await mockSearch(page, (route) => route.fulfill({ json: { items: [] } }));
   await page.goto('/search/something');
-  await page.getByRole('searchbox', { name: 'Search YouTube' }).fill('   ');
-  await page.getByRole('button', { name: 'Search YouTube' }).click();
+  await page.getByRole('searchbox', { name: 'Search for a song, or paste a link' }).fill('   ');
+  await page.getByRole('search').getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('try again')).toBeVisible();
-  await expect(page.getByText('Please enter a song title & artist')).toBeVisible();
+  await expect(page.getByText('Enter a song title & artist, or paste a YouTube link.')).toBeVisible();
 });
 
 test('no results and a failed search each say so, and a failure can be retried', async ({ page }) => {
@@ -83,8 +83,11 @@ test('with the quota used up, a pasted link opens the video and a bad one is cau
   const link = page.getByRole('textbox', { name: 'YouTube link' });
   await link.fill('not a link');
   await page.getByRole('button', { name: 'Open video' }).click();
-  await expect(page.getByRole('alert')).toContainText('doesn’t look like a YouTube link');
+  await expect(page.getByRole('alert')).toContainText('Paste a link to a YouTube video.');
   await expect(page).toHaveURL(/\/search\//);
+  await link.fill('https://youtu.be/abcdef');
+  await page.getByRole('button', { name: 'Open video' }).click();
+  await expect(page.getByRole('alert')).toContainText('That link looks cut off.');
 
   await link.fill('https://youtu.be/abcdefghijk');
   await page.getByRole('button', { name: 'Open video' }).click();
@@ -99,9 +102,22 @@ test('the video-not-found page catches a bad link and opens a good one', async (
   const link = page.getByRole('textbox', { name: 'YouTube link' });
   await link.fill('nope');
   await link.press('Enter');
-  await expect(page.getByRole('alert')).toContainText('doesn’t look like a YouTube link');
+  await expect(page.getByRole('alert')).toContainText('Paste a link to a YouTube video.');
 
   await link.fill('https://www.youtube.com/watch?v=abcdefghijk');
   await link.press('Enter');
   await expect(page).toHaveURL(/\/video\/abcdefghijk$/);
+});
+
+test('a link in the search address never reaches YouTube search: a video opens, anything else says what’s wrong', async ({ page }) => {
+  let searches = 0;
+  await mockSearch(page, (route) => {
+    searches += 1;
+    return route.fulfill({ json: { items: [] } });
+  });
+  await page.goto(`/search/${encodeURIComponent('vimeo.com/123')}`);
+  await expect(page.getByText('Only YouTube links work here.')).toBeVisible();
+  await page.goto(`/search/${encodeURIComponent('https://youtu.be/abcdefghijk')}`);
+  await expect(page).toHaveURL(/\/video\/abcdefghijk$/);
+  expect(searches).toBe(0);
 });

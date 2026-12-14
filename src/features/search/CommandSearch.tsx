@@ -14,10 +14,11 @@ import {
   ModalOverlay,
   Text,
 } from '@chakra-ui/react';
-import { MagnifyingGlass } from '@phosphor-icons/react';
+import { MagnifyingGlass, WarningCircle } from '@phosphor-icons/react';
 import Logomark from '../../components/Logomark';
 import { useSavedSongsQuery } from '../sections/queries';
 import { actionPath, commandActions, type CommandAction } from './commandSearch';
+import { SONG_INPUT_ERRORS } from './songInput';
 
 interface CommandSearchContextValue {
   open: () => void;
@@ -75,6 +76,13 @@ function ActionRow({ action }: { action: CommandAction }) {
           <Text>Open in Melodicus</Text>
         </>
       );
+    case 'bad-link':
+      return (
+        <>
+          <Icon as={WarningCircle} boxSize="20px" mx="14px" color="m3.error" />
+          <Text color="m3.error">{SONG_INPUT_ERRORS[action.error]}</Text>
+        </>
+      );
     case 'search-youtube':
       return (
         <>
@@ -96,9 +104,10 @@ function CommandSearchDialog({ onClose }: { onClose: () => void }) {
   const active = Math.min(highlighted, Math.max(actions.length - 1, 0));
 
   const run = (action: CommandAction | undefined) => {
-    if (!action) return;
+    const path = action && actionPath(action);
+    if (!path) return;
     onClose();
-    navigate(actionPath(action));
+    navigate(path);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -161,12 +170,13 @@ function CommandSearchDialog({ onClose }: { onClose: () => void }) {
                   id={`${listId}-${index}`}
                   role="option"
                   aria-selected={index === active}
+                  aria-disabled={action.kind === 'bad-link' || undefined}
                   align="center"
                   gap="3"
                   px="3"
                   py="2"
                   borderRadius="lg"
-                  cursor="pointer"
+                  cursor={action.kind === 'bad-link' ? 'default' : 'pointer'}
                   color="fg.default"
                   bg={index === active ? 'bg.muted' : 'transparent'}
                   onMouseMove={() => setHighlighted(index)}

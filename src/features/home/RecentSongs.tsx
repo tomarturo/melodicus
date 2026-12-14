@@ -1,6 +1,6 @@
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Flex, Heading, Image, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
-import { SongPill } from '../songs/SongListRow';
+import LoopChips from '../songs/LoopChips';
 import { HOVER_EDGE, HOVER_RING } from '../../theme';
 import type { SavedSongWithLoops } from '../sections/types';
 
@@ -15,8 +15,6 @@ const formatSavedDate = (iso: string) =>
 
 const SongCard = ({ song }: { song: SavedSongWithLoops }) => {
   const title = song.title || 'Untitled video';
-  const shown = song.loops.slice(0, MAX_LOOP_PILLS);
-  const rest = song.loops.length - shown.length;
   return (
     <Stack
       as={RouterLink}
@@ -48,18 +46,7 @@ const SongCard = ({ song }: { song: SavedSongWithLoops }) => {
           {countLabel(song.loops.length, 'loop', 'loops')} · Saved {formatSavedDate(song.savedAt)}
         </Text>
       </Box>
-      {shown.length > 0 && (
-        <Flex as="ul" aria-label="Loops" listStyleType="none" wrap="wrap" gap={1.5}>
-          {shown.map((loop, index) => (
-            <SongPill key={`${loop.start_time}-${index}`}>{loop.name || 'Unnamed'}</SongPill>
-          ))}
-          {rest > 0 && (
-            <Flex as="li" align="center" h="24px" px={1} fontSize="xs" color="fg.muted">
-              +{rest} more
-            </Flex>
-          )}
-        </Flex>
-      )}
+      {song.loops.length > 0 && <LoopChips loops={song.loops} max={MAX_LOOP_PILLS} />}
     </Stack>
   );
 };

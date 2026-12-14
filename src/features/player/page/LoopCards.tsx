@@ -17,7 +17,8 @@ interface LoopCardsProps {
   /**
    * How the cards are laid out: a row that scrolls sideways (phones), or a
    * grid that shows every card and scrolls down if they don't all fit
-   * (tablets and desktop).
+   * (tablets and desktop). The grid has no + tile: there, New loop sits in
+   * the playback bar, always in view however many loops there are.
    */
   layout: 'row' | 'grid';
 }
@@ -30,7 +31,7 @@ const clock = (time: number) => formatClock(time, { tenths: Math.round(time * 10
  * that opens it for editing.
  *   - As a row: a carousel that snaps to cards, with the + tile pinned at its
  *     end. A fade at the right edge shows while more cards are hidden.
- *   - As a grid: every card, with the + tile in the last cell. It takes the
+ *   - As a grid: every card; New loop is in the playback bar. It takes the
  *     height its cards need, up to three rows (the timeline above gets the
  *     rest), and scrolls past that, with a fade at the top or bottom while
  *     more are hidden that way.
@@ -140,9 +141,6 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
           gap="2"
         >
           {cards}
-          <Box as="li" display="flex">
-            <NewLoopTile hasLoops={hasLoops} onNew={onNew} flex="1" h="auto" />
-          </Box>
         </Box>
       </Box>
     );
@@ -174,18 +172,18 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
       >
         {cards}
       </Flex>
-      <NewLoopTile hasLoops={hasLoops} onNew={onNew} flexShrink={0} />
+      <NewLoopTile labelled={!hasLoops} onNew={onNew} flexShrink={0} />
     </Flex>
   );
 };
 
 /**
  * The + tile: Material's square shape at the xl size, with the size's
- * padding. With its label until there's a first loop, then a plus, a little
- * wider than it is tall.
+ * padding. Labelled New loop, or (once the row has loops) a plus, a little
+ * wider than it is tall. The playback bar's copy is always labelled.
  */
-const NewLoopTile = ({ hasLoops, onNew, ...rest }: { hasLoops: boolean; onNew: () => void } & ButtonProps) =>
-  hasLoops ? (
+export const NewLoopTile = ({ labelled, onNew, ...rest }: { labelled: boolean; onNew: () => void } & ButtonProps) =>
+  !labelled ? (
     <IconButton
       variant="loud"
       size="xl"
