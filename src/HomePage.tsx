@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { Box, Container, Heading, Text, VStack, Flex } from '@chakra-ui/react'
 import SongSearchBar from './components/SongSearchBar';
 import HomeStory from './features/home/HomeStory';
@@ -26,7 +26,16 @@ const HomePage = () => {
           <VStack>
             <Flex mb='8' gap={8} direction={'column'}>
               <Heading as='h1' size='3xl' color='fg.strong' textAlign="center">Learn the songs & licks you love</Heading>
-              <Text fontSize='xl' color='fg.default' align="center">Any song on YouTube. Unlimited loops. Slow down the hard parts.</Text>
+              {/* Each phrase holds together, so a line only breaks between them:
+                  never "the hard parts" alone on a line. */}
+              <Text fontSize='xl' color='fg.default' align="center">
+                {['Any song on YouTube.', 'Unlimited loops.', 'Slow down the hard parts.'].map((phrase, i) => (
+                  <Fragment key={phrase}>
+                    {i > 0 && ' '}
+                    <Box as='span' whiteSpace='nowrap'>{phrase}</Box>
+                  </Fragment>
+                ))}
+              </Text>
             </Flex>
             <Box w='100%' maxW='2xl'>
               <SongSearchBar inputRef={searchInputRef} />
