@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Flex, Grid, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery, type FlexProps } from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery, type FlexProps } from '@chakra-ui/react';
 import { Info, Pause, Play, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import ActionBanner from '../../../components/ActionBanner';
@@ -25,8 +25,6 @@ import LoopCards from './LoopCards';
 const COMPACT_QUERY = '(max-height: 760px)';
 /** Tablets and up: the cards become a grid, and the edit row's buttons stop stretching. */
 const WIDE_QUERY = '(min-width: 48em)';
-/** Room beside the centred playback controls for New loop's label (Chakra's lg). */
-const ROOMY_QUERY = '(min-width: 62em)';
 
 interface LoopPlayerPageProps {
   videoId: string;
@@ -83,7 +81,6 @@ const LoopPlayerPage = ({
 }: LoopPlayerPageProps) => {
   const [compact] = useMediaQuery(COMPACT_QUERY, { ssr: false });
   const [wide] = useMediaQuery(WIDE_QUERY, { ssr: false });
-  const [roomy] = useMediaQuery(ROOMY_QUERY, { ssr: false });
   const buttonSize: ButtonSize = compact ? 'md' : 'lg';
   const { edit, selectedId } = state;
 
@@ -213,19 +210,19 @@ const LoopPlayerPage = ({
           />
         )}
       </Flex>
-      {/* Three columns, the outer two always equal, so the controls stay
-          centred whatever sits beside them. */}
-      <Grid
+      {/* The whole row centred, New loop included, with as much room on
+          either side of it. */}
+      <Flex
         as="footer"
         aria-label="Playback"
         flex="none"
-        templateColumns="minmax(0, 1fr) auto minmax(0, 1fr)"
-        alignItems="center"
+        align="center"
+        justify="center"
         px="4"
         pt={compact ? '1.5' : '2.5'}
         pb={compact ? 'calc(8px + env(safe-area-inset-bottom))' : 'calc(14px + env(safe-area-inset-bottom))'}
       >
-        <Flex gridColumn="2" align="center" gap={compact ? '2' : '3.5'}>
+        <Flex align="center" gap={compact ? '2' : '3.5'}>
           <IconButton
             variant="pill"
             size={compact ? 'lg' : 'xl'}
@@ -247,14 +244,11 @@ const LoopPlayerPage = ({
         </Flex>
         {/* Wide, the loops are a grid that scrolls, so New loop lives here,
             always in view, set apart from the playback controls by more than
-            their own gap. Labelled where there's room for it beside them, a
-            plus on narrower tablets. Not while editing a loop. */}
+            their own gap. Not while editing a loop. */}
         {wide && !edit && (
-          <Flex gridColumn="3" pl={compact ? '8' : '10'}>
-            <NewLoopTile labelled={roomy} size={compact ? 'lg' : 'xl'} onNew={() => session.openEdit()} />
-          </Flex>
+          <NewLoopTile labelled size={compact ? 'lg' : 'xl'} ml={compact ? '8' : '10'} flexShrink={0} onNew={() => session.openEdit()} />
         )}
-      </Grid>
+      </Flex>
     </Flex>
   );
 };
