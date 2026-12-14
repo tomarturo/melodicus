@@ -235,51 +235,6 @@ const components = {
       },
     },
   },
-  // Tabs as Material 3's own site draws them: one rounded track, the
-  // selected tab a pill in the light purple that slides along it, between a
-  // segmented control and a tab bar. The selected label goes bold. The pill
-  // is the indicator part, with the TabIndicator inside the TabList; the
-  // track has a fixed width, since the indicator is only measured when the
-  // selection changes.
-  Tabs: {
-    variants: {
-      segmented: {
-        tablist: {
-          position: 'relative',
-          bg: 'm3.surfaceContainer',
-          borderRadius: 'm3.full',
-          // The pill's spring overshoots: the track keeps it inside.
-          overflow: 'hidden',
-        },
-        tab: {
-          position: 'relative',
-          zIndex: 1,
-          flex: '1',
-          h: '12',
-          px: '4',
-          borderRadius: 'm3.full',
-          fontSize: '15px',
-          fontWeight: '500',
-          color: 'm3.onSurfaceVariant',
-          transition: `color ${EFFECTS_DURATION} ${EFFECTS_EASING}, background-color ${EFFECTS_DURATION} ${EFFECTS_EASING}`,
-          '@media (hover: hover)': { '&:not([aria-selected=true]):hover': { bg: 'wash' } },
-          _selected: { color: 'm3.onPrimaryContainer', fontWeight: '600' },
-          // Inside the tab: the track clips anything outside it.
-          _focusVisible: { outline: '2px solid', outlineColor: 'm3.primary', outlineOffset: '-2px' },
-        },
-        indicator: {
-          top: '0',
-          bottom: '0',
-          borderRadius: 'm3.full',
-          bg: 'm3.primaryContainer',
-          // Chakra sets its own 200ms ease inline; the spring wins.
-          transitionDuration: `${SPRING_DURATION} !important`,
-          transitionTimingFunction: `${SPRING_EASING} !important`,
-        },
-        tabpanel: { px: '0' },
-      },
-    },
-  },
   // The song search bar (components/SongSearchBar.tsx): a raised pill with
   // the thin edge and shadow of the buttons, 48px tall, with room at the end
   // for its loud submit button.
