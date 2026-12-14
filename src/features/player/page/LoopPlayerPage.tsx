@@ -25,6 +25,8 @@ import LoopCards from './LoopCards';
 const COMPACT_QUERY = '(max-height: 760px)';
 /** Tablets and up: the cards become a grid, and the edit row's buttons stop stretching. */
 const WIDE_QUERY = '(min-width: 48em)';
+/** Room beside the centred playback controls for New loop's label (Chakra's lg). */
+const ROOMY_QUERY = '(min-width: 62em)';
 
 interface LoopPlayerPageProps {
   videoId: string;
@@ -81,6 +83,7 @@ const LoopPlayerPage = ({
 }: LoopPlayerPageProps) => {
   const [compact] = useMediaQuery(COMPACT_QUERY, { ssr: false });
   const [wide] = useMediaQuery(WIDE_QUERY, { ssr: false });
+  const [roomy] = useMediaQuery(ROOMY_QUERY, { ssr: false });
   const buttonSize: ButtonSize = compact ? 'md' : 'lg';
   const { edit, selectedId } = state;
 
@@ -204,12 +207,13 @@ const LoopPlayerPage = ({
           />
         )}
       </Flex>
-      {/* Three columns, so the controls stay centred with New loop beside them. */}
+      {/* Three columns, the outer two always equal, so the controls stay
+          centred whatever sits beside them. */}
       <Grid
         as="footer"
         aria-label="Playback"
         flex="none"
-        templateColumns="1fr auto 1fr"
+        templateColumns="minmax(0, 1fr) auto minmax(0, 1fr)"
         alignItems="center"
         px="4"
         pt={compact ? '1.5' : '2.5'}
@@ -237,10 +241,11 @@ const LoopPlayerPage = ({
         </Flex>
         {/* Wide, the loops are a grid that scrolls, so New loop lives here,
             always in view, set apart from the playback controls by more than
-            their own gap. Not while editing a loop. */}
+            their own gap. Labelled where there's room for it beside them, a
+            plus on narrower tablets. Not while editing a loop. */}
         {wide && !edit && (
           <Flex gridColumn="3" pl={compact ? '8' : '10'}>
-            <NewLoopTile labelled size={compact ? 'lg' : 'xl'} onNew={() => session.openEdit()} />
+            <NewLoopTile labelled={roomy} size={compact ? 'lg' : 'xl'} onNew={() => session.openEdit()} />
           </Flex>
         )}
       </Grid>

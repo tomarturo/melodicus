@@ -698,29 +698,35 @@ test.describe('on a tablet or desktop', () => {
   const MANY = Array.from({ length: 18 }, (_, i) => ({ id: `m${i}`, name: `Part ${i + 1}`, start_time: i * 14, end_time: i * 14 + 12 }));
   const pageScroll = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
 
-  test('the cards are a grid that shows them all, with New loop beside the playback controls', async ({ page }) => {
+  test('the cards are a grid that shows them all, with New loop beside the centred playback controls', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await openWith(page);
     for (const loop of LOOPS) await expect(card(page, loop.name)).toBeInViewport({ ratio: 1 });
     const footer = page.getByRole('contentinfo', { name: 'Playback' });
     const newLoop = footer.getByRole('button', { name: 'New loop' });
-    // Labelled, to the right of the speed control with room between, and only there.
-    await expect(newLoop).toHaveText('New loop');
     await expect(page.getByRole('button', { name: 'New loop' })).toHaveCount(1);
-    const plus = (await newLoop.boundingBox())!;
-    const speed = (await page.getByRole('button', { name: 'Faster' }).boundingBox())!;
-    expect(plus.x).toBeGreaterThanOrEqual(speed.x + speed.width + 32);
-    expect(plus.x + plus.width).toBeLessThanOrEqual((await footer.boundingBox())!.x + (await footer.boundingBox())!.width);
     expect(await pageScroll(page)).toBe(0);
 
-    // With room to spare, the playback controls stay centred.
+    // To the right of the speed control with room between, the controls
+    // centred: a plus on a narrower tablet, labelled with room to spare.
+    const check = async (labelled: boolean) => {
+      if (labelled) await expect(newLoop).toHaveText('New loop');
+      else await expect(newLoop).toHaveText('');
+      await expect(async () => {
+        const plus = (await newLoop.boundingBox())!;
+        const restart = (await page.getByRole('button', { name: 'Back to start' }).boundingBox())!;
+        const faster = (await page.getByRole('button', { name: 'Faster' }).boundingBox())!;
+        const bar = (await footer.boundingBox())!;
+        expect(plus.x).toBeGreaterThanOrEqual(faster.x + faster.width + 32);
+        expect(plus.x + plus.width).toBeLessThanOrEqual(bar.x + bar.width);
+        expect(Math.abs((restart.x + faster.x + faster.width) / 2 - (bar.x + bar.width / 2))).toBeLessThan(1);
+      }).toPass();
+    };
+    await check(false);
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await check(false);
     await page.setViewportSize({ width: 1180, height: 820 });
-    await expect(async () => {
-      const restart = (await page.getByRole('button', { name: 'Back to start' }).boundingBox())!;
-      const faster = (await page.getByRole('button', { name: 'Faster' }).boundingBox())!;
-      const bar = (await footer.boundingBox())!;
-      expect(Math.abs((restart.x + faster.x + faster.width) / 2 - (bar.x + bar.width / 2))).toBeLessThan(2);
-    }).toPass();
+    await check(true);
 
     // Editing a loop, it steps aside.
     await newLoop.click();
