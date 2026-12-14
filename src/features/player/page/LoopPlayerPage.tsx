@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Flex, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery } from '@chakra-ui/react';
+import { Box, Button, Flex, Grid, Heading, Icon, IconButton, Input, Text, useDisclosure, useMediaQuery } from '@chakra-ui/react';
 import { Info, Pause, Play, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import ActionBanner from '../../../components/ActionBanner';
@@ -10,6 +10,7 @@ import { formatLoopRange } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
 import ShareButton from '../../sharing/ShareButton';
 import { SongArt, SongWash } from './SongArt';
+import { NewLoopTile } from './LoopCards';
 import SongDetails from './SongDetails';
 import SpeedControl from './SpeedControl';
 import { splitTitle } from './songTitle';
@@ -203,36 +204,46 @@ const LoopPlayerPage = ({
           />
         )}
       </Flex>
-      <Flex
+      {/* Three columns, so the controls stay centred with New loop beside them. */}
+      <Grid
         as="footer"
         aria-label="Playback"
         flex="none"
-        align="center"
-        justify="center"
-        gap={compact ? '2' : '3.5'}
+        templateColumns="1fr auto 1fr"
+        alignItems="center"
         px="4"
         pt={compact ? '1.5' : '2.5'}
         pb={compact ? 'calc(8px + env(safe-area-inset-bottom))' : 'calc(14px + env(safe-area-inset-bottom))'}
       >
-        <IconButton
-          variant="pill"
-          size={compact ? 'lg' : 'xl'}
-          aria-label={edit || selectedId ? 'Back to loop start' : 'Back to start'}
-          icon={<Icon as={SkipBack} weight="fill" boxSize="24px" />}
-          onClick={() => controller.restartLoop()}
-        />
-        <MorphButton
-          shape={isPlaying ? 'cookie9' : 'circle'}
-          spin={isPlaying ? playbackRate : 0}
-          tone="neutral"
-          size={compact ? 'md' : 'lg'}
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-          onClick={() => controller.togglePlay()}
-        >
-          <Icon as={isPlaying ? Pause : Play} weight="fill" boxSize={compact ? '34px' : '40px'} />
-        </MorphButton>
-        <SpeedControl rate={playbackRate} size={buttonSize} onChange={onPlaybackRateChange} />
-      </Flex>
+        <Flex gridColumn="2" align="center" gap={compact ? '2' : '3.5'}>
+          <IconButton
+            variant="pill"
+            size={compact ? 'lg' : 'xl'}
+            aria-label={edit || selectedId ? 'Back to loop start' : 'Back to start'}
+            icon={<Icon as={SkipBack} weight="fill" boxSize="24px" />}
+            onClick={() => controller.restartLoop()}
+          />
+          <MorphButton
+            shape={isPlaying ? 'cookie9' : 'circle'}
+            spin={isPlaying ? playbackRate : 0}
+            tone="neutral"
+            size={compact ? 'md' : 'lg'}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            onClick={() => controller.togglePlay()}
+          >
+            <Icon as={isPlaying ? Pause : Play} weight="fill" boxSize={compact ? '34px' : '40px'} />
+          </MorphButton>
+          <SpeedControl rate={playbackRate} size={buttonSize} onChange={onPlaybackRateChange} />
+        </Flex>
+        {/* Wide, the loops are a grid that scrolls, so New loop lives here,
+            always in view, set apart from the playback controls by more than
+            their own gap. Not while editing a loop. */}
+        {wide && !edit && (
+          <Flex gridColumn="3" pl={compact ? '8' : '10'}>
+            <NewLoopTile labelled size={compact ? 'lg' : 'xl'} onNew={() => session.openEdit()} />
+          </Flex>
+        )}
+      </Grid>
     </Flex>
   );
 };
