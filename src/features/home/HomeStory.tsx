@@ -80,14 +80,9 @@ const STEPS = [
 
 const HowItWorks = () => (
   <Box as="section" aria-labelledby="how-it-works">
-    <Stack spacing={2} textAlign="center" mb={7}>
-      <Heading id="how-it-works" as="h2" size="lg" color="fg.strong" sx={{ textWrap: 'balance' }}>
-        Tackle hard songs one part at a time
-      </Heading>
-      <Text color="fg.muted" fontSize="lg">
-        Loop each challenging part. Slow it down to learn it. Then play through the entire thing.
-      </Text>
-    </Stack>
+    <Heading id="how-it-works" as="h2" size="lg" color="fg.strong" textAlign="center" mb={7} sx={{ textWrap: 'balance' }}>
+      Tackle hard songs one part at a time
+    </Heading>
     {/* Each step is one tile: its picture, then its number, title and copy. */}
     <SimpleGrid as="ol" listStyleType="none" columns={{ base: 1, md: 3 }} spacing={6}>
       {STEPS.map((step, index) => (
