@@ -7,7 +7,9 @@ import Sheet from '../../../components/Sheet';
 // people learn by ear come first, then a song's sections in the order they play.
 export const NAME_WORDS = ['Melody', 'Solo', 'Intro', 'Verse', 'Chorus', 'Bridge', 'Outro', 'Riff', 'Lick'];
 // Numbers, and letters for sections (A, B), which stay uppercase: "Solo A".
-export const NAME_MARKS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
+const NAME_NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const NAME_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+export const NAME_MARKS = [...NAME_NUMBERS, ...NAME_LETTERS];
 
 /** The name with a suggestion added: a word after the first is lowercased; numbers and letters keep their case. */
 export const addToName = (name: string, text: string) => {
@@ -94,8 +96,12 @@ const NameLoopSheet = ({ isOpen, name, onName, onDone, onSkip }: NameLoopSheetPr
           <Flex wrap="wrap" gap="2">
             {chips(NAME_WORDS)}
           </Flex>
+          {/* Numbers, then the letters starting a line of their own. */}
           <Flex wrap="wrap" gap="1.5">
-            {chips(NAME_MARKS)}
+            {chips(NAME_NUMBERS)}
+          </Flex>
+          <Flex wrap="wrap" gap="1.5">
+            {chips(NAME_LETTERS)}
           </Flex>
         </VStack>
       </VStack>
