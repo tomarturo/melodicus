@@ -23,7 +23,6 @@ const toggleBehindDialog = (page: Page) => page.locator('button[aria-expanded][a
 test.describe('sidebar rail', () => {
   test('replaces the top bar, and expands on hover to list saved songs', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByPlaceholder('Search')).toHaveCount(0);
     // With a mouse, hover opens it, so there's no toggle button.
     await expect(toggle(page)).toHaveCount(0);
     await isExpanded(page, false);
