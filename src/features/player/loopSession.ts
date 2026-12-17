@@ -141,6 +141,28 @@ export class LoopSession {
   }
 
   /**
+   * Where the playhead can be dragged: inside the loop being edited, or the
+   * selected loop, which stays selected; on Full track, the whole song.
+   */
+  scrubRange(): { min: number; max: number } {
+    const { edit } = this.state;
+    const bounds = edit?.draft ?? this.selectedTimes;
+    if (bounds) return { min: bounds.start_time, max: Math.max(bounds.start_time, bounds.end_time - 0.05) };
+    return { min: 0, max: this.controller.getState().duration ?? 0 };
+  }
+
+  /** The playhead dragged to `time`, kept inside scrubRange. */
+  scrubTo(time: number) {
+    const { min, max } = this.scrubRange();
+    this.controller.scrubTo(Math.min(Math.max(time, min), max));
+  }
+
+  /** The playhead let go. */
+  endScrub() {
+    this.controller.endScrub();
+  }
+
+  /**
    * Opens a saved loop for editing, or, with no section, starts a new one: the
    * seconds just played (see newLoopRange). Either way the draft plays from
    * its start. Does nothing for a new loop until the song's length is known.

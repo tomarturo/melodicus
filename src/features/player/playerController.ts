@@ -28,6 +28,8 @@ type TimeListener = (time: number) => void;
 // How often playback time is read and the loop end checked. YouTube's
 // getCurrentTime is a cached value, so this is cheap.
 const TICK_MS = 50;
+/** While the playhead is dragged, the video is asked to catch up at most this often. */
+const SCRUB_SEEK_MS = 80;
 
 /**
  * The single owner of the YouTube player, the current loop and loop
@@ -50,6 +52,8 @@ export class PlayerController {
   private player: YT.Player | null = null;
   private hasExactDuration = false;
   private isScrubbing = false;
+  /** While the playhead is held: where it is, and when the video was last asked to catch up. */
+  private held: { time: number; seekedAt: number; wasMuted: boolean } | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private listeners = new Set<Listener>();
   private timeListeners = new Set<TimeListener>();
@@ -120,6 +124,35 @@ export class PlayerController {
   seek(time: number) {
     this.player?.seekTo(time, true);
     this.publishTime(time);
+  }
+
+  /**
+   * The playhead dragged to `time`: it moves there at once, and the video
+   * catches up in light seeks (allowSeekAhead off, as YouTube recommends for
+   * scrubbing), muted so the sound doesn't stutter. Until endScrub, playback
+   * doesn't move it or wrap it at the loop's end.
+   */
+  scrubTo(time: number) {
+    const now = Date.now();
+    if (!this.held) {
+      this.held = { time, seekedAt: 0, wasMuted: this.isScrubbing };
+      if (!this.isScrubbing) this.player?.mute();
+    }
+    this.held.time = time;
+    if (now - this.held.seekedAt >= SCRUB_SEEK_MS) {
+      this.held.seekedAt = now;
+      this.player?.seekTo(time, false);
+    }
+    this.publishTime(time);
+  }
+
+  /** The playhead let go: one exact seek to where it is, and playback carries on from there. */
+  endScrub() {
+    const held = this.held;
+    if (!held) return;
+    this.held = null;
+    if (!held.wasMuted) this.player?.unMute();
+    this.seek(held.time);
   }
 
   restartLoop() {
@@ -194,7 +227,8 @@ export class PlayerController {
   /** Reads the player's position, wraps at the loop end and publishes the time. Public for tests. */
   tick() {
     const player = this.player;
-    if (!player) return;
+    // While the playhead is held, it stays under the finger.
+    if (!player || this.held) return;
     let time: number;
     try {
       time = player.getCurrentTime();
