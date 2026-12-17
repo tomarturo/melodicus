@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VIDEO_ID, VIDEO_TITLE, mockSupabase, mockYouTube, signIn } from './fixtures';
 
+/** A new loop opens on its name: typed here, then Done. */
+const nameNewLoop = async (page: Page, name: string) => {
+  const sheet = page.getByRole('dialog', { name: 'Name this loop' });
+  await sheet.getByRole('textbox', { name: 'Loop name' }).fill(name);
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet).toHaveCount(0);
+};
+
 const SHARE_FRAGMENT = 'v1=10-20:Intro,30-45.5:Solo%2C%20part%202';
 
 test.beforeEach(async ({ page }) => {
@@ -103,7 +111,7 @@ test('a new loop on a song from a link saves the song: the link’s loops and th
   await page.goto(`/video/${VIDEO_ID}#${SHARE_FRAGMENT}`);
   await expect(loopNames(page)).toHaveCount(2);
   await page.getByRole('button', { name: 'New loop' }).click();
-  await page.getByRole('textbox', { name: 'Loop name' }).fill('Outro');
+  await nameNewLoop(page, 'Outro');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
 
   // The new loop is the 8 s up to the playhead, here the song's start: first in time order.
