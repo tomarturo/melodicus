@@ -93,8 +93,9 @@ test('draws the saved loops on the timeline, a loop inside a longer one inset', 
   const part = await box(page, 'd');
   expect(part.y - solo.y).toBeCloseTo(18, 0);
   expect(solo.y + solo.height - (part.y + part.height)).toBeCloseTo(18, 0);
-  // Not editing: no handles.
-  await expect(page.getByRole('slider')).toHaveCount(0);
+  // Not editing: no handles, only the playhead.
+  await expect(page.getByRole('slider', { name: /^Loop (start|end)$/ })).toHaveCount(0);
+  await expect(page.getByRole('slider')).toHaveCount(1);
 });
 
 test('a tap on a block selects its loop: the part under the finger, or the solo around it', async ({ page }) => {
