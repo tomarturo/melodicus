@@ -367,3 +367,60 @@ describe('LoopSession reports', () => {
     expect(events.map((event) => event.type)).toEqual(['edit_open', 'edit_open']);
   });
 });
+
+describe('LoopSession dragging the playhead', () => {
+  it('on Full track, scrubs anywhere in the song, muted, and seeks exactly on release', () => {
+    session.scrubTo(50);
+    expect(controller.getTime()).toBe(50);
+    expect(player.mute).toHaveBeenCalled();
+    expect(player.seekTo).toHaveBeenLastCalledWith(50, false);
+    session.scrubTo(-10);
+    expect(controller.getTime()).toBe(0);
+    session.scrubTo(500);
+    expect(controller.getTime()).toBe(200);
+    session.endScrub();
+    expect(player.seekTo).toHaveBeenLastCalledWith(200, true);
+    expect(player.unMute).toHaveBeenCalled();
+  });
+
+  it('asks the video to catch up at most every 80ms while dragging', () => {
+    session.scrubTo(10);
+    session.scrubTo(11);
+    session.scrubTo(12);
+    expect(player.seekTo).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(80);
+    session.scrubTo(13);
+    expect(player.seekTo).toHaveBeenCalledTimes(2);
+    expect(controller.getTime()).toBe(13);
+  });
+
+  it('while held, playback neither moves the playhead nor wraps it', () => {
+    session.select(part1);
+    player.seekTo.mockClear();
+    session.scrubTo(135);
+    player.time = 141;
+    controller.tick();
+    expect(controller.getTime()).toBe(135);
+    expect(player.seekTo).not.toHaveBeenCalledWith(128, true);
+    session.endScrub();
+    expect(controller.getTime()).toBe(135);
+  });
+
+  it('keeps to the selected loop, which stays selected', () => {
+    session.select(solo);
+    session.scrubTo(100);
+    expect(controller.getTime()).toBe(128);
+    session.scrubTo(170);
+    expect(controller.getTime()).toBeCloseTo(163.95);
+    session.endScrub();
+    expect(session.getState().selectedId).toBe('solo');
+    expect(controller.getState().loop).toEqual({ start: 128, end: 164 });
+  });
+
+  it('while editing, keeps to the draft', () => {
+    session.openEdit(part1);
+    session.scrubTo(150);
+    expect(controller.getTime()).toBeCloseTo(139.95);
+    expect(session.scrubRange()).toEqual({ min: 128, max: 139.95 });
+  });
+});

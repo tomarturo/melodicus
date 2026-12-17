@@ -108,8 +108,9 @@ test('draws the saved loops on the timeline, a loop inside a longer one inset', 
   const part = await box(page, 'd');
   expect(part.y - solo.y).toBeCloseTo(18, 0);
   expect(solo.y + solo.height - (part.y + part.height)).toBeCloseTo(18, 0);
-  // Not editing: no handles.
-  await expect(page.getByRole('slider')).toHaveCount(0);
+  // Not editing: no handles, only the playhead.
+  await expect(page.getByRole('slider', { name: /^Loop (start|end)$/ })).toHaveCount(0);
+  await expect(page.getByRole('slider')).toHaveCount(1);
 });
 
 test('a tap on a block selects its loop: the part under the finger, or the solo around it', async ({ page }) => {
@@ -330,6 +331,57 @@ test('the playhead moves with playback', async ({ page }) => {
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(playhead).not.toHaveText('1:02.0');
   await expect.poll(async () => (await playhead.boundingBox())!.x).toBeGreaterThan(startX);
+});
+
+/** Grabs the playhead's time and drags it by dx px, then lets go. */
+const dragPlayhead = async (page: Page, dx: number) => {
+  const grip = (await page.getByRole('slider', { name: 'Playhead' }).boundingBox())!;
+  const x = grip.x + grip.width / 2;
+  const y = grip.y + grip.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y, { steps: 8 });
+  await page.mouse.up();
+};
+const fakeTime = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __fakeYt: { player: { getCurrentTime: () => number } } }).__fakeYt.player.getCurrentTime());
+const playheadTime = async (page: Page) => Number(await page.getByRole('slider', { name: 'Playhead' }).getAttribute('aria-valuenow'));
+
+test('the playhead’s time drags to scrub, and the video follows it there', async ({ page }) => {
+  await openWith(page);
+  await timelineAtRest(page);
+  const before = await playheadTime(page);
+  await dragPlayhead(page, 120);
+  const after = await playheadTime(page);
+  expect(after).toBeGreaterThan(before + 5);
+  expect(await fakeTime(page)).toBeCloseTo(after, 0);
+  // A drag, not a tap: still on Full track, and the track didn't scroll.
+  await expect(selected(page)).toHaveText('Full track');
+});
+
+test('with a loop selected, the playhead drags only within it, and the loop stays selected', async ({ page }) => {
+  await openWith(page);
+  await card(page, 'Chorus hook').click();
+  await timelineAtRest(page);
+  await dragPlayhead(page, 2000);
+  expect(await playheadTime(page)).toBeLessThanOrEqual(74);
+  expect(await playheadTime(page)).toBeGreaterThan(70);
+  await dragPlayhead(page, -4000);
+  expect(await playheadTime(page)).toBe(62);
+  await expect(selected(page)).toHaveText('Chorus hook');
+});
+
+test('the playhead steps by keyboard: a second, or five with Shift', async ({ page }) => {
+  await openWith(page);
+  await card(page, 'Chorus hook').click();
+  const playhead = page.getByRole('slider', { name: 'Playhead' });
+  await playhead.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(playhead).toHaveAttribute('aria-valuenow', '63');
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(playhead).toHaveAttribute('aria-valuenow', '68');
+  // The arrow keys move the playhead, not the selection.
+  await expect(selected(page)).toHaveText('Chorus hook');
 });
 
 test('zoomed all the way in, the ruler is drawn to the song’s end', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Box } from '@chakra-ui/react';
+import { SPRING_DURATION, SPRING_EASING } from '../../../theme/motion';
 import { formatClock } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
 import type { EditSession, LoopSession } from '../loopSession';
@@ -53,7 +54,7 @@ export const TICK_COLOR = 'var(--chakra-colors-tick)';
 /** A loop's colour, mixed with transparency: how blocks are filled. */
 export const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
 
-type Drag = { pointerId: number; handle: 'start' | 'end' | 'body'; grabOffset: number; snappedTo: number | null; clientX: number };
+type Drag = { pointerId: number; handle: 'start' | 'end' | 'body' | 'playhead'; grabOffset: number; snappedTo: number | null; clientX: number };
 type Press = { pointerId: number; x: number; y: number; scrollLeft: number };
 
 /**
@@ -61,9 +62,10 @@ type Press = { pointerId: number; x: number; y: number; scrollLeft: number };
  * inside a longer one inset, so the outer one shows above and below), and the
  * playhead. It scrolls sideways natively, so swipes keep their momentum.
  *
- * Taps follow LoopSession.tapTimeline. While a loop is edited, its handles and
- * body can be dragged, snapping to the other loops' edges and the song's ends;
- * the other loops fade back.
+ * Taps follow LoopSession.tapTimeline. The playhead's time can be grabbed and
+ * dragged to scrub, inside the selected or edited loop (LoopSession.scrubRange).
+ * While a loop is edited, its handles and body can be dragged, snapping to the
+ * other loops' edges and the song's ends; the other loops fade back.
  */
 const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draftColor }: LoopTimelineProps) => {
   const { scale, level, width, scroller } = view;
@@ -79,6 +81,7 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   const [tiles, setTiles] = useState({ first: 0, last: 0 });
 
   const pps = scale ? pxPerSec(scale, level) : 1;
+  const scrub = session.scrubRange();
   const x = (time: number) => (scale ? timeToX(time, scale, level) : 0);
   const duration = scale?.duration ?? 0;
 
@@ -109,7 +112,12 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   place.current = (time: number) => {
     if (!scale) return;
     if (playheadRef.current) playheadRef.current.style.transform = `translateX(${timeToX(time, scale, level)}px)`;
-    if (clockRef.current) clockRef.current.textContent = formatClock(time, { tenths: true });
+    const clock = clockRef.current;
+    if (clock) {
+      clock.textContent = formatClock(time, { tenths: true });
+      clock.setAttribute('aria-valuenow', String(Math.round(time * 10) / 10));
+      clock.setAttribute('aria-valuetext', formatClock(time));
+    }
   };
   useLayoutEffect(() => place.current(controller.getTime()), [controller, scale, level]);
   useEffect(() => controller.subscribeTime((time) => place.current(time)), [controller]);
@@ -177,6 +185,23 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
+    // The playhead's time, grabbed: it follows the finger from where it was
+    // held, rather than jumping its middle to it.
+    if (scale && target.closest('[data-playhead-grip]')) {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      drag.current = {
+        pointerId: event.pointerId,
+        handle: 'playhead',
+        grabOffset: timeAt(event.clientX) - controller.getTime(),
+        snappedTo: null,
+        clientX: event.clientX,
+      };
+      setActiveHandle('playhead');
+      view.setDragging(true);
+      scrollAtEdges();
+      return;
+    }
     const handle = target.closest<HTMLElement>('[data-handle]')?.dataset.handle as 'start' | 'end' | undefined;
     const onDraft = target.closest('[data-draft]') !== null;
     if (edit && (handle || onDraft)) {
@@ -201,8 +226,13 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   const dragTo = useRef<(clientX: number) => void>(() => {});
   dragTo.current = (clientX: number) => {
     const current = drag.current;
-    if (!current || !edit || !scale) return;
+    if (!current || !scale) return;
     current.clientX = clientX;
+    if (current.handle === 'playhead') {
+      session.scrubTo(timeAt(clientX) - current.grabOffset);
+      return;
+    }
+    if (!edit) return;
     const context = { duration, edges: snapEdges(loops, edit.sectionId, duration), pxPerSecond: pps };
     const time = timeAt(clientX);
     applyDrag(
@@ -247,12 +277,14 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   };
 
   const endDrag = () => {
-    if (!drag.current) return;
+    const current = drag.current;
+    if (!current) return;
     drag.current = null;
     setActiveHandle(null);
     setSnappedTo(null);
     view.setDragging(false);
-    session.endMove();
+    if (current.handle === 'playhead') session.endScrub();
+    else session.endMove();
   };
 
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
@@ -277,6 +309,15 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   const onPointerCancel = () => {
     press.current = null;
     endDrag();
+  };
+
+  /** The playhead from the keyboard: a second a press, five with Shift. */
+  const onPlayheadKey = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const step = (event.shiftKey ? 5 : 1) * (event.key === 'ArrowLeft' ? -1 : 1);
+    session.scrubTo(controller.getTime() + step);
+    session.endScrub();
   };
 
   const onHandleKey = (handle: 'start' | 'end') => (event: KeyboardEvent<HTMLDivElement>) => {
@@ -436,9 +477,17 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
             pointerEvents="none"
             visibility={scale ? 'visible' : 'hidden'}
           >
+            {/* The time, which is also the grip: dragged, it scrubs. */}
             <Box
               ref={clockRef}
               as="b"
+              data-playhead-grip
+              role="slider"
+              tabIndex={0}
+              aria-label="Playhead"
+              aria-valuemin={scrub.min}
+              aria-valuemax={scrub.max}
+              aria-orientation="horizontal"
               position="absolute"
               bottom="100%"
               left="1px"
@@ -452,7 +501,21 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
               py="3px"
               borderRadius="m3.full"
               whiteSpace="nowrap"
-              sx={{ fontVariantNumeric: 'tabular-nums' }}
+              pointerEvents="auto"
+              cursor={activeHandle === 'playhead' ? 'grabbing' : 'grab'}
+              onKeyDown={onPlayheadKey}
+              sx={{
+                fontVariantNumeric: 'tabular-nums',
+                touchAction: 'none',
+                // Held, it grows a little, on the same spring as the buttons.
+                scale: activeHandle === 'playhead' ? '1.12' : '1',
+                transformOrigin: 'bottom center',
+                transition: `scale ${SPRING_DURATION} ${SPRING_EASING}`,
+                '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+                // A finger-sized target around the small pill, short of the loops below it.
+                '&::before': { content: '""', position: 'absolute', inset: '-10px -10px -4px' },
+                _focusVisible: { outline: '2px solid', outlineColor: 'm3.primary', outlineOffset: '2px' },
+              }}
             />
           </Box>
         </Box>
