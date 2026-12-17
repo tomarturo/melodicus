@@ -1,5 +1,5 @@
 import { useRef, type FormEvent } from 'react';
-import { Box, Button, Flex, Input, VStack, useBreakpointValue } from '@chakra-ui/react';
+import { Box, Button, Flex, Input, VStack } from '@chakra-ui/react';
 import Sheet from '../../../components/Sheet';
 
 // Quick-add words, capitalized as they'd start a name ("Solo"). Added after a
@@ -11,7 +11,7 @@ const NAME_NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const NAME_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 export const NAME_MARKS = [...NAME_NUMBERS, ...NAME_LETTERS];
 
-// On a phone the rows scroll sideways with no scrollbar; a fade at the right
+// The rows scroll sideways with no scrollbar; a fade at the right
 // edge shows there's more. The rows end with matching padding, so the last
 // chip can scroll clear of the fade.
 const FADE_WIDTH = '40px';
@@ -49,8 +49,6 @@ interface NameLoopSheetProps {
 const NameLoopSheet = ({ isOpen, name, onName, onDone, onSkip }: NameLoopSheetProps) => {
   // Focus goes to Done rather than the field, so the keyboard stays down.
   const doneRef = useRef<HTMLButtonElement>(null);
-  // The same breakpoint as the sheet's: a phone's sheet, or a dialog.
-  const isPhone = useBreakpointValue({ base: true, md: false }, { ssr: false }) ?? false;
   const chips = (items: string[]) =>
     items.map((item) => (
       <Button
@@ -72,8 +70,6 @@ const NameLoopSheet = ({ isOpen, name, onName, onDone, onSkip }: NameLoopSheetPr
       onClose={onDone}
       title="Name this loop"
       initialFocusRef={doneRef}
-      // Wide enough for each row of chips on one line.
-      size="3xl"
       contentProps={{
         as: 'form',
         onSubmit: (event: FormEvent) => {
@@ -108,22 +104,16 @@ const NameLoopSheet = ({ isOpen, name, onName, onDone, onSkip }: NameLoopSheetPr
           _placeholder={{ opacity: 1, color: 'fg.placeholder' }}
           onChange={(event) => onName(event.target.value)}
         />
-        {/* Words, numbers, then letters: a row each, which on a phone scrolls
-            sideways, and in the wider dialog fits on one line. */}
-        <VStack role="group" aria-label="Add to the name" align="stretch" spacing={isPhone ? '2' : '3'} mx={isPhone ? '-6' : undefined}>
-          {[NAME_WORDS, NAME_NUMBERS, NAME_LETTERS].map((items) =>
-            isPhone ? (
-              <Box key={items[0]} overflowX="auto" sx={scrollRow}>
-                <Flex gap="1.5" minW="max-content" pl="6" pr={FADE_WIDTH}>
-                  {chips(items)}
-                </Flex>
-              </Box>
-            ) : (
-              <Flex key={items[0]} wrap="wrap" gap={items === NAME_WORDS ? '2' : '1.5'}>
+        {/* Words, numbers, then letters: a row each, scrolling sideways, from
+            edge to edge of the sheet or dialog. */}
+        <VStack role="group" aria-label="Add to the name" align="stretch" spacing="2" mx="-6">
+          {[NAME_WORDS, NAME_NUMBERS, NAME_LETTERS].map((items) => (
+            <Box key={items[0]} overflowX="auto" sx={scrollRow}>
+              <Flex gap="1.5" minW="max-content" pl="6" pr={FADE_WIDTH}>
                 {chips(items)}
               </Flex>
-            ),
-          )}
+            </Box>
+          ))}
         </VStack>
       </VStack>
     </Sheet>
