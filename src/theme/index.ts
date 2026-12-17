@@ -185,6 +185,22 @@ const disabledFilled = { bg: DISABLED_FILL, color: DISABLED_LABEL, borderColor: 
  * and an `edge`: a 1px stroke a small step from the fill, so every button is
  * drawn the same way, stroke and shadow.
  */
+/** No fill, a light outline and state layers: quiet buttons and suggestion chips. */
+const outlined = (label: string) => ({
+  bg: 'transparent',
+  color: label,
+  border: '1px',
+  borderColor: 'm3.outlineVariant',
+  '@media (hover: hover)': {
+    _hover: {
+      bg: stateLayer('m3.onSurfaceVariant', 'transparent', 8),
+      _disabled: { bg: 'transparent' },
+    },
+  },
+  _active: { bg: stateLayer('m3.onSurfaceVariant', 'transparent', 10) },
+  _disabled: { bg: 'transparent', color: DISABLED_LABEL, borderColor: stateLayer('m3.onSurface', 'transparent', 12) },
+});
+
 const filled = (base: string, on: string, edge?: string) => ({
   bg: base,
   ...(edge && { border: '1px solid', borderColor: edge }),
@@ -426,20 +442,11 @@ const components = {
         borderColor: 'hairline.strong',
         boxShadow: 'raised',
       },
-      quiet: {
-        bg: 'transparent',
-        color: 'm3.onSurfaceVariant',
-        border: '1px',
-        borderColor: 'm3.outlineVariant',
-        '@media (hover: hover)': {
-          _hover: {
-            bg: stateLayer('m3.onSurfaceVariant', 'transparent', 8),
-            _disabled: { bg: 'transparent' },
-          },
-        },
-        _active: { bg: stateLayer('m3.onSurfaceVariant', 'transparent', 10) },
-        _disabled: { bg: 'transparent', color: DISABLED_LABEL, borderColor: stateLayer('m3.onSurface', 'transparent', 12) },
-      },
+      quiet: outlined('m3.onSurfaceVariant'),
+      // Material's suggestion chip: quiet's outline and state layers, with the
+      // label at full strength, as it's content to pick, not a lesser action.
+      // The quick-add words under a loop's name.
+      suggestion: outlined('m3.onSurface'),
       // Material's standard icon button: the icon alone, no fill, stroke or
       // shadow, with state layers. Header actions such as Share.
       standard: {
