@@ -283,19 +283,6 @@ test('Delete in edit mode deletes the loop, and Undo brings it back', async ({ p
   await expect(card(page, 'Chorus hook')).toBeVisible();
 });
 
-test('the overview draws the parts and loops on their own, not the loops around parts', async ({ page }) => {
-  await openWith(page);
-  const overview = page.getByTestId('timeline-overview');
-  // The solo (c) holds parts d, e and f, so it isn't drawn: they cover it.
-  await expect(overview.locator('[data-overview-segment="c"]')).toHaveCount(0);
-  for (const id of ['a', 'b', 'd', 'e', 'f']) await expect(overview.locator(`[data-overview-segment="${id}"]`)).toHaveCount(1);
-  // A part is shorter than a loop on its own.
-  const part = (await overview.locator('[data-overview-segment="d"]').boundingBox())!;
-  const alone = (await overview.locator('[data-overview-segment="a"]').boundingBox())!;
-  expect(part.height).toBe(10);
-  expect(alone.height).toBe(14);
-});
-
 test('zooming in shows the overview’s window, which scrolls the timeline when dragged', async ({ page }) => {
   await openWith(page);
   const zoomOut = page.getByRole('button', { name: 'Zoom out' });

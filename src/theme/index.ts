@@ -58,9 +58,6 @@ const semanticTokens = {
     'edge.inverse': { default: 'color-mix(in srgb, #1F1E1C 10%, var(--chakra-colors-bg-panel))' },
     // The wash over the panel, as a solid colour.
     'wash.solid': { default: '#F2F1EE', _dark: '#1B1B1E' },
-    // The timeline's overview bar: a raised panel, whiter than the page, with its own edge.
-    'overview.bg': { default: '#FFFFFF', _dark: '#1F2023' },
-    'overview.edge': { default: '#E6E5E0', _dark: '#2C2E32' },
     tick: { default: 'rgba(31, 30, 28, 0.18)', _dark: 'rgba(255, 255, 255, 0.14)' },
     'ink.hover': { default: '#2B2C30' },
     'ink.active': { default: '#3A3B40' },
