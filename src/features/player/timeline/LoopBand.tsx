@@ -15,7 +15,8 @@ interface LoopBandProps {
   /** The saved loops in start-time order, coloured. */
   loops: TimelineLoop[];
   /** The colour of the loop being edited. */
-  draftColor: string;
+  /** The family hue of the loop being edited. */
+  draftHue: number;
   duration: number;
   /** The edit row's buttons. */
   buttonSize: ButtonSize;
@@ -38,7 +39,7 @@ const LoopBand = ({
   session,
   state,
   loops,
-  draftColor,
+  draftHue,
   duration,
   buttonSize,
   wide,
@@ -86,10 +87,10 @@ const LoopBand = ({
           loops={loops}
           selectedId={selectedId}
           edit={edit}
-          draftColor={draftColor}
+          draftHue={draftHue}
         />
       </Flex>
-      <TimelineOverview view={view} loops={loops} selectedId={selectedId} edit={edit} draftColor={draftColor} />
+      <TimelineOverview view={view} loops={loops} selectedId={selectedId} edit={edit} />
       {edit && (
         <LoopEditActions
           canDelete={edit.sectionId !== null}

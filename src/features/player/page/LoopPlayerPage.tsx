@@ -4,7 +4,8 @@ import { Info, Pause, Play, SkipBack } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../../components/ConnectedButtonGroup';
 import ActionBanner from '../../../components/ActionBanner';
 import MorphButton from '../../../components/MorphButton';
-import { loopColorVar } from '../../../theme/loopColors';
+import { loopInk } from '../../../theme/loopColors';
+import { loopFamilies } from '../loopFamilies';
 import { SPRING_DURATION, SPRING_EASING } from '../../../theme/motion';
 import type { ButtonSize } from '../../../theme/shape';
 import { formatLoopRange } from '../../../utils/formatTime';
@@ -86,14 +87,27 @@ const LoopPlayerPage = ({
   const buttonSize: ButtonSize = compact ? 'md' : 'lg';
   const { edit, selectedId } = state;
 
-  // A loop's colour comes from its place in start-time order; a new loop takes the next one.
-  const loops = useMemo<TimelineLoop[]>(
-    () => outerFirst(sections).map((section, index) => ({ ...section, color: loopColorVar(index) })),
-    [sections],
-  );
-  const draftColor = edit
-    ? (loops.find((loop) => loop.id === edit.sectionId)?.color ?? loopColorVar(loops.length))
-    : loopColorVar(0);
+  // Loops are coloured by family (loopFamilies), worked out again whenever
+  // the saved loops change.
+  const loops = useMemo<TimelineLoop[]>(() => {
+    const ordered = outerFirst(sections);
+    const families = loopFamilies(ordered);
+    return ordered.map((section) => {
+      const family = families.get(section.id)!;
+      return { ...section, family, color: loopInk(family.hue) };
+    });
+  }, [sections]);
+  // The loop being edited takes the family it would join where it is now, so
+  // its colour shows which loop it's inside. The others keep their saved
+  // families, so they don't change colour under a drag.
+  const draftStart = edit?.draft.start_time;
+  const draftEnd = edit?.draft.end_time;
+  const draftHue = useMemo(() => {
+    if (draftStart === undefined || draftEnd === undefined) return loops[0]?.family.hue ?? 0;
+    const others = loops.filter((loop) => loop.id !== edit?.sectionId);
+    return loopFamilies([...others, { id: '\u0000draft', start_time: draftStart, end_time: draftEnd }]).get('\u0000draft')!.hue;
+  }, [loops, edit?.sectionId, draftStart, draftEnd]);
+  const draftColor = loopInk(draftHue);
 
   // Space plays and pauses; in view mode, the arrow keys step through Full track and the loops.
   useEffect(() => {
@@ -260,7 +274,7 @@ const LoopPlayerPage = ({
             session={session}
             state={state}
             loops={loops}
-            draftColor={draftColor}
+            draftHue={draftHue}
             duration={duration}
             buttonSize={buttonSize}
             wide={wide}

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { Box, Flex, Icon, IconButton } from '@chakra-ui/react';
 import { MagnifyingGlassMinus, MagnifyingGlassPlus } from '@phosphor-icons/react';
+import { loopFill } from '../../../theme/loopColors';
+import { loopFamilies, type LoopRole } from '../loopFamilies';
 import type { EditSession } from '../loopSession';
-import { tint, type TimelineLoop } from './LoopTimeline';
-import { MAX_ZOOM_LEVEL, loopDepths, timeToX, xToTime } from './timelineGeometry';
+import type { TimelineLoop } from './LoopTimeline';
+import { MAX_ZOOM_LEVEL, timeToX, xToTime } from './timelineGeometry';
 import { onScrollFrame } from './onScrollFrame';
 import type { TimelineView } from './useTimelineView';
 
@@ -12,28 +14,35 @@ interface TimelineOverviewProps {
   loops: TimelineLoop[];
   selectedId: string | null;
   edit: EditSession | null;
-  draftColor: string;
 }
 
-// Unmarked loops at 80% of their colour: the least that keeps every loop colour at 3:1 against the bar, light and dark.
-const MARK_STRENGTH = 80;
+/** A segment's shape: a standalone loop stands taller than a part of a longer one. */
+const SEGMENT_SHAPE: Record<Exclude<LoopRole, 'parent'>, { height: number; radius: number }> = {
+  standalone: { height: 14, radius: 5 },
+  child: { height: 10, radius: 3 },
+};
 
 /**
- * A mark's height by how deeply it's nested, as the timeline insets its
- * blocks: a solo stands out above and below its parts. Six pixels is the
- * least that still reads as a shape.
+ * A segment's colour: its family's hue, never more saturated than the
+ * timeline. The selected one in full; every second part of a family a
+ * little stronger than the rest.
  */
-const MARK_HEIGHTS = [16, 10, 6, 6];
+const segmentColor = (hue: number, { selected, alt }: { selected: boolean; alt: boolean }) =>
+  loopFill(hue, selected ? 1 : alt ? 0.55 : 0.38);
+
+/** The window's inset from the bar's edge, and so its radius: the bar's 12px less the inset. */
+const WINDOW_INSET_PX = 3;
 
 /**
  * The whole song in miniature, which doubles as the timeline's scroll bar:
- * the loops as marks in their colours, shorter the more deeply they're nested
- * (the selected or edited one at full strength, with a ring), and a
- * window over the part the timeline shows. Drag the window, or press
+ * the loops as segments in their families' hues (parents are left out, as
+ * their parts cover them; a part is shorter than a loop on its own), the
+ * selected one at full strength and the edited one in ink, and a window
+ * over the part the timeline shows. Drag the window, or press
  * anywhere on the bar, to scroll there. Zoom out and in sit at either end.
  * Zoomed all the way out the timeline shows everything, so there's no window.
  */
-const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: TimelineOverviewProps) => {
+const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewProps) => {
   const { scale, level, scroller } = view;
   const barRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
@@ -89,14 +98,43 @@ const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: Timelin
     view.handsOn();
   };
 
-  const others = useMemo(() => (edit ? loops.filter((loop) => loop.id !== edit.sectionId) : loops), [loops, edit]);
-  const draft = edit ? { ...edit.draft, id: 'draft', color: draftColor } : null;
-  const marks = draft ? [...others, draft] : others;
-  const isMarked = (id: string) => (edit ? id === 'draft' : id === selectedId);
-  // The same depths as the timeline: the other loops keep theirs while a draft
-  // moves, and the draft takes the depth it would have if saved.
-  const depths = useMemo(() => loopDepths(others), [others]);
-  const depthOf = (id: string) => (draft && id === 'draft' ? (loopDepths([...others, draft]).get('draft') ?? 0) : (depths.get(id) ?? 0));
+  // Parents aren't drawn: their parts already cover them. While editing,
+  // the edited loop is drawn as its draft, in the shape of the role it
+  // would have where it is now.
+  const others = useMemo(
+    () => loops.filter((loop) => loop.family.role !== 'parent' && loop.id !== edit?.sectionId),
+    [loops, edit?.sectionId],
+  );
+  const draftStart = edit?.draft.start_time;
+  const draftEnd = edit?.draft.end_time;
+  const draftRole = useMemo(() => {
+    if (draftStart === undefined || draftEnd === undefined) return null;
+    const rest = loops.filter((loop) => loop.id !== edit?.sectionId);
+    return loopFamilies([...rest, { id: '\u0000draft', start_time: draftStart, end_time: draftEnd }]).get('\u0000draft')!.role === 'child'
+      ? 'child'
+      : 'standalone';
+  }, [loops, edit?.sectionId, draftStart, draftEnd]);
+  const segment = (key: string, start: number, end: number, shape: (typeof SEGMENT_SHAPE)[keyof typeof SEGMENT_SHAPE], color: string, zIndex: number) => (
+    <Box
+      key={key}
+      data-overview-segment={key}
+      aria-hidden
+      position="absolute"
+      top="50%"
+      minW="4px"
+      pointerEvents="none"
+      transition="background-color 200ms"
+      style={{
+        left: `${(start / duration) * 100}%`,
+        width: `${((end - start) / duration) * 100}%`,
+        height: `${shape.height}px`,
+        marginTop: `${-shape.height / 2}px`,
+        borderRadius: `${shape.radius}px`,
+        backgroundColor: color,
+        zIndex,
+      }}
+    />
+  );
 
   return (
     <Flex align="center" gap="6px" px="4" flex="none">
@@ -121,10 +159,11 @@ const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: Timelin
         data-testid="timeline-overview"
         position="relative"
         flex="1"
-        h="36px"
-        borderRadius="m3.large"
+        h="44px"
+        borderRadius="12px"
         border="1px solid"
-        borderColor="hairline.strong"
+        borderColor="overview.edge"
+        bg="overview.bg"
         boxShadow="raised"
         overflow="hidden"
         cursor={zoomedOut ? 'default' : 'pointer'}
@@ -136,42 +175,23 @@ const TimelineOverview = ({ view, loops, selectedId, edit, draftColor }: Timelin
         onKeyDown={onKeyDown}
       >
         {duration > 0 &&
-          marks.map((loop) => {
-            const marked = isMarked(loop.id);
-            const depth = depthOf(loop.id);
-            const height = MARK_HEIGHTS[Math.min(depth, MARK_HEIGHTS.length - 1)]!;
-            return (
-              <Box
-                key={loop.id}
-                aria-hidden
-                position="absolute"
-                top="50%"
-                minW="4px"
-                borderRadius="m3.full"
-                pointerEvents="none"
-                style={{
-                  left: `${(loop.start_time / duration) * 100}%`,
-                  width: `${((loop.end_time - loop.start_time) / duration) * 100}%`,
-                  height: `${height}px`,
-                  marginTop: `${-height / 2}px`,
-                  backgroundColor: marked ? loop.color : tint(loop.color, MARK_STRENGTH),
-                  // Selection is colour and a ring in the panel's colour, not
-                  // height: height says how deeply a loop is nested.
-                  boxShadow: marked ? '0 0 0 1.5px var(--chakra-colors-m3-surface)' : undefined,
-                  // Parts in front of the loops they're in; the draft on top.
-                  zIndex: loop.id === 'draft' ? 10 : depth,
-                }}
-              />
-            );
+          others.map((loop) => {
+            const { hue, role, alt } = loop.family;
+            const selected = !edit && loop.id === selectedId;
+            // Parts in front of the loops around them; the selected one in front of all.
+            return segment(loop.id, loop.start_time, loop.end_time, SEGMENT_SHAPE[role === 'child' ? 'child' : 'standalone'], segmentColor(hue, { selected, alt }), selected ? 3 : role === 'child' ? 2 : 1);
           })}
+        {duration > 0 && edit && draftRole &&
+          // The loop being edited, as a selected segment, but in ink rather than a hue.
+          segment('draft', edit.draft.start_time, edit.draft.end_time, SEGMENT_SHAPE[draftRole], 'var(--chakra-colors-m3-onSurface)', 4)}
         <Box
           ref={windowRef}
           data-testid="overview-window"
           position="absolute"
-          top="0"
-          bottom="0"
+          top={`${WINDOW_INSET_PX}px`}
+          bottom={`${WINDOW_INSET_PX}px`}
           minW="22px"
-          borderRadius="m3.large"
+          borderRadius={`${12 - WINDOW_INSET_PX}px`}
           border="1.5px solid"
           borderColor="m3.onSurface"
           bg="color-mix(in srgb, var(--chakra-colors-m3-onSurface) 5%, transparent)"

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { toCSSVar } from '@chakra-ui/react';
 import { TUNED, buildTokens } from '../../scripts/m3-tokens/scheme.mjs';
 import { M3_SOURCES, m3Dark, m3Light } from './m3Tokens';
-import { LOOP_COLORS, loopColorToken, loopColorVar } from './loopColors';
+import { FAMILY_HUES, LOOP_INK_LIGHTNESS } from './loopColors';
 import { theme } from './index';
 
 /** WCAG relative luminance of a hex colour. */
@@ -56,7 +55,6 @@ describe('Material 3 colour tokens', () => {
     const tokens = theme.semanticTokens.colors as Record<string, { default: string; _dark: string }>;
     expect(tokens['m3.primary']).toEqual({ default: m3Light.primary, _dark: m3Dark.primary });
     expect(tokens['m3.surfaceContainer']).toEqual({ default: m3Light.surfaceContainer, _dark: m3Dark.surfaceContainer });
-    expect(tokens['loop.2']).toEqual({ default: LOOP_COLORS[2].light, _dark: LOOP_COLORS[2].dark });
   });
 
   it('keep text readable on its fills', () => {
@@ -71,31 +69,27 @@ describe('Material 3 colour tokens', () => {
   });
 });
 
-describe('loop colours', () => {
-  it('stand out from the page and the band', () => {
-    // WCAG's 3:1 for shapes: a loop's edge and its card's dot.
-    for (const color of LOOP_COLORS) {
-      expect(contrast(color.light, m3Light.surface)).toBeGreaterThanOrEqual(3);
-      expect(contrast(color.light, m3Light.surfaceContainer)).toBeGreaterThanOrEqual(3);
-      expect(contrast(color.dark, m3Dark.surface)).toBeGreaterThanOrEqual(3);
-      expect(contrast(color.dark, m3Dark.surfaceContainer)).toBeGreaterThanOrEqual(3);
+/** hsl(h s% l%) as hex, for the contrast check. */
+const hslHex = (h: number, s: number, l: number) => {
+  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+  const channel = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const value = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(value * 255).toString(16).padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+};
+
+describe('loop family colours', () => {
+  it('as solid marks, stand out from the page in either colour mode', () => {
+    // WCAG's 3:1 for shapes: a card's square, the edited loop's handles.
+    for (const hue of FAMILY_HUES) {
+      const light = hslHex(hue, 70, LOOP_INK_LIGHTNESS.light);
+      const dark = hslHex(hue, 70, LOOP_INK_LIGHTNESS.dark);
+      expect(contrast(light, m3Light.surface), `hue ${hue}, light`).toBeGreaterThanOrEqual(3);
+      expect(contrast(light, m3Light.surfaceContainer), `hue ${hue}, light`).toBeGreaterThanOrEqual(3);
+      expect(contrast(dark, m3Dark.surface), `hue ${hue}, dark`).toBeGreaterThanOrEqual(3);
+      expect(contrast(dark, m3Dark.surfaceContainer), `hue ${hue}, dark`).toBeGreaterThanOrEqual(3);
     }
-  });
-});
-
-describe('loopColorToken', () => {
-  it('picks by position and goes round again after six', () => {
-    expect(loopColorToken(0)).toBe('loop.0');
-    expect(loopColorToken(5)).toBe('loop.5');
-    expect(loopColorToken(6)).toBe('loop.0');
-    expect(loopColorToken(13)).toBe('loop.1');
-  });
-});
-
-describe('loopColorVar', () => {
-  it('names the CSS variable Chakra makes for the loop colour', () => {
-    const cssMap = toCSSVar(theme).__cssMap as Record<string, { varRef: string }>;
-    expect(loopColorVar(2)).toBe(cssMap['colors.loop.2']!.varRef);
-    expect(loopColorVar(8)).toBe(cssMap['colors.loop.2']!.varRef);
   });
 });

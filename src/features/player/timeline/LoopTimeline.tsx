@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Box } from '@chakra-ui/react';
+import { loopInk } from '../../../theme/loopColors';
 import { SPRING_DURATION, SPRING_EASING } from '../../../theme/motion';
 import { formatClock } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
+import type { LoopFamily } from '../loopFamilies';
 import type { EditSession, LoopSession } from '../loopSession';
 import type { PlayerController } from '../playerController';
 import {
@@ -19,11 +21,13 @@ import {
   xToTime,
   type DragResult,
 } from './timelineGeometry';
+import { loopBlockStyle } from './loopStyles';
 import { onScrollFrame } from './onScrollFrame';
 import type { TimelineView } from './useTimelineView';
 
 /** A saved loop with the CSS colour it's drawn in. */
-export type TimelineLoop = Section & { color: string };
+/** A saved loop, with its family (loopFamilies) and that family's solid colour, for marks such as a card's square. */
+export type TimelineLoop = Section & { color: string; family: LoopFamily };
 
 interface LoopTimelineProps {
   view: TimelineView;
@@ -33,8 +37,8 @@ interface LoopTimelineProps {
   loops: TimelineLoop[];
   selectedId: string | null;
   edit: EditSession | null;
-  /** The colour of the loop being edited. */
-  draftColor: string;
+  /** The family hue of the loop being edited. */
+  draftHue: number;
 }
 
 // Room above the loops for the time bubbles, and below them for the ruler's labels.
@@ -67,7 +71,8 @@ type Press = { pointerId: number; x: number; y: number; scrollLeft: number };
  * While a loop is edited, its handles and body can be dragged, snapping to the
  * other loops' edges and the song's ends; the other loops fade back.
  */
-const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draftColor }: LoopTimelineProps) => {
+const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draftHue }: LoopTimelineProps) => {
+  const draftColor = loopInk(draftHue);
   const { scale, level, width, scroller } = view;
   const wrapperRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -79,6 +84,8 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   const [activeHandle, setActiveHandle] = useState<Drag['handle'] | null>(null);
   const [snappedTo, setSnappedTo] = useState<number | null>(null);
   const [tiles, setTiles] = useState({ first: 0, last: 0 });
+  // The loop under a mouse pointer, whose edge darkens.
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const pps = scale ? pxPerSec(scale, level) : 1;
   const scrub = session.scrubRange();
@@ -265,10 +272,22 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
     requestAnimationFrame(step);
   };
 
+  /** The loop a tap at this point would pick, in view mode (see hitLoop). */
+  const loopAt = (clientX: number, clientY: number) => {
+    const band = bandRef.current?.getBoundingClientRect();
+    if (edit || !band || !scale) return null;
+    return hitLoop({ time: timeAt(clientX), y: clientY - band.top }, { loops, bandHeight: band.height, selectedId, pxPerSecond: pps, depths });
+  };
+
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (drag.current && drag.current.pointerId === event.pointerId) {
       dragTo.current(event.clientX);
       return;
+    }
+    // A mouse over a loop darkens its edge: the loop a click there would pick.
+    if (event.pointerType === 'mouse' && !press.current) {
+      const id = loopAt(event.clientX, event.clientY)?.id ?? null;
+      if (id !== hoveredId) setHoveredId(id);
     }
     const pressed = press.current;
     if (pressed && pressed.pointerId === event.pointerId) {
@@ -298,11 +317,7 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
     // A swipe that scrolled the track isn't a tap, even if the finger came back.
     if (Math.abs((scroller?.scrollLeft ?? 0) - pressed.scrollLeft) > 2) return;
     const time = timeAt(event.clientX);
-    const band = bandRef.current?.getBoundingClientRect();
-    const hit =
-      !edit && band
-        ? hitLoop({ time, y: event.clientY - band.top }, { loops, bandHeight: band.height, selectedId, pxPerSecond: pps, depths })
-        : null;
+    const hit = loopAt(event.clientX, event.clientY);
     session.tapTimeline(time, hit ? (loops.find((loop) => loop.id === hit.id) ?? null) : null);
   };
 
@@ -390,6 +405,7 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
+          onPointerLeave={() => setHoveredId(null)}
         >
           {scale && (
             <Ruler first={tiles.first} last={tiles.last} width={width} scale={scale} level={level} pps={pps} />
@@ -398,7 +414,10 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
             {scale &&
               others.map((loop) => {
                 const depth = depths.get(loop.id) ?? 0;
-                const selected = !edit && loop.id === selectedId;
+                const colors = loopBlockStyle(loop.family, {
+                  selected: !edit && loop.id === selectedId,
+                  hovered: !edit && loop.id === hoveredId,
+                });
                 return (
                   <Box
                     key={loop.id}
@@ -411,12 +430,11 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
                     borderRadius="m3.medium"
                     pointerEvents="none"
                     opacity={edit ? 0.4 : 1}
-                    transition="background-color 0.2s, opacity 0.2s"
-                    style={{
-                      ...block(loop),
-                      backgroundColor: tint(loop.color, selected ? 16 : 10),
-                      boxShadow: `${selected ? `inset 0 0 0 1.5px ${loop.color}` : `inset 0 0 0 1px ${tint(loop.color, 80)}`}, var(--chakra-shadows-segment)`,
-                    }}
+                    borderStyle="solid"
+                    boxShadow="segment"
+                    // Translucent, so the ticks show through.
+                    transition="background-color 200ms, border-color 200ms, opacity 200ms"
+                    style={{ ...block(loop), ...colors }}
                   />
                 );
               })}
@@ -431,7 +449,9 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
                 borderRadius="m3.medium"
                 cursor={activeHandle === 'body' ? 'grabbing' : 'grab'}
                 sx={{ touchAction: 'none' }}
-                style={{ ...block(edit.draft), backgroundColor: tint(draftColor, 34) }}
+                borderStyle="solid"
+                // Drawn as the selected loop is, in the family it would join.
+                style={{ ...block(edit.draft), ...loopBlockStyle({ hue: draftHue, role: 'child', alt: false }, { selected: true }) }}
               >
                 {(['start', 'end'] as const).map((handle) => (
                   <Handle

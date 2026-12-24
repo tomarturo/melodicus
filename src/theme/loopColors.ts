@@ -1,24 +1,33 @@
 /**
- * The six loop colours, from the loop player prototype, chosen to stay
- * distinct from each other, and from the purple primary, on the tonal band in
- * light and dark.
- * A loop's colour comes from its place in start-time order, so loops don't
- * store one.
+ * Loops are coloured by family (features/player/loopFamilies.ts): every loop
+ * in a family shares one hue; fill, edge and opacity say how it's nested and
+ * whether it's selected. The hues, for the families' roots in start-time
+ * order: blue, rose, green, amber, purple, teal.
  */
-export const LOOP_COLORS = [
-  { light: '#3B5BDB', dark: '#91A7FF' }, // blue
-  { light: '#C2255C', dark: '#FAA2C1' }, // pink
-  { light: '#0B7285', dark: '#66D9E8' }, // teal
-  { light: '#D9480F', dark: '#FFA94D' }, // orange
-  // Green, at the same tones as the others: the prototype's violet here was
-  // nearly the purple primary, so a violet loop looked like the + tile.
-  { light: '#257729', dark: '#8BD283' }, // green
-  { light: '#8F5D00', dark: '#FFD43B' }, // amber
-] as const;
+export const FAMILY_HUES = [228, 345, 150, 35, 280, 190] as const;
 
-/** The theme token for the loop at this position in start-time order (loop.0 to loop.5, then round again). */
-export const loopColorToken = (index: number): string =>
-  `loop.${((index % LOOP_COLORS.length) + LOOP_COLORS.length) % LOOP_COLORS.length}`;
+/**
+ * A loop's translucent fill on the timeline, at `alpha`. Translucent on
+ * purpose, so the ticks show through, and the same in light and dark.
+ */
+export const loopFill = (hue: number, alpha: number) => `hsl(${hue} 70% 55% / ${alpha})`;
 
-/** The CSS colour for the loop at this position, for styles Chakra doesn't resolve itself (color-mix, inline styles). */
-export const loopColorVar = (index: number): string => `var(--chakra-colors-${loopColorToken(index).replace('.', '-')})`;
+/** A loop's edge on the timeline, at rest. */
+export const loopEdge = (hue: number) => `hsl(${hue} 55% 55% / 0.45)`;
+
+/** A loop's edge under the pointer. */
+export const loopEdgeHover = (hue: number) => `hsl(${hue} 60% 50% / 0.9)`;
+
+/** The selected loop's edge, the only one at full saturation. */
+export const loopEdgeSelected = (hue: number) => `hsl(${hue} 70% 50%)`;
+
+/**
+ * The family's colour as a solid mark: a card's square, the edited loop's
+ * handles, the minimap. Its lightness, --loop-ink-l, is set per colour mode
+ * (35% light, 65% dark), so every hue keeps WCAG's 3:1 for shapes on the
+ * page in either.
+ */
+export const loopInk = (hue: number) => `hsl(${hue} 70% var(--loop-ink-l))`;
+
+/** The lightness of loopInk in each colour mode. */
+export const LOOP_INK_LIGHTNESS = { light: 35, dark: 65 } as const;

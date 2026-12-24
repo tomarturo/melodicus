@@ -90,7 +90,8 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
     <>
       <LoopCard
         id={FULL_TRACK}
-        color="var(--chakra-colors-m3-onSurfaceVariant)"
+        // Full track has no family: it's drawn in the ink colour.
+        color="var(--chakra-colors-m3-onSurface)"
         name="Full track"
         icon
         range={['0:00', clock(duration)]}
