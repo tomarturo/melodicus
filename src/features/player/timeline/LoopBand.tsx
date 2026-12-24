@@ -1,12 +1,12 @@
-import { useEffect } from "react";
-import { Flex } from "@chakra-ui/react";
-import type { ButtonSize } from "../../../theme/shape";
-import type { LoopSession, LoopSessionState } from "../loopSession";
-import type { PlayerController } from "../playerController";
-import LoopEditActions from "./LoopEditActions";
-import LoopTimeline, { type TimelineLoop } from "./LoopTimeline";
-import TimelineOverview from "./TimelineOverview";
-import { useTimelineView } from "./useTimelineView";
+import { useEffect } from 'react';
+import { Flex } from '@chakra-ui/react';
+import type { ButtonSize } from '../../../theme/shape';
+import type { LoopSession, LoopSessionState } from '../loopSession';
+import type { PlayerController } from '../playerController';
+import LoopEditActions from './LoopEditActions';
+import LoopTimeline, { type TimelineLoop } from './LoopTimeline';
+import TimelineOverview from './TimelineOverview';
+import { useTimelineView } from './useTimelineView';
 
 interface LoopBandProps {
   controller: PlayerController;
@@ -60,10 +60,10 @@ const LoopBand = ({
   useEffect(() => {
     if (!edit) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) onCancel();
+      if (event.key === 'Escape' && !event.defaultPrevented) onCancel();
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [edit, onCancel]);
 
   return (
@@ -74,15 +74,10 @@ const LoopBand = ({
       gap="6px"
       pt="1"
       pb="3"
-      flex={wide ? "none" : "1 1 auto"}
+      flex={wide ? 'none' : '1 1 auto'}
       minH="0"
     >
-      <Flex
-        {...(wide
-          ? { h: "clamp(220px, 32vh, 340px)", flex: "none" }
-          : { flex: "1 1 190px", minH: "96px" })}
-        direction="column"
-      >
+      <Flex {...(wide ? { h: 'clamp(220px, 32vh, 340px)', flex: 'none' } : { flex: '1 1 190px', minH: '96px' })} direction="column">
         <LoopTimeline
           view={view}
           controller={controller}
@@ -99,11 +94,7 @@ const LoopBand = ({
         selectedId={selectedId}
         edit={edit}
         // Plays the loop, and zooms in to it: already selected, it only zooms.
-        onPickLoop={(loop) =>
-          loop.id === selectedId
-            ? view.focus(loop)
-            : session.select(loop, "overview")
-        }
+        onPickLoop={(loop) => (loop.id === selectedId ? view.focus(loop) : session.select(loop, 'overview'))}
       />
       {edit && (
         <LoopEditActions

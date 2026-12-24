@@ -283,15 +283,15 @@ test('Delete in edit mode deletes the loop, and Undo brings it back', async ({ p
   await expect(card(page, 'Chorus hook')).toBeVisible();
 });
 
-test('zoomed all the way out, a tap on the overview zooms in: onto the loop there, which plays, or onto that point', async ({ page }) => {
+test('zoomed all the way out, a tap on the overview zooms in: onto the outermost loop there, which plays, or onto that point', async ({ page }) => {
   await openWith(page);
   const zoomOut = page.getByRole('button', { name: 'Zoom out' });
   await expect(zoomOut).toBeDisabled();
   const bar = (await page.getByTestId('timeline-overview').boundingBox())!;
-  // The song is 3:30; 2:26 is inside Solo pt 2, the innermost loop there.
+  // The song is 3:30; 2:26 is in Solo pt 2, inside Guitar solo: the solo is picked, not its part.
   const at = (seconds: number) => ({ x: bar.x + (seconds / 210) * bar.width, y: bar.y + bar.height / 2 });
   await page.mouse.click(at(146).x, at(146).y);
-  await expect(selected(page)).toHaveText('Solo pt 2');
+  await expect(selected(page)).toHaveText('Guitar solo');
   await expect(zoomOut).toBeEnabled();
   await expect(page.getByTestId('overview-window')).toBeVisible();
 
