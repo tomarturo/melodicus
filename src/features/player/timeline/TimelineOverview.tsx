@@ -126,10 +126,10 @@ const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewPro
         position="relative"
         flex="1"
         h="36px"
-        borderRadius="m3.large"
+        // The loop blocks' and the band's corners, and flat: a border, no shadow.
+        borderRadius="m3.medium"
         border="1px solid"
         borderColor="hairline.strong"
-        boxShadow="raised"
         overflow="hidden"
         cursor={zoomedOut ? 'default' : 'pointer'}
         sx={{ touchAction: 'none', '&:focus-visible': { outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '2px' } }}
@@ -176,7 +176,8 @@ const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewPro
           top="0"
           bottom="0"
           minW="22px"
-          borderRadius="m3.large"
+          // Inside the bar's 1px border, so 1px tighter than its corners.
+          borderRadius="calc(var(--chakra-radii-m3-medium) - 1px)"
           border="1.5px solid"
           borderColor="m3.onSurface"
           bg="color-mix(in srgb, var(--chakra-colors-m3-onSurface) 5%, transparent)"
