@@ -74,7 +74,7 @@ export type LoopSessionEvent =
   | { type: 'edit_cancel_undo' };
 
 /** Where a selection came from: a card (or the arrow keys, which step through the cards) or the timeline. */
-export type SelectSource = 'card' | 'timeline';
+export type SelectSource = 'card' | 'timeline' | 'overview';
 
 export type LoopSessionReporter = (event: LoopSessionEvent) => void;
 

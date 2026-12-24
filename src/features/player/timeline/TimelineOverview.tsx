@@ -1,26 +1,47 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { Box, Flex, Icon, IconButton } from '@chakra-ui/react';
-import { MagnifyingGlassMinus, MagnifyingGlassPlus } from '@phosphor-icons/react';
-import type { EditSession } from '../loopSession';
-import { loopFill } from '../../../theme/loopColors';
-import type { TimelineLoop } from './LoopTimeline';
-import { MAX_ZOOM_LEVEL, loopDepths, timeToX, xToTime } from './timelineGeometry';
-import { onScrollFrame } from './onScrollFrame';
-import type { TimelineView } from './useTimelineView';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
+import { Box, Flex, Icon, IconButton } from "@chakra-ui/react";
+import {
+  MagnifyingGlassMinus,
+  MagnifyingGlassPlus,
+} from "@phosphor-icons/react";
+import type { EditSession } from "../loopSession";
+import { loopFill } from "../../../theme/loopColors";
+import type { TimelineLoop } from "./LoopTimeline";
+import {
+  MAX_ZOOM_LEVEL,
+  loopAtTime,
+  loopDepths,
+  timeToX,
+  xToTime,
+} from "./timelineGeometry";
+import { onScrollFrame } from "./onScrollFrame";
+import type { TimelineView } from "./useTimelineView";
 
 interface TimelineOverviewProps {
   view: TimelineView;
   loops: TimelineLoop[];
   selectedId: string | null;
   edit: EditSession | null;
+  /** A tap on a loop's mark while zoomed all the way out: show and play that loop. */
+  onPickLoop: (loop: TimelineLoop) => void;
 }
+
+/** How near a mark, in pixels, a tap still lands on it. */
+const TAP_SLOP_PX = 8;
 
 /**
  * A mark's colour: its family's hue, never more saturated than the
  * timeline. The selected one in full; every second part of a family a
  * little stronger than the rest.
  */
-const markColor = ({ hue, alt }: TimelineLoop['family'], selected: boolean) => loopFill(hue, selected ? 1 : alt ? 0.55 : 0.38);
+const markColor = ({ hue, alt }: TimelineLoop["family"], selected: boolean) =>
+  loopFill(hue, selected ? 1 : alt ? 0.55 : 0.38);
 
 /**
  * A mark's height by how deeply it's nested, as the timeline insets its
@@ -35,9 +56,16 @@ const MARK_HEIGHTS = [16, 10, 6, 6];
  * (the selected one at full strength, the edited one in ink, with a ring), and a
  * window over the part the timeline shows. Drag the window, or press
  * anywhere on the bar, to scroll there. Zoom out and in sit at either end.
- * Zoomed all the way out the timeline shows everything, so there's no window.
+ * Zoomed all the way out the timeline shows everything, so there's no window:
+ * a tap there zooms in instead, onto the loop tapped, or onto that point.
  */
-const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewProps) => {
+const TimelineOverview = ({
+  view,
+  loops,
+  selectedId,
+  edit,
+  onPickLoop,
+}: TimelineOverviewProps) => {
   const { scale, level, scroller } = view;
   const barRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
@@ -52,10 +80,16 @@ const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewPro
       const element = windowRef.current;
       if (!element) return;
       const from = Math.max(0, xToTime(scroller.scrollLeft, scale, level));
-      const to = Math.min(scale.duration, xToTime(scroller.scrollLeft + scale.viewWidth, scale, level));
+      const to = Math.min(
+        scale.duration,
+        xToTime(scroller.scrollLeft + scale.viewWidth, scale, level),
+      );
       element.style.left = `${(from / scale.duration) * 100}%`;
       element.style.width = `${(Math.max(0, to - from) / scale.duration) * 100}%`;
-      barRef.current?.setAttribute('aria-valuenow', String(Math.round((from / scale.duration) * 100)));
+      barRef.current?.setAttribute(
+        "aria-valuenow",
+        String(Math.round((from / scale.duration) * 100)),
+      );
     };
     update();
     return onScrollFrame(scroller, update);
@@ -70,37 +104,89 @@ const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewPro
     view.handsOn();
   };
 
+  /** Zoomed all the way out: a tap picks the loop there, or zooms in on that point of the song. */
+  const zoomInAt = (clientX: number) => {
+    const bar = barRef.current?.getBoundingClientRect();
+    if (!bar || !scale || bar.width === 0) return;
+    const time = Math.min(
+      Math.max(((clientX - bar.left) / bar.width) * scale.duration, 0),
+      scale.duration,
+    );
+    const loop = edit
+      ? null
+      : loopAtTime(loops, time, (TAP_SLOP_PX / bar.width) * scale.duration);
+    if (loop) onPickLoop(loop);
+    else
+      view.zoomBy(1, { anchorTime: time, anchorOffset: scale.viewWidth / 2 });
+  };
+
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (zoomedOut) return;
+    if (zoomedOut) {
+      // A tap, on release, so a swipe across the bar doesn't count.
+      grab.current = null;
+      tapAt.current = { pointerId: event.pointerId, x: event.clientX };
+      return;
+    }
     event.preventDefault();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     const box = windowRef.current?.getBoundingClientRect();
     // Held by the window, it keeps its place under the finger; elsewhere, it jumps there.
-    const offset = box && event.clientX >= box.left && event.clientX <= box.right ? event.clientX - (box.left + box.width / 2) : 0;
+    const offset =
+      box && event.clientX >= box.left && event.clientX <= box.right
+        ? event.clientX - (box.left + box.width / 2)
+        : 0;
     grab.current = { pointerId: event.pointerId, offset };
     scrollTo(event.clientX, offset);
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (grab.current?.pointerId === event.pointerId) scrollTo(event.clientX, grab.current.offset);
+    if (grab.current?.pointerId === event.pointerId)
+      scrollTo(event.clientX, grab.current.offset);
+  };
+  const tapAt = useRef<{ pointerId: number; x: number } | null>(null);
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const tap = tapAt.current;
+    tapAt.current = null;
+    grab.current = null;
+    if (
+      tap &&
+      tap.pointerId === event.pointerId &&
+      Math.abs(event.clientX - tap.x) <= TAP_SLOP_PX
+    )
+      zoomInAt(event.clientX);
   };
   const onPointerEnd = () => {
     grab.current = null;
+    tapAt.current = null;
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!scroller || !scale || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    if (
+      !scroller ||
+      !scale ||
+      (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+    )
+      return;
     event.preventDefault();
-    scroller.scrollLeft += (event.key === 'ArrowLeft' ? -1 : 1) * scale.viewWidth * 0.25;
+    scroller.scrollLeft +=
+      (event.key === "ArrowLeft" ? -1 : 1) * scale.viewWidth * 0.25;
     view.handsOn();
   };
 
-  const others = useMemo(() => (edit ? loops.filter((loop) => loop.id !== edit.sectionId) : loops), [loops, edit]);
-  const draft = edit ? { ...edit.draft, id: 'draft' } : null;
-  const marks: (Pick<TimelineLoop, 'id' | 'start_time' | 'end_time'> & { family?: TimelineLoop['family'] })[] = draft ? [...others, draft] : others;
-  const isMarked = (id: string) => (edit ? id === 'draft' : id === selectedId);
+  const others = useMemo(
+    () => (edit ? loops.filter((loop) => loop.id !== edit.sectionId) : loops),
+    [loops, edit],
+  );
+  const draft = edit ? { ...edit.draft, id: "draft" } : null;
+  const marks: (Pick<TimelineLoop, "id" | "start_time" | "end_time"> & {
+    family?: TimelineLoop["family"];
+  })[] = draft ? [...others, draft] : others;
+  const isMarked = (id: string) => (edit ? id === "draft" : id === selectedId);
   // The same depths as the timeline: the other loops keep theirs while a draft
   // moves, and the draft takes the depth it would have if saved.
   const depths = useMemo(() => loopDepths(others), [others]);
-  const depthOf = (id: string) => (draft && id === 'draft' ? (loopDepths([...others, draft]).get('draft') ?? 0) : (depths.get(id) ?? 0));
+  const depthOf = (id: string) =>
+    draft && id === "draft"
+      ? (loopDepths([...others, draft]).get("draft") ?? 0)
+      : (depths.get(id) ?? 0);
 
   return (
     <Flex align="center" gap="6px" px="4" flex="none">
@@ -131,11 +217,18 @@ const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewPro
         border="1px solid"
         borderColor="hairline.strong"
         overflow="hidden"
-        cursor={zoomedOut ? 'default' : 'pointer'}
-        sx={{ touchAction: 'none', '&:focus-visible': { outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '2px' } }}
+        cursor={duration > 0 ? "pointer" : "default"}
+        sx={{
+          touchAction: "none",
+          "&:focus-visible": {
+            outline: "3px solid",
+            outlineColor: "m3.primary",
+            outlineOffset: "2px",
+          },
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={onPointerEnd}
+        onPointerUp={onPointerUp}
         onPointerCancel={onPointerEnd}
         onKeyDown={onKeyDown}
       >
@@ -143,7 +236,8 @@ const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewPro
           marks.map((loop) => {
             const marked = isMarked(loop.id);
             const depth = depthOf(loop.id);
-            const height = MARK_HEIGHTS[Math.min(depth, MARK_HEIGHTS.length - 1)]!;
+            const height =
+              MARK_HEIGHTS[Math.min(depth, MARK_HEIGHTS.length - 1)]!;
             return (
               <Box
                 key={loop.id}
@@ -159,12 +253,16 @@ const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewPro
                   height: `${height}px`,
                   marginTop: `${-height / 2}px`,
                   // The draft has no family yet: it's drawn in ink, as selected.
-                  backgroundColor: loop.family ? markColor(loop.family, marked) : 'var(--chakra-colors-m3-onSurface)',
+                  backgroundColor: loop.family
+                    ? markColor(loop.family, marked)
+                    : "var(--chakra-colors-m3-onSurface)",
                   // Selection is colour and a ring in the panel's colour, not
                   // height: height says how deeply a loop is nested.
-                  boxShadow: marked ? '0 0 0 1.5px var(--chakra-colors-m3-surface)' : undefined,
+                  boxShadow: marked
+                    ? "0 0 0 1.5px var(--chakra-colors-m3-surface)"
+                    : undefined,
                   // Parts in front of the loops they're in; the draft on top.
-                  zIndex: loop.id === 'draft' ? 10 : depth,
+                  zIndex: loop.id === "draft" ? 10 : depth,
                 }}
               />
             );
@@ -183,7 +281,7 @@ const TimelineOverview = ({ view, loops, selectedId, edit }: TimelineOverviewPro
           bg="color-mix(in srgb, var(--chakra-colors-m3-onSurface) 5%, transparent)"
           cursor="grab"
           zIndex={2}
-          visibility={zoomedOut ? 'hidden' : 'visible'}
+          visibility={zoomedOut ? "hidden" : "visible"}
         />
       </Box>
       <IconButton

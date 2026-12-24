@@ -283,6 +283,26 @@ test('Delete in edit mode deletes the loop, and Undo brings it back', async ({ p
   await expect(card(page, 'Chorus hook')).toBeVisible();
 });
 
+test('zoomed all the way out, a tap on the overview zooms in: onto the loop there, which plays, or onto that point', async ({ page }) => {
+  await openWith(page);
+  const zoomOut = page.getByRole('button', { name: 'Zoom out' });
+  await expect(zoomOut).toBeDisabled();
+  const bar = (await page.getByTestId('timeline-overview').boundingBox())!;
+  // The song is 3:30; 2:26 is inside Solo pt 2, the innermost loop there.
+  const at = (seconds: number) => ({ x: bar.x + (seconds / 210) * bar.width, y: bar.y + bar.height / 2 });
+  await page.mouse.click(at(146).x, at(146).y);
+  await expect(selected(page)).toHaveText('Solo pt 2');
+  await expect(zoomOut).toBeEnabled();
+  await expect(page.getByTestId('overview-window')).toBeVisible();
+
+  // Back out, then a tap where there's no loop just zooms in there.
+  await page.getByRole('button', { name: 'Full track' }).click();
+  await expect(zoomOut).toBeDisabled();
+  await page.mouse.click(at(100).x, at(100).y);
+  await expect(zoomOut).toBeEnabled();
+  await expect(selected(page)).toHaveText('Full track');
+});
+
 test('zooming in shows the overview’s window, which scrolls the timeline when dragged', async ({ page }) => {
   await openWith(page);
   const zoomOut = page.getByRole('button', { name: 'Zoom out' });

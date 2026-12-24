@@ -1,4 +1,4 @@
-import type { Section } from '../../sections/types';
+import type { LoopTimes, Section } from '../../sections/types';
 import { MIN_LOOP } from '../loopLogic';
 
 /**
@@ -98,6 +98,18 @@ export function zoomAnchor(
 }
 
 // ─── Nesting and taps ─────────────────────────────────────────────────────
+
+/**
+ * The loop a tap on the overview at `time` lands on: the innermost loop
+ * there, as its mark is drawn on top. A tap just beside a mark, within
+ * `slop` seconds, still counts, as marks can be only a few pixels wide.
+ */
+export function loopAtTime<T extends LoopTimes>(loops: readonly T[], time: number, slop: number): T | null {
+  const length = (loop: T) => loop.end_time - loop.start_time;
+  const inside = loops.filter((loop) => loop.start_time <= time && time <= loop.end_time);
+  const near = inside.length > 0 ? inside : loops.filter((loop) => loop.start_time - slop <= time && time <= loop.end_time + slop);
+  return near.reduce<T | null>((best, loop) => (best && length(best) <= length(loop) ? best : loop), null);
+}
 
 /**
  * For each loop, how many longer loops fully contain it, up to MAX_NEST_DEPTH.
