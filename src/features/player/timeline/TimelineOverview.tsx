@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } fro
 import { Box, Flex, Icon, IconButton } from '@chakra-ui/react';
 import { MagnifyingGlassMinus, MagnifyingGlassPlus } from '@phosphor-icons/react';
 import type { EditSession } from '../loopSession';
-import { loopFill } from '../../../theme/loopColors';
 import type { TimelineLoop } from './LoopTimeline';
 import { MAX_ZOOM_LEVEL, loopDepths, outermostLoopAt, timeToX, xToTime } from './timelineGeometry';
+import { overviewMarkStyle } from './loopStyles';
 import { onScrollFrame } from './onScrollFrame';
 import type { TimelineView } from './useTimelineView';
 
@@ -20,12 +20,6 @@ interface TimelineOverviewProps {
 /** How near a mark, in pixels, a tap still lands on it. */
 const TAP_SLOP_PX = 8;
 
-/**
- * A mark's colour: its family's hue, never more saturated than the
- * timeline. The selected one in full; every second part of a family a
- * little stronger than the rest.
- */
-const markColor = ({ hue, alt }: TimelineLoop['family'], selected: boolean) => loopFill(hue, selected ? 1 : alt ? 0.55 : 0.38);
 
 /**
  * A mark's height by how deeply it's nested, as the timeline insets its
@@ -127,6 +121,17 @@ const TimelineOverview = ({ view, loops, selectedId, edit, onPickLoop }: Timelin
   const draft = edit ? { ...edit.draft, id: 'draft' } : null;
   const marks: (Pick<TimelineLoop, 'id' | 'start_time' | 'end_time'> & { family?: TimelineLoop['family'] })[] = draft ? [...others, draft] : others;
   const isMarked = (id: string) => (edit ? id === 'draft' : id === selectedId);
+  // The loops inside the selected one, which stay in view over its mark.
+  const insideSelected = useMemo(() => {
+    const outer = edit ? undefined : loops.find((loop) => loop.id === selectedId);
+    if (!outer) return new Set<string>();
+    const length = outer.end_time - outer.start_time;
+    return new Set(
+      loops
+        .filter((loop) => loop !== outer && loop.start_time >= outer.start_time && loop.end_time <= outer.end_time && loop.end_time - loop.start_time < length)
+        .map((loop) => loop.id),
+    );
+  }, [loops, selectedId, edit]);
   // The same depths as the timeline: the other loops keep theirs while a draft
   // moves, and the draft takes the depth it would have if saved.
   const depths = useMemo(() => loopDepths(others), [others]);
@@ -177,6 +182,7 @@ const TimelineOverview = ({ view, loops, selectedId, edit, onPickLoop }: Timelin
             return (
               <Box
                 key={loop.id}
+                data-overview-mark={loop.id}
                 aria-hidden
                 position="absolute"
                 top="50%"
@@ -188,11 +194,16 @@ const TimelineOverview = ({ view, loops, selectedId, edit, onPickLoop }: Timelin
                   width: `${((loop.end_time - loop.start_time) / duration) * 100}%`,
                   height: `${height}px`,
                   marginTop: `${-height / 2}px`,
-                  // The draft has no family yet: it's drawn in ink, as selected.
-                  backgroundColor: loop.family ? markColor(loop.family, marked) : 'var(--chakra-colors-m3-onSurface)',
-                  // Selection is colour and a ring in the panel's colour, not
-                  // height: height says how deeply a loop is nested.
-                  boxShadow: marked ? '0 0 0 1.5px var(--chakra-colors-m3-surface)' : undefined,
+                  // Selection is colour, an edge and a ring in the panel's colour, not
+                  // height: height says how deeply a loop is nested. The draft has
+                  // no family yet: it's drawn in ink, as selected.
+                  ...(loop.family
+                    ? overviewMarkStyle(loop.family, {
+                        selected: marked,
+                        hasParts: marked && insideSelected.size > 0,
+                        insideSelected: insideSelected.has(loop.id),
+                      })
+                    : { backgroundColor: 'var(--chakra-colors-m3-onSurface)', boxShadow: '0 0 0 1.5px var(--chakra-colors-m3-surface)' }),
                   // Parts in front of the loops they're in; the draft on top.
                   zIndex: loop.id === 'draft' ? 10 : depth,
                 }}

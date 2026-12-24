@@ -292,6 +292,11 @@ test('zoomed all the way out, a tap on the overview zooms in: onto the outermost
   const at = (seconds: number) => ({ x: bar.x + (seconds / 210) * bar.width, y: bar.y + bar.height / 2 });
   await page.mouse.click(at(146).x, at(146).y);
   await expect(selected(page)).toHaveText('Guitar solo');
+  // The solo is a frame, not a solid fill, so its parts still show over it.
+  const overview = page.getByTestId('timeline-overview');
+  await expect(overview.locator('[data-overview-mark="c"]')).toHaveCSS('background-color', /0\.38\)$/);
+  await expect(overview.locator('[data-overview-mark="d"]')).toHaveCSS('background-color', /0\.55\)$/);
+  await expect(overview.locator('[data-overview-mark="e"]')).toHaveCSS('background-color', /0\.75\)$/);
   await expect(zoomOut).toBeEnabled();
   await expect(page.getByTestId('overview-window')).toBeVisible();
 
