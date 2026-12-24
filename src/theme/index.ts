@@ -1,6 +1,6 @@
 import { extendTheme, type ThemeConfig } from '@chakra-ui/react';
 import { m3Dark, m3Light, type M3Role } from './m3Tokens';
-import { LOOP_COLORS } from './loopColors';
+import { LOOP_INK_LIGHTNESS } from './loopColors';
 import { EFFECTS_DURATION, EFFECTS_EASING, SPRING_DURATION, SPRING_EASING } from './motion';
 import { BUTTON_SHAPES, m3Radii, shapeVars, type ButtonSize } from './shape';
 
@@ -28,15 +28,9 @@ const m3Colors = Object.fromEntries(
   (Object.keys(m3Light) as M3Role[]).map((role) => [`m3.${role}`, { default: m3Light[role], _dark: m3Dark[role] }]),
 );
 
-/** The loop colours as loop.0 to loop.5; loopColorToken picks one by position. */
-const loopColors = Object.fromEntries(
-  LOOP_COLORS.map((color, index) => [`loop.${index}`, { default: color.light, _dark: color.dark }]),
-);
-
 const semanticTokens = {
   colors: {
     ...m3Colors,
-    ...loopColors,
     ink: { default: INK },
     // Edges and fills: hairline strokes and a faint wash, in place of tonal
     // grey fills, with a gentle shadow (see shadows) marking elevation.
@@ -464,6 +458,9 @@ const components = {
 
 const styles = {
   global: {
+    // The lightness of a loop family's solid colour (loopInk), per colour mode.
+    ':root': { '--loop-ink-l': `${LOOP_INK_LIGHTNESS.light}%` },
+    '.chakra-ui-dark': { '--loop-ink-l': `${LOOP_INK_LIGHTNESS.dark}%` },
     // Toasts at the bottom sit 32px higher than Chakra's default, so a strip of
     // the content panel shows beneath them: the dark ones otherwise run into
     // the dark frame around it.

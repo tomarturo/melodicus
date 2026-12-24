@@ -2,16 +2,18 @@ import type { ReactNode } from 'react';
 import { Box, Button, Flex, Icon, IconButton, Text } from '@chakra-ui/react';
 import { Minus, Plus } from '@phosphor-icons/react';
 import ConnectedButtonGroup from '../../components/ConnectedButtonGroup';
-import { loopColorVar } from '../../theme/loopColors';
+import { FAMILY_HUES, loopInk } from '../../theme/loopColors';
 import { formatClock } from '../../utils/formatTime';
 import { LoopCard } from '../player/page/LoopCards';
-import { GripTab, TICK_COLOR, tint } from '../player/timeline/LoopTimeline';
+import { loopFamilies, type LoopFamily } from '../player/loopFamilies';
+import { GripTab, TICK_COLOR } from '../player/timeline/LoopTimeline';
+import { loopBlockStyle } from '../player/timeline/loopStyles';
 import { NEST_INSET_PX } from '../player/timeline/timelineGeometry';
 import { DEMO_LOOPS } from './demo';
 
 /*
  * The homepage's pictures of the player, drawn with the player's own parts:
- * its loop colours and block fills, the handles' grip tabs, the cards and the
+ * its loop families' colours and block styles, the handles' grip tabs, the cards and the
  * speed group. Each picture is inert: its buttons are real, but can't be
  * reached, pressed or read out.
  */
@@ -26,7 +28,7 @@ const Inert = ({ children }: { children: ReactNode }) => (
 interface BandLoop {
   start: number;
   end: number;
-  color: string;
+  family: Pick<LoopFamily, 'hue' | 'role' | 'alt'>;
   /** How far it's inset: 1 for a loop inside a longer one. */
   depth?: number;
   selected?: boolean;
@@ -73,15 +75,19 @@ const MiniBand = ({ from, to, loops = [], draft, sweep, labels, tick, height }: 
               top={`${(loop.depth ?? 0) * NEST_INSET_PX}px`}
               bottom={`${(loop.depth ?? 0) * NEST_INSET_PX}px`}
               borderRadius="m3.medium"
-              style={{
-                ...span(loop),
-                backgroundColor: tint(loop.color, loop.selected ? 34 : 22),
-                boxShadow: loop.selected ? `inset 3px 0 0 ${loop.color}, inset -3px 0 0 ${loop.color}` : undefined,
-              }}
+              borderStyle="solid"
+              style={{ ...span(loop), ...loopBlockStyle(loop.family, { selected: loop.selected }) }}
             />
           ))}
           {draft && (
-            <Box position="absolute" top="0" bottom="0" borderRadius="m3.medium" style={{ ...span(draft), backgroundColor: tint(draft.color, 34) }}>
+            <Box
+              position="absolute"
+              top="0"
+              bottom="0"
+              borderRadius="m3.medium"
+              borderStyle="solid"
+              style={{ ...span(draft), ...loopBlockStyle(draft.family, { selected: true }) }}
+            >
               {(['start', 'end'] as const).map((edge) => (
                 // The handle's line, with its grip tab, as LoopTimeline draws it.
                 <Box
@@ -93,9 +99,9 @@ const MiniBand = ({ from, to, loops = [], draft, sweep, labels, tick, height }: 
                   w="3px"
                   ml="-1.5px"
                   borderRadius="2px"
-                  style={{ backgroundColor: draft.color }}
+                  style={{ backgroundColor: loopInk(draft.family.hue) }}
                 >
-                  <GripTab isEnd={edge === 'end'} color={draft.color} />
+                  <GripTab isEnd={edge === 'end'} color={loopInk(draft.family.hue)} />
                 </Box>
               ))}
             </Box>
@@ -127,7 +133,7 @@ const MiniBand = ({ from, to, loops = [], draft, sweep, labels, tick, height }: 
   );
 };
 
-const PICTURE_COLOR = loopColorVar(1);
+const PICTURE_FAMILY = { hue: FAMILY_HUES[1], role: 'standalone', alt: false } as const;
 
 /** Making a loop: a new loop on the timeline, its edges held by the handles, the playhead looping it. */
 export const LoopPicture = () => (
@@ -135,7 +141,7 @@ export const LoopPicture = () => (
     <MiniBand
       from={131}
       to={150}
-      draft={{ start: 136, end: 145, color: PICTURE_COLOR }}
+      draft={{ start: 136, end: 145, family: PICTURE_FAMILY }}
       sweep={[136, 145]}
       labels={[136, 145]}
       tick={1}
@@ -159,8 +165,12 @@ export const SpeedPicture = () => (
   </Inert>
 );
 
-// The demo's loops, coloured as the player colours them (outer loop first, by start).
-const DEMO = DEMO_LOOPS.map((loop, index) => ({ ...loop, color: loopColorVar(index) }));
+// The demo's loops, coloured by family as the player colours them.
+const DEMO_FAMILIES = loopFamilies(DEMO_LOOPS.map((loop, index) => ({ ...loop, id: String(index) })));
+const DEMO = DEMO_LOOPS.map((loop, index) => {
+  const family = DEMO_FAMILIES.get(String(index))!;
+  return { ...loop, family, color: loopInk(family.hue) };
+});
 const FULL_SOLO = DEMO[0];
 const SOLO_PARTS = DEMO.filter((loop) => loop.name?.startsWith('Solo part'));
 // The part shown as picked, with the playhead inside it.
@@ -202,8 +212,8 @@ export const PartsPicture = () => (
           from={130}
           to={185}
           loops={[
-            { start: FULL_SOLO.start_time, end: FULL_SOLO.end_time, color: FULL_SOLO.color },
-            ...SOLO_PARTS.map((part) => ({ start: part.start_time, end: part.end_time, color: part.color, depth: 1, selected: part === PICKED })),
+            { start: FULL_SOLO.start_time, end: FULL_SOLO.end_time, family: FULL_SOLO.family },
+            ...SOLO_PARTS.map((part) => ({ start: part.start_time, end: part.end_time, family: part.family, depth: 1, selected: part === PICKED })),
           ]}
           sweep={[PICKED.start_time, PICKED.end_time]}
           labels={[FULL_SOLO.start_time, FULL_SOLO.end_time]}

@@ -15,7 +15,8 @@ interface LoopBandProps {
   /** The saved loops in start-time order, coloured. */
   loops: TimelineLoop[];
   /** The colour of the loop being edited. */
-  draftColor: string;
+  /** The family hue of the loop being edited. */
+  draftHue: number;
   duration: number;
   /** The edit row's buttons. */
   buttonSize: ButtonSize;
@@ -38,7 +39,7 @@ const LoopBand = ({
   session,
   state,
   loops,
-  draftColor,
+  draftHue,
   duration,
   buttonSize,
   wide,
@@ -71,8 +72,6 @@ const LoopBand = ({
       aria-label="Timeline"
       direction="column"
       gap="6px"
-      borderBottom="1px solid"
-      borderColor="hairline"
       pt="1"
       pb="3"
       flex={wide ? 'none' : '1 1 auto'}
@@ -86,10 +85,17 @@ const LoopBand = ({
           loops={loops}
           selectedId={selectedId}
           edit={edit}
-          draftColor={draftColor}
+          draftHue={draftHue}
         />
       </Flex>
-      <TimelineOverview view={view} loops={loops} selectedId={selectedId} edit={edit} draftColor={draftColor} />
+      <TimelineOverview
+        view={view}
+        loops={loops}
+        selectedId={selectedId}
+        edit={edit}
+        // Plays the loop, and zooms in to it: already selected, it only zooms.
+        onPickLoop={(loop) => (loop.id === selectedId ? view.focus(loop) : session.select(loop, 'overview'))}
+      />
       {edit && (
         <LoopEditActions
           canDelete={edit.sectionId !== null}

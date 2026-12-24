@@ -9,6 +9,7 @@ import {
   hitLoop,
   loopDepths,
   newLoopRange,
+  outermostLoopAt,
   pxPerSec,
   snapEdges,
   snapTime,
@@ -244,5 +245,22 @@ describe('tilesInView', () => {
     expect(tilesInView({ scrollLeft: 0, viewWidth: 400, contentWidth: 10000, tileWidth: 512 })).toEqual({ first: 0, last: 1 });
     expect(tilesInView({ scrollLeft: 9600, viewWidth: 400, contentWidth: 10000, tileWidth: 512 })).toEqual({ first: 17, last: 19 });
     expect(tilesInView({ scrollLeft: 0, viewWidth: 400, contentWidth: 300, tileWidth: 512 })).toEqual({ first: 0, last: 0 });
+  });
+});
+
+describe('outermostLoopAt', () => {
+  const solo = { id: 'solo', start_time: 128, end_time: 164 };
+  const part = { id: 'part', start_time: 140, end_time: 152 };
+  const intro = { id: 'intro', start_time: 8, end_time: 9 };
+  const loops = [part, solo, intro];
+
+  it('picks the outermost loop at that time, never a part inside it', () => {
+    expect(outermostLoopAt(loops, 145, 1)).toBe(solo);
+    expect(outermostLoopAt(loops, 130, 1)).toBe(solo);
+  });
+
+  it('counts a tap just beside a narrow loop, and nothing further off', () => {
+    expect(outermostLoopAt(loops, 10, 1.5)).toBe(intro);
+    expect(outermostLoopAt(loops, 50, 1.5)).toBeNull();
   });
 });
