@@ -283,36 +283,25 @@ test('Delete in edit mode deletes the loop, and Undo brings it back', async ({ p
   await expect(card(page, 'Chorus hook')).toBeVisible();
 });
 
-test('nesting deeper than two levels: the timeline draws three at a time from the selected loop, with a path back up', async ({ page }) => {
+test('nesting deeper than two levels: the timeline draws three at a time from the selected loop, each named', async ({ page }) => {
   await openWith(page, [
     ...LOOPS,
     { id: 'g', name: 'Bend lick', start_time: 142, end_time: 150 },
     { id: 'h', name: 'The bend', start_time: 143, end_time: 145 },
   ]);
   const timeline = page.getByTestId('loop-timeline');
-  const path = page.getByRole('navigation', { name: 'Loop path' });
-  await expect(path.locator('[aria-current="location"]')).toHaveText('Full track');
+  const label = (id: string) => timeline.locator(`[data-loop-id="${id}"] [data-loop-label]`);
   // Four levels deep, The bend waits until the focus moves down.
   await expect(timeline.locator('[data-loop-id="h"]')).toHaveCount(0);
+  await expect(label('c')).toHaveText('Guitar solo');
 
   await page.locator('[data-card-id="e"]').click();
-  await expect(path.getByRole('button')).toHaveText(['Full track', 'Guitar solo']);
-  await expect(path.locator('[aria-current="location"]')).toHaveText('Solo pt 2');
+  await expect(label('e')).toHaveText('Solo pt 2');
+  // The solo is a frame around Solo pt 2 now, so its name would sit on pt 2's.
+  await expect(label('c')).toHaveCount(0);
   const bend = (await timeline.locator('[data-loop-id="h"]').boundingBox())!;
   await page.mouse.click(bend.x + bend.width / 2, bend.y + bend.height / 2);
   await expect(selected(page)).toHaveText('The bend');
-  await expect(path.getByRole('button')).toHaveText(['Full track', 'Guitar solo', 'Solo pt 2', 'Bend lick']);
-
-  // Back up the path.
-  await path.getByRole('button', { name: 'Guitar solo' }).click();
-  await expect(selected(page)).toHaveText('Guitar solo');
-  await path.getByRole('button', { name: 'Full track' }).click();
-  await expect(selected(page)).toHaveText('Full track');
-});
-
-test('a song with no loops inside loops has no path', async ({ page }) => {
-  await openWith(page, LOOPS.filter((loop) => ['a', 'b'].includes(loop.id)));
-  await expect(page.getByRole('navigation', { name: 'Loop path' })).toHaveCount(0);
 });
 
 test('zoomed all the way out, a tap on the overview zooms in: onto the outermost loop there, which plays, or onto that point', async ({ page }) => {

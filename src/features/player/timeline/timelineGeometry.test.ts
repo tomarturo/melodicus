@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  loopPath,
   loopsWithHiddenParts,
   nestDepths,
   nestInsetPx,
@@ -313,11 +312,5 @@ describe('nesting more than two levels deep', () => {
   it('insets each level by a share of a short band, never more than 18px', () => {
     expect(nestInsetPx(300)).toBe(18);
     expect(nestInsetPx(100)).toBe(12);
-  });
-
-  it('gives the way down to the selected loop, outermost first', () => {
-    expect(loopPath(loops, 'bend').steps.map((loop) => loop.id)).toEqual(['solo', 'pt2', 'lick', 'bend']);
-    expect(loopPath(loops, null)).toEqual({ nested: true, steps: [] });
-    expect(loopPath([riff], 'riff').nested).toBe(false);
   });
 });

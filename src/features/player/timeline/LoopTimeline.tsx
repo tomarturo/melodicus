@@ -12,6 +12,7 @@ import {
   dragHandle,
   dragLoop,
   hitLoop,
+  loopsAround,
   loopsWithHiddenParts,
   nestDepths,
   nestInsetPx,
@@ -46,6 +47,8 @@ interface LoopTimelineProps {
 
 // Room above the loops for the time bubbles, and below them for the ruler's labels.
 const TOP_PX = 34;
+/** The fades at either edge of the view, while there's more track that way. */
+const EDGE_FADE_PX = 44;
 const BOTTOM_PX = 28;
 // The ruler is drawn in tiles this wide; see tilesInView.
 const TILE_PX = 512;
@@ -103,6 +106,9 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   const focus = useMemo(() => nestingFocus(loops, selectedId), [loops, selectedId]);
   const depths = useMemo(() => nestDepths(others, focus), [others, focus]);
   const withHiddenParts = useMemo(() => loopsWithHiddenParts(others, depths), [others, depths]);
+  // The frames around the focus, drawn full height behind it, go unlabelled:
+  // their names would sit on the focus's.
+  const frames = useMemo(() => loopsAround(others, focus), [others, focus]);
   // Each level's inset, from the band's height, so the levels fit a short timeline.
   const [bandHeight, setBandHeight] = useState(0);
   useEffect(() => {
@@ -379,7 +385,7 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
           position: 'absolute',
           top: 0,
           bottom: 0,
-          width: '44px',
+          width: `${EDGE_FADE_PX}px`,
           pointerEvents: 'none',
           opacity: 0,
           transition: 'opacity 0.25s',
@@ -455,6 +461,9 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
                     transition="background-color 200ms, border-color 200ms, opacity 200ms"
                     style={{ ...block(loop), ...colors }}
                   >
+                    {!frames.has(loop.id) && (loop.end_time - loop.start_time) * pps >= LABEL_MIN_PX && (
+                      <LoopLabel name={loop.name || 'Unnamed'} color={loopInk(loop.family.hue)} isSelected={!edit && loop.id === selectedId} />
+                    )}
                     {withHiddenParts.has(loop.id) && (loop.end_time - loop.start_time) * pps >= 24 && (
                       <MoreInside color={loopEdgeSelected(loop.family.hue)} />
                     )}
@@ -756,6 +765,38 @@ export const GripTab = ({ isEnd, isActive = false, color }: { isEnd: boolean; is
     />
   );
 };
+
+/** The narrowest block that gets its name. */
+const LABEL_MIN_PX = 44;
+
+/**
+ * A loop's name, at its top left. It keeps to the view's left edge as the
+ * timeline scrolls, until the loop's own end pushes it off, and is cut short
+ * to fit the loop.
+ */
+const LoopLabel = ({ name, color, isSelected }: { name: string; color: string; isSelected: boolean }) => (
+  <Box
+    as="span"
+    data-loop-label
+    display="block"
+    position="sticky"
+    // Clear of the fade at the view's left edge (EDGE_FADE_PX).
+    left={`${EDGE_FADE_PX - 4}px`}
+    w="fit-content"
+    maxW="calc(100% - 12px)"
+    mt="2px"
+    ml="6px"
+    overflow="hidden"
+    textOverflow="ellipsis"
+    whiteSpace="nowrap"
+    fontSize="11px"
+    lineHeight="13px"
+    fontWeight={isSelected ? 700 : 600}
+    style={{ color }}
+  >
+    {name}
+  </Box>
+);
 
 /**
  * Three dots along a loop's foot: there are loops inside it, nested deeper

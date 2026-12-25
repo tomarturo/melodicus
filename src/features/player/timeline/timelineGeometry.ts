@@ -174,17 +174,9 @@ export function nestDepths(loops: readonly LoopSpan[], focus: LoopTimes | null):
   return new Map(loops.map((loop) => [loop.id, loops.filter((other) => contains(other, loop) && !aboveFocus.includes(other)).length]));
 }
 
-/**
- * The way down to the selected loop: each loop it sits inside, outermost
- * first, then the loop itself; empty for Full track. `nested` says whether
- * any loop sits inside another, which is when the path is worth showing.
- */
-export function loopPath<T extends LoopSpan>(loops: readonly T[], selectedId: string | null): { nested: boolean; steps: T[] } {
-  const nested = loops.some((loop) => loops.some((other) => contains(other, loop)));
-  const selected = loops.find((loop) => loop.id === selectedId);
-  if (!selected) return { nested, steps: [] };
-  const around = loops.filter((loop) => contains(loop, selected)).sort((a, b) => length(b) - length(a));
-  return { nested, steps: [...around, selected] };
+/** The loops around this one: longer, and fully containing it. */
+export function loopsAround(loops: readonly LoopSpan[], inner: LoopTimes | null): Set<string> {
+  return new Set(inner ? loops.filter((loop) => contains(loop, inner)).map((loop) => loop.id) : []);
 }
 
 /** The loops drawn at the deepest level with loops deeper still inside them, which a tap there shows. */
