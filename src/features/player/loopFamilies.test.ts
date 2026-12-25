@@ -59,4 +59,18 @@ describe('loopFamilies', () => {
   it('has no loops, no families', () => {
     expect(loopFamilies([]).size).toBe(0);
   });
+
+  it('alternates between loops under the same parent, at every level', () => {
+    const families = loopFamilies([
+      { id: 'solo', start_time: 120, end_time: 180 },
+      { id: 'pt1', start_time: 120, end_time: 140 },
+      { id: 'pt2', start_time: 140, end_time: 164 },
+      { id: 'run', start_time: 143, end_time: 151 },
+      { id: 'lick', start_time: 153, end_time: 161 },
+    ]);
+    const alt = (id: string) => families.get(id)!.alt;
+    // pt2 is the second part of the solo; inside it, the lick is the second.
+    expect([alt('pt1'), alt('pt2'), alt('run'), alt('lick')]).toEqual([false, true, false, true]);
+  });
 });
+

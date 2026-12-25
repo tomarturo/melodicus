@@ -13,10 +13,14 @@ export type LoopSpan = Pick<Section, 'id' | 'start_time' | 'end_time'>;
 
 /** Zoom levels run from 0 (the whole song fits) to this; each level doubles. */
 export const MAX_ZOOM_LEVEL = 6;
-/** How far a loop is inset, top and bottom, for each loop it sits inside. */
+/** How far a loop is inset, top and bottom, for each level it's nested, at most (see nestInsetPx). */
 export const NEST_INSET_PX = 18;
 /** Nesting deeper than this is drawn at this depth. */
 export const MAX_NEST_DEPTH = 3;
+/** Levels shown below the focus (see nestDepths): its children, and theirs. Deeper loops wait for a tap. */
+export const MAX_VISIBLE_DEPTH = 2;
+/** A nesting step's share of the loops' band, so the levels fit a short timeline. */
+const NEST_INSET_SHARE = 0.12;
 /** How near, on screen, a tap or a dragged edge has to be to count as on an edge or a loop. */
 export const NEAR_PX = 10;
 /** A new loop's length: the seconds just played. */
@@ -137,6 +141,62 @@ export function loopDepths(loops: LoopSpan[]): Map<string, number> {
   return depths;
 }
 
+/** The inset per nesting level for a band this tall: NEST_INSET_PX, less on a short band. */
+export const nestInsetPx = (bandHeight: number) => Math.min(NEST_INSET_PX, Math.round(bandHeight * NEST_INSET_SHARE));
+
+const contains = (outer: LoopTimes, inner: LoopTimes) =>
+  outer.start_time <= inner.start_time && outer.end_time >= inner.end_time && outer.end_time - outer.start_time > inner.end_time - inner.start_time;
+
+/**
+ * The loop the timeline's nesting is drawn from (see nestDepths): the selected loop when there
+ * are loops inside it, else the loop it sits in (its parent), else none.
+ */
+export function nestingFocus<T extends LoopSpan>(loops: readonly T[], selectedId: string | null): T | null {
+  const selected = loops.find((loop) => loop.id === selectedId);
+  if (!selected) return null;
+  if (loops.some((loop) => contains(selected, loop))) return selected;
+  return loops.reduce<T | null>((best, loop) => (contains(loop, selected) && (!best || length(loop) < length(best)) ? loop : best), null);
+}
+
+/**
+ * How deeply each loop is drawn, relative to the focus (nestingFocus): inset
+ * this many steps. The
+ * focus and the loops around it are drawn full height, as frames; the loops
+ * inside it are inset a step for each level below it. Loops elsewhere keep
+ * their own nesting. Only levels up to MAX_VISIBLE_DEPTH are drawn: deeper
+ * ones show once a tap moves the focus down.
+ *
+ * So with Guitar solo › Solo pt 2 › Bend lick › The bend and Solo pt 2 in
+ * focus, the solo and Solo pt 2 are at depth 0, Bend lick at 1, The bend at 2.
+ */
+export function nestDepths(loops: readonly LoopSpan[], focus: LoopTimes | null): Map<string, number> {
+  const aboveFocus = focus ? loops.filter((loop) => contains(loop, focus)) : [];
+  return new Map(loops.map((loop) => [loop.id, loops.filter((other) => contains(other, loop) && !aboveFocus.includes(other)).length]));
+}
+
+/**
+ * The way down to the selected loop: each loop it sits inside, outermost
+ * first, then the loop itself; empty for Full track. `nested` says whether
+ * any loop sits inside another, which is when the path is worth showing.
+ */
+export function loopPath<T extends LoopSpan>(loops: readonly T[], selectedId: string | null): { nested: boolean; steps: T[] } {
+  const nested = loops.some((loop) => loops.some((other) => contains(other, loop)));
+  const selected = loops.find((loop) => loop.id === selectedId);
+  if (!selected) return { nested, steps: [] };
+  const around = loops.filter((loop) => contains(loop, selected)).sort((a, b) => length(b) - length(a));
+  return { nested, steps: [...around, selected] };
+}
+
+/** The loops drawn at the deepest level with loops deeper still inside them, which a tap there shows. */
+export function loopsWithHiddenParts(loops: readonly LoopSpan[], depths: Map<string, number>): Set<string> {
+  const hidden = loops.filter((loop) => (depths.get(loop.id) ?? 0) > MAX_VISIBLE_DEPTH);
+  return new Set(
+    loops
+      .filter((loop) => depths.get(loop.id) === MAX_VISIBLE_DEPTH && hidden.some((inner) => contains(loop, inner)))
+      .map((loop) => loop.id),
+  );
+}
+
 /** Where a tap landed: its time, and its height in px from the top of the loops' band. */
 export interface TapPoint {
   time: number;
@@ -150,6 +210,7 @@ export interface TapPoint {
  * selects the part, and a tap on the solo's band above or below its parts
  * selects the solo. When no loop is under the tap, one within NEAR_PX still
  * counts, the nearest first, so a thin loop is easy to hit when zoomed out.
+ * Loops nested deeper than MAX_VISIBLE_DEPTH aren't drawn, so can't be hit.
  */
 export function hitLoop(
   { time, y }: TapPoint,
@@ -159,14 +220,24 @@ export function hitLoop(
     selectedId,
     pxPerSecond,
     depths = loopDepths(loops),
-  }: { loops: LoopSpan[]; bandHeight: number; selectedId: string | null; pxPerSecond: number; depths?: Map<string, number> },
+    insetPx = NEST_INSET_PX,
+  }: {
+    loops: LoopSpan[];
+    bandHeight: number;
+    selectedId: string | null;
+    pxPerSecond: number;
+    depths?: Map<string, number>;
+    /** The inset per level, as drawn (nestInsetPx). */
+    insetPx?: number;
+  },
 ): LoopSpan | null {
   const reach = NEAR_PX / pxPerSecond;
   let best: LoopSpan | null = null;
   let bestKey: number[] | null = null;
   for (const loop of loops) {
     const depth = depths.get(loop.id) ?? 0;
-    const inset = depth * NEST_INSET_PX;
+    if (depth > MAX_VISIBLE_DEPTH) continue;
+    const inset = depth * insetPx;
     if (y < inset || y > bandHeight - inset) continue;
     const inside = time >= loop.start_time && time <= loop.end_time;
     const distance = inside ? 0 : Math.min(Math.abs(time - loop.start_time), Math.abs(time - loop.end_time));

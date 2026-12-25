@@ -5,6 +5,7 @@ import type { LoopSession, LoopSessionState } from '../loopSession';
 import type { PlayerController } from '../playerController';
 import LoopEditActions from './LoopEditActions';
 import LoopTimeline, { type TimelineLoop } from './LoopTimeline';
+import LoopPath from './LoopPath';
 import TimelineOverview from './TimelineOverview';
 import { useTimelineView } from './useTimelineView';
 
@@ -77,6 +78,13 @@ const LoopBand = ({
       flex={wide ? 'none' : '1 1 auto'}
       minH="0"
     >
+      <LoopPath
+        loops={loops}
+        selectedId={selectedId}
+        isDisabled={!!edit}
+        onSelect={(loop) => session.select(loop, 'path')}
+        onFullTrack={() => session.selectFullTrack()}
+      />
       <Flex {...(wide ? { h: 'clamp(220px, 32vh, 340px)', flex: 'none' } : { flex: '1 1 190px', minH: '96px' })} direction="column">
         <LoopTimeline
           view={view}
