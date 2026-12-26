@@ -758,6 +758,9 @@ const LoopLabel = ({ name, color, isSelected }: { name: string; color: string; i
     maxW="calc(100% - 16px)"
     mt="2px"
     ml="8px"
+    // Room at its end too: as the loop scrolls off, its end pushes the name
+    // along, and stops 8px short of it.
+    mr="8px"
     overflow="hidden"
     textOverflow="ellipsis"
     whiteSpace="nowrap"
