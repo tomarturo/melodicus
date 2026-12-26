@@ -167,11 +167,10 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
         // overlaps the gaps around the row, so the cards sit as far from the
         // overview bar above (the timeline's 12px bottom padding and the
         // column's gap) as from the play buttons below (the main area's 8px
-        // bottom padding and the playback bar's top padding): 24px, 20px on a
+        // bottom padding and the playback bar's top padding): 28px, 24px on a
         // short screen.
         py="2.5"
-        mt="-12px"
-        mb="-4px"
+        mt="-8px"
         pl="4"
         pr="2"
         sx={{
