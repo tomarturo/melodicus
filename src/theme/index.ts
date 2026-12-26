@@ -280,8 +280,8 @@ const components = {
     },
   },
   // A loop named in a song list (My songs, the home page's recent songs): a
-  // small LoopCard, with the same surface and the same colour square by
-  // start-time order (--chip-color). Not interactive.
+  // small LoopCard, with the same surface and a square in its loop's colour
+  // (--chip-color). Not interactive.
   LoopChip: {
     parts: ['chip', 'dot'],
     baseStyle: {

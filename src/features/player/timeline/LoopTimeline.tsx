@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Box } from '@chakra-ui/react';
-import { loopInk } from '../../../theme/loopColors';
+import { loopEdgeSelected, loopInk } from '../../../theme/loopColors';
 import { SPRING_DURATION, SPRING_EASING } from '../../../theme/motion';
 import { formatClock } from '../../../utils/formatTime';
 import type { Section } from '../../sections/types';
@@ -8,11 +8,15 @@ import type { LoopFamily } from '../loopFamilies';
 import type { EditSession, LoopSession } from '../loopSession';
 import type { PlayerController } from '../playerController';
 import {
-  NEST_INSET_PX,
+  MAX_VISIBLE_DEPTH,
   dragHandle,
   dragLoop,
   hitLoop,
-  loopDepths,
+  loopsAround,
+  loopsWithHiddenParts,
+  nestDepths,
+  nestInsetPx,
+  nestingFocus,
   pxPerSec,
   snapEdges,
   tickSpacing,
@@ -26,7 +30,7 @@ import { onScrollFrame } from './onScrollFrame';
 import type { TimelineView } from './useTimelineView';
 
 /** A saved loop with the CSS colour it's drawn in. */
-/** A saved loop, with its family (loopFamilies) and that family's solid colour, for marks such as a card's square. */
+/** A saved loop, with its family (loopFamilies) and that family's solid colour, for marks such as the edit handles and a selected card's edge. */
 export type TimelineLoop = Section & { color: string; family: LoopFamily };
 
 interface LoopTimelineProps {
@@ -74,7 +78,6 @@ type Press = { pointerId: number; x: number; y: number; scrollLeft: number };
 const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draftHue }: LoopTimelineProps) => {
   const draftColor = loopInk(draftHue);
   const { scale, level, width, scroller } = view;
-  const wrapperRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const bandRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
@@ -92,23 +95,34 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   const x = (time: number) => (scale ? timeToX(time, scale, level) : 0);
   const duration = scale?.duration ?? 0;
 
-  // In edit mode the other loops keep the depths they'd have without the
-  // draft, so they don't jump about as it moves; the draft is drawn on top.
+  // Nesting is drawn from a focus: the selected loop, or the loop it's in
+  // (see nestDepths). In edit mode the other loops keep the depths they'd
+  // have without the draft, so they don't jump about as it moves; the draft
+  // is drawn on top.
   const others = useMemo(() => (edit ? loops.filter((loop) => loop.id !== edit.sectionId) : loops), [loops, edit]);
-  const depths = useMemo(() => loopDepths(others), [others]);
+  const focus = useMemo(() => nestingFocus(loops, selectedId), [loops, selectedId]);
+  const depths = useMemo(() => nestDepths(others, focus), [others, focus]);
+  const withHiddenParts = useMemo(() => loopsWithHiddenParts(others, depths), [others, depths]);
+  // The frames around the focus, drawn full height behind it, go unlabelled:
+  // their names would sit on the focus's.
+  const frames = useMemo(() => loopsAround(others, focus), [others, focus]);
+  // Each level's inset, from the band's height, so the levels fit a short timeline.
+  const [bandHeight, setBandHeight] = useState(0);
+  useEffect(() => {
+    const band = bandRef.current;
+    if (!band) return undefined;
+    const observer = new ResizeObserver(() => setBandHeight(band.getBoundingClientRect().height));
+    observer.observe(band);
+    return () => observer.disconnect();
+  }, []);
+  const insetPx = nestInsetPx(bandHeight);
 
-  // Only the ruler's tiles near the view exist, and the edge fades show
-  // when there's more track to either side.
+  // Only the ruler's tiles near the view exist.
   useEffect(() => {
     if (!scroller || !scale) return undefined;
     const update = () => {
       const next = tilesInView({ scrollLeft: scroller.scrollLeft, viewWidth: scale.viewWidth, contentWidth: width, tileWidth: TILE_PX });
       setTiles((before) => (before.first === next.first && before.last === next.last ? before : next));
-      const wrapper = wrapperRef.current;
-      if (wrapper) {
-        wrapper.toggleAttribute('data-more-left', scroller.scrollLeft > 4);
-        wrapper.toggleAttribute('data-more-right', scroller.scrollLeft + scale.viewWidth < width - 4);
-      }
     };
     update();
     return onScrollFrame(scroller, update);
@@ -276,7 +290,7 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   const loopAt = (clientX: number, clientY: number) => {
     const band = bandRef.current?.getBoundingClientRect();
     if (edit || !band || !scale) return null;
-    return hitLoop({ time: timeAt(clientX), y: clientY - band.top }, { loops, bandHeight: band.height, selectedId, pxPerSecond: pps, depths });
+    return hitLoop({ time: timeAt(clientX), y: clientY - band.top }, { loops, bandHeight: band.height, selectedId, pxPerSecond: pps, depths, insetPx });
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -352,26 +366,8 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
 
   return (
     <Box
-      ref={wrapperRef}
       position="relative"
       h="100%"
-      sx={{
-        // Fades at either edge while there's more track that way.
-        '&::before, &::after': {
-          content: '""',
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          width: '44px',
-          pointerEvents: 'none',
-          opacity: 0,
-          transition: 'opacity 0.25s',
-          zIndex: 7,
-        },
-        '&::before': { left: 0, bgGradient: 'linear(to-r, m3.surface 20%, transparent)' },
-        '&::after': { right: 0, bgGradient: 'linear(to-l, m3.surface 20%, transparent)' },
-        '&[data-more-left]::before, &[data-more-right]::after': { opacity: 1 },
-      }}
     >
       <Box
         ref={view.scrollRef}
@@ -414,6 +410,8 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
             {scale &&
               others.map((loop) => {
                 const depth = depths.get(loop.id) ?? 0;
+                // Deeper than this waits for a tap to move the focus down.
+                if (depth > MAX_VISIBLE_DEPTH) return null;
                 const colors = loopBlockStyle(loop.family, {
                   selected: !edit && loop.id === selectedId,
                   hovered: !edit && loop.id === hoveredId,
@@ -424,8 +422,8 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
                     data-loop-id={loop.id}
                     aria-hidden
                     position="absolute"
-                    top={`${depth * NEST_INSET_PX}px`}
-                    bottom={`${depth * NEST_INSET_PX}px`}
+                    top={`${depth * insetPx}px`}
+                    bottom={`${depth * insetPx}px`}
                     zIndex={depth}
                     borderRadius="m3.medium"
                     pointerEvents="none"
@@ -435,7 +433,14 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
                     // Translucent, so the ticks show through.
                     transition="background-color 200ms, border-color 200ms, opacity 200ms"
                     style={{ ...block(loop), ...colors }}
-                  />
+                  >
+                    {!frames.has(loop.id) && (loop.end_time - loop.start_time) * pps >= LABEL_MIN_PX && (
+                      <LoopLabel name={loop.name || 'Unnamed'} color={loopInk(loop.family.hue)} isSelected={!edit && loop.id === selectedId} />
+                    )}
+                    {withHiddenParts.has(loop.id) && (loop.end_time - loop.start_time) * pps >= 24 && (
+                      <MoreInside color={loopEdgeSelected(loop.family.hue)} />
+                    )}
+                  </Box>
                 );
               })}
             {scale && edit && (
@@ -733,5 +738,59 @@ export const GripTab = ({ isEnd, isActive = false, color }: { isEnd: boolean; is
     />
   );
 };
+
+/** The narrowest block that gets its name. */
+const LABEL_MIN_PX = 44;
+
+/**
+ * A loop's name, at its top left. It keeps to the view's left edge as the
+ * timeline scrolls, until the loop's own end pushes it off, and is cut short
+ * to fit the loop.
+ */
+const LoopLabel = ({ name, color, isSelected }: { name: string; color: string; isSelected: boolean }) => (
+  <Box
+    as="span"
+    data-loop-label
+    display="block"
+    position="sticky"
+    left="8px"
+    w="fit-content"
+    maxW="calc(100% - 16px)"
+    mt="2px"
+    ml="8px"
+    // Room at its end too: as the loop scrolls off, its end pushes the name
+    // along, and stops 8px short of it.
+    mr="8px"
+    overflow="hidden"
+    textOverflow="ellipsis"
+    whiteSpace="nowrap"
+    fontSize="11px"
+    lineHeight="13px"
+    fontWeight={isSelected ? 700 : 600}
+    style={{ color }}
+  >
+    {name}
+  </Box>
+);
+
+/**
+ * Three dots along a loop's foot: there are loops inside it, nested deeper
+ * than the timeline draws from here. A tap on it shows them.
+ */
+const MoreInside = ({ color }: { color: string }) => (
+  <Box
+    data-more-inside
+    position="absolute"
+    left="50%"
+    bottom="4px"
+    transform="translateX(-50%)"
+    display="flex"
+    gap="3px"
+  >
+    {[0, 1, 2].map((dot) => (
+      <Box key={dot} boxSize="3px" borderRadius="full" style={{ backgroundColor: color }} />
+    ))}
+  </Box>
+);
 
 export default LoopTimeline;

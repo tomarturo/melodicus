@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  loopsWithHiddenParts,
+  nestDepths,
+  nestInsetPx,
+  nestingFocus,
   MAX_ZOOM_LEVEL,
   NEST_INSET_PX,
   contentWidth,
@@ -262,5 +266,51 @@ describe('outermostLoopAt', () => {
   it('counts a tap just beside a narrow loop, and nothing further off', () => {
     expect(outermostLoopAt(loops, 10, 1.5)).toBe(intro);
     expect(outermostLoopAt(loops, 50, 1.5)).toBeNull();
+  });
+});
+
+describe('nesting more than two levels deep', () => {
+  // Guitar solo › Solo pt 2 › Bend lick › The bend, with Solo pt 1 beside pt 2 and a riff on its own.
+  const solo = { id: 'solo', start_time: 120, end_time: 180 };
+  const pt1 = { id: 'pt1', start_time: 120, end_time: 140 };
+  const pt2 = { id: 'pt2', start_time: 140, end_time: 164 };
+  const lick = { id: 'lick', start_time: 153, end_time: 161 };
+  const bend = { id: 'bend', start_time: 154, end_time: 156.5 };
+  const riff = { id: 'riff', start_time: 8, end_time: 16 };
+  const loops = [solo, pt1, pt2, lick, bend, riff];
+  const depthsOf = (focus: typeof solo | null) => Object.fromEntries(nestDepths(loops, focus));
+
+  it('focuses the selected loop when loops sit inside it, else the loop it sits in, else none', () => {
+    expect(nestingFocus(loops, 'pt2')).toBe(pt2);
+    expect(nestingFocus(loops, 'pt1')).toBe(solo);
+    expect(nestingFocus(loops, 'bend')).toBe(lick);
+    expect(nestingFocus(loops, 'riff')).toBeNull();
+    expect(nestingFocus(loops, null)).toBeNull();
+  });
+
+  it('with no focus, draws each loop as deep as it is nested', () => {
+    expect(depthsOf(null)).toEqual({ solo: 0, pt1: 1, pt2: 1, lick: 2, bend: 3, riff: 0 });
+  });
+
+  it('draws the focus and the loops around it full height, and counts down from there', () => {
+    expect(depthsOf(pt2)).toEqual({ solo: 0, pt1: 0, pt2: 0, lick: 1, bend: 2, riff: 0 });
+    expect(depthsOf(lick)).toEqual({ solo: 0, pt1: 0, pt2: 0, lick: 0, bend: 1, riff: 0 });
+  });
+
+  it('marks a loop at the deepest level drawn that has loops deeper still inside it', () => {
+    expect([...loopsWithHiddenParts(loops, nestDepths(loops, null))]).toEqual(['lick']);
+    expect(loopsWithHiddenParts(loops, nestDepths(loops, pt2)).size).toBe(0);
+  });
+
+  it('leaves a tap on a loop it doesn’t draw to the loop around it', () => {
+    const depths = nestDepths(loops, null);
+    const tap = { time: 155, y: 50 };
+    expect(hitLoop(tap, { loops, bandHeight: 100, selectedId: null, pxPerSecond: 10, depths, insetPx: 10 })?.id).toBe('lick');
+    expect(hitLoop(tap, { loops, bandHeight: 100, selectedId: 'lick', pxPerSecond: 10, depths: nestDepths(loops, lick), insetPx: 10 })?.id).toBe('bend');
+  });
+
+  it('insets each level by a share of a short band, never more than 18px', () => {
+    expect(nestInsetPx(300)).toBe(18);
+    expect(nestInsetPx(100)).toBe(12);
   });
 });

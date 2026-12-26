@@ -3,7 +3,7 @@ import { Box, Flex, Icon, IconButton } from '@chakra-ui/react';
 import { MagnifyingGlassMinus, MagnifyingGlassPlus } from '@phosphor-icons/react';
 import type { EditSession } from '../loopSession';
 import type { TimelineLoop } from './LoopTimeline';
-import { MAX_ZOOM_LEVEL, loopDepths, outermostLoopAt, timeToX, xToTime } from './timelineGeometry';
+import { MAX_VISIBLE_DEPTH, MAX_ZOOM_LEVEL, nestDepths, nestingFocus, outermostLoopAt, timeToX, xToTime } from './timelineGeometry';
 import { overviewMarkStyle } from './loopStyles';
 import { onScrollFrame } from './onScrollFrame';
 import type { TimelineView } from './useTimelineView';
@@ -22,11 +22,12 @@ const TAP_SLOP_PX = 8;
 
 
 /**
- * A mark's height by how deeply it's nested, as the timeline insets its
+ * A mark's height by how deeply it's drawn, as the timeline insets its
  * blocks: a solo stands out above and below its parts. Six pixels is the
- * least that still reads as a shape.
+ * least that still reads as a shape; deeper loops aren't drawn here, as on
+ * the timeline (MAX_VISIBLE_DEPTH).
  */
-const MARK_HEIGHTS = [16, 10, 6, 6];
+const MARK_HEIGHTS = [16, 10, 6];
 
 /**
  * The whole song in miniature, which doubles as the timeline's scroll bar:
@@ -132,10 +133,13 @@ const TimelineOverview = ({ view, loops, selectedId, edit, onPickLoop }: Timelin
         .map((loop) => loop.id),
     );
   }, [loops, selectedId, edit]);
-  // The same depths as the timeline: the other loops keep theirs while a draft
-  // moves, and the draft takes the depth it would have if saved.
-  const depths = useMemo(() => loopDepths(others), [others]);
-  const depthOf = (id: string) => (draft && id === 'draft' ? (loopDepths([...others, draft]).get('draft') ?? 0) : (depths.get(id) ?? 0));
+  // The same depths as the timeline, from the same focus: the other loops
+  // keep theirs while a draft moves, and the draft takes the depth it would
+  // have if saved, but is always drawn.
+  const focus = useMemo(() => nestingFocus(loops, selectedId), [loops, selectedId]);
+  const depths = useMemo(() => nestDepths(others, focus), [others, focus]);
+  const depthOf = (id: string) =>
+    draft && id === 'draft' ? Math.min(nestDepths([...others, draft], focus).get('draft') ?? 0, MAX_VISIBLE_DEPTH) : (depths.get(id) ?? 0);
 
   return (
     <Flex align="center" gap="6px" px="4" flex="none">
@@ -178,7 +182,8 @@ const TimelineOverview = ({ view, loops, selectedId, edit, onPickLoop }: Timelin
           marks.map((loop) => {
             const marked = isMarked(loop.id);
             const depth = depthOf(loop.id);
-            const height = MARK_HEIGHTS[Math.min(depth, MARK_HEIGHTS.length - 1)]!;
+            if (depth > MAX_VISIBLE_DEPTH) return null;
+            const height = MARK_HEIGHTS[depth]!;
             return (
               <Box
                 key={loop.id}

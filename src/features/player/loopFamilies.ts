@@ -44,6 +44,32 @@ export function loopFamilies(loops: readonly LoopSpan[]): Map<string, LoopFamily
     }
     rootOf.set(loop.id, root);
   }
+  // Each loop's parent: the shortest loop it sits inside.
+  const parentOf = new Map<string, LoopSpan | null>(
+    loops.map((loop) => [
+      loop.id,
+      loops.reduce<LoopSpan | null>(
+        (best, other) =>
+          other !== loop &&
+          length(other) > length(loop) &&
+          other.start_time <= loop.start_time &&
+          other.end_time >= loop.end_time &&
+          (!best || length(other) < length(best))
+            ? other
+            : best,
+        null,
+      ),
+    ]),
+  );
+  // Every second loop under the same parent, by start, is alt: neighbours
+  // differ at every level.
+  const altIds = new Set<string>();
+  for (const parent of loops) {
+    loops
+      .filter((loop) => parentOf.get(loop.id) === parent)
+      .sort((a, b) => a.start_time - b.start_time || b.end_time - a.end_time || a.id.localeCompare(b.id))
+      .forEach((loop, index) => index % 2 === 1 && altIds.add(loop.id));
+  }
 
   const byStart = (a: LoopSpan, b: LoopSpan) => a.start_time - b.start_time || b.end_time - a.end_time || a.id.localeCompare(b.id);
   const roots = loops.filter((loop) => rootOf.get(loop.id) === loop).sort(byStart);
@@ -54,7 +80,7 @@ export function loopFamilies(loops: readonly LoopSpan[]): Map<string, LoopFamily
     const children = loops.filter((loop) => loop !== root && rootOf.get(loop.id) === root).sort(byStart);
     const hue = hueOf.get(root.id)!;
     families.set(root.id, { hue, role: children.length > 0 ? 'parent' : 'standalone', alt: false, rootId: root.id });
-    children.forEach((child, index) => families.set(child.id, { hue, role: 'child', alt: index % 2 === 1, rootId: root.id }));
+    children.forEach((child) => families.set(child.id, { hue, role: 'child', alt: altIds.has(child.id), rootId: root.id }));
   }
   return families;
 }

@@ -283,6 +283,27 @@ test('Delete in edit mode deletes the loop, and Undo brings it back', async ({ p
   await expect(card(page, 'Chorus hook')).toBeVisible();
 });
 
+test('nesting deeper than two levels: the timeline draws three at a time from the selected loop, each named', async ({ page }) => {
+  await openWith(page, [
+    ...LOOPS,
+    { id: 'g', name: 'Bend lick', start_time: 142, end_time: 150 },
+    { id: 'h', name: 'The bend', start_time: 143, end_time: 145 },
+  ]);
+  const timeline = page.getByTestId('loop-timeline');
+  const label = (id: string) => timeline.locator(`[data-loop-id="${id}"] [data-loop-label]`);
+  // Four levels deep, The bend waits until the focus moves down.
+  await expect(timeline.locator('[data-loop-id="h"]')).toHaveCount(0);
+  await expect(label('c')).toHaveText('Guitar solo');
+
+  await page.locator('[data-card-id="e"]').click();
+  await expect(label('e')).toHaveText('Solo pt 2');
+  // The solo is a frame around Solo pt 2 now, so its name would sit on pt 2's.
+  await expect(label('c')).toHaveCount(0);
+  const bend = (await timeline.locator('[data-loop-id="h"]').boundingBox())!;
+  await page.mouse.click(bend.x + bend.width / 2, bend.y + bend.height / 2);
+  await expect(selected(page)).toHaveText('The bend');
+});
+
 test('zoomed all the way out, a tap on the overview zooms in: onto the outermost loop there, which plays, or onto that point', async ({ page }) => {
   await openWith(page);
   const zoomOut = page.getByRole('button', { name: 'Zoom out' });
@@ -301,7 +322,7 @@ test('zoomed all the way out, a tap on the overview zooms in: onto the outermost
   await expect(page.getByTestId('overview-window')).toBeVisible();
 
   // Back out, then a tap where there's no loop just zooms in there.
-  await page.getByRole('button', { name: 'Full track' }).click();
+  await page.locator('[data-card-id="full-track"]').click();
   await expect(zoomOut).toBeDisabled();
   await page.mouse.click(at(100).x, at(100).y);
   await expect(zoomOut).toBeEnabled();
