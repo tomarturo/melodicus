@@ -29,8 +29,10 @@ const clock = (time: number) => formatClock(time, { tenths: Math.round(time * 10
 /**
  * The cards: Full track, then each loop. The selected card shows a pencil
  * that opens it for editing.
- *   - As a row: a carousel that snaps to cards, with the + tile pinned at its
- *     end. A fade at the right edge shows while more cards are hidden.
+ *   - As a row (phones): a carousel of short cards that snaps to cards, with
+ *     the + tile pinned at its end. A fade at the right edge shows while more
+ *     cards are hidden. The loops are named on the timeline too, so the row
+ *     is an index, and leaves the timeline the height.
  *   - As a grid: every card; New loop is in the playback bar. It takes the
  *     height its cards need, up to three rows (the timeline above gets the
  *     rest), and scrolls past that, with a fade at the top or bottom while
@@ -86,10 +88,12 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
     return { maskImage: image, WebkitMaskImage: image };
   };
 
+  const compact = !isGrid;
   const cards = (
     <>
       <LoopCard
         id={FULL_TRACK}
+        compact={compact}
         // Full track has no family: it's drawn in the ink colour.
         color="var(--chakra-colors-m3-onSurface)"
         name="Full track"
@@ -102,6 +106,7 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
         <LoopCard
           key={loop.id}
           id={loop.id}
+          compact={compact}
           color={loop.color}
           name={loop.name || 'Unnamed'}
           range={[clock(loop.start_time), clock(loop.end_time)]}
@@ -173,7 +178,7 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
       >
         {cards}
       </Flex>
-      <NewLoopTile labelled={!hasLoops} onNew={onNew} flexShrink={0} />
+      <NewLoopTile labelled={!hasLoops} onNew={onNew} flexShrink={0} h={`${COMPACT_CARD_PX}px`} minW="56px" />
     </Flex>
   );
 };
@@ -209,8 +214,13 @@ export const NewLoopTile = ({ labelled, onNew, ...rest }: { labelled: boolean; o
     </Button>
   );
 
+/** A short card's height, the row's + tile's too. */
+const COMPACT_CARD_PX = 48;
+
 interface LoopCardProps {
   id: string;
+  /** Short: smaller type and padding, for the phone's row. */
+  compact?: boolean;
   color: string;
   name: string;
   /** Full track's card: a note icon in place of the colour dot. */
@@ -221,7 +231,7 @@ interface LoopCardProps {
   onEdit?: () => void;
 }
 
-export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onSelect, onEdit }: LoopCardProps) => {
+export const LoopCard = ({ id, compact = false, color, name, icon = false, range, isSelected, onSelect, onEdit }: LoopCardProps) => {
   const styles = useStyleConfig('LoopCard');
   return (
     <Box
@@ -231,7 +241,8 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
       __css={styles}
       display="flex"
       alignItems="center"
-      flex="0 0 184px"
+      flex={compact ? '0 0 156px' : '0 0 184px'}
+      h={compact ? `${COMPACT_CARD_PX}px` : undefined}
       sx={{ scrollSnapAlign: 'start', '--card-color': color }}
     >
       <chakra.button
@@ -241,35 +252,53 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
         minW="0"
         alignSelf="stretch"
         display="grid"
-        gap="1"
+        gap={compact ? '2px' : '1'}
         alignContent="center"
         textAlign="left"
         border="0"
         bg="none"
         borderRadius="inherit"
-        py="3"
-        pl="3.5"
+        py={compact ? '0' : '3'}
+        pl={compact ? '3' : '3.5'}
         pr="1.5"
         cursor="pointer"
         _focusVisible={{ outline: '3px solid', outlineColor: 'm3.primary', outlineOffset: '-3px' }}
         onClick={onSelect}
       >
-        <Box as="b" fontSize="16px" fontWeight="600" letterSpacing="-0.01em" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
-          {icon && <Icon as={MusicNotesSimple} boxSize="18px" verticalAlign="-3px" mr="1" />}
+        <Box
+          as="b"
+          fontSize={compact ? '14px' : '16px'}
+          lineHeight={compact ? '18px' : undefined}
+          fontWeight="600"
+          letterSpacing="-0.01em"
+          whiteSpace="nowrap"
+          overflow="hidden"
+          textOverflow="ellipsis"
+        >
+          {icon && <Icon as={MusicNotesSimple} boxSize={compact ? '15px' : '18px'} verticalAlign={compact ? '-2px' : '-3px'} mr="1" />}
           {name}
         </Box>
-        <Flex as="span" align="center" gap="3px" fontSize="14px" color="m3.onSurfaceVariant" whiteSpace="nowrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        <Flex
+          as="span"
+          align="center"
+          gap="3px"
+          fontSize={compact ? '12px' : '14px'}
+          lineHeight={compact ? '16px' : undefined}
+          color="m3.onSurfaceVariant"
+          whiteSpace="nowrap"
+          sx={{ fontVariantNumeric: 'tabular-nums' }}
+        >
           {range[0]}
-          <Icon as={ArrowRight} boxSize="14px" aria-label="to" />
+          <Icon as={ArrowRight} boxSize={compact ? '12px' : '14px'} aria-label="to" />
           {range[1]}
         </Flex>
       </chakra.button>
       {isSelected && onEdit && (
         <IconButton
           aria-label={`Edit ${name}`}
-          icon={<Icon as={PencilSimple} boxSize="20px" />}
-          size="md"
-          mr="1.5"
+          icon={<Icon as={PencilSimple} boxSize={compact ? '18px' : '20px'} />}
+          size={compact ? 'sm' : 'md'}
+          mr={compact ? '1' : '1.5'}
           bg="color-mix(in srgb, var(--card-color) 14%, transparent)"
           color="m3.onSurface"
           _hover={{ bg: 'color-mix(in srgb, var(--card-color) 30%, transparent)' }}
