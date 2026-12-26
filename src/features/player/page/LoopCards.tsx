@@ -215,7 +215,7 @@ export const NewLoopTile = ({ labelled, onNew, ...rest }: { labelled: boolean; o
   );
 
 /** A short card's height, the row's + tile's too. */
-const COMPACT_CARD_PX = 48;
+const COMPACT_CARD_PX = 56;
 
 interface LoopCardProps {
   id: string;
