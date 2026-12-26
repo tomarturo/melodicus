@@ -306,7 +306,8 @@ const LoopPlayerPage = ({
         justify="center"
         px="4"
         pt={compact ? '1.5' : '2.5'}
-        pb={compact ? 'calc(8px + env(safe-area-inset-bottom))' : 'calc(14px + env(safe-area-inset-bottom))'}
+        // On a phone, a little more room under the buttons than on a tablet.
+        pb={`calc(${wide ? (compact ? 8 : 14) : compact ? 14 : 18}px + env(safe-area-inset-bottom))`}
       >
         <Flex align="center" gap={compact ? '2' : '3.5'}>
           <IconButton
