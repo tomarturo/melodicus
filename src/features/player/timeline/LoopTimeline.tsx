@@ -47,8 +47,6 @@ interface LoopTimelineProps {
 
 // Room above the loops for the time bubbles, and below them for the ruler's labels.
 const TOP_PX = 34;
-/** The fades at either edge of the view, while there's more track that way. */
-const EDGE_FADE_PX = 44;
 const BOTTOM_PX = 28;
 // The ruler is drawn in tiles this wide; see tilesInView.
 const TILE_PX = 512;
@@ -80,7 +78,6 @@ type Press = { pointerId: number; x: number; y: number; scrollLeft: number };
 const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draftHue }: LoopTimelineProps) => {
   const draftColor = loopInk(draftHue);
   const { scale, level, width, scroller } = view;
-  const wrapperRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const bandRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
@@ -120,18 +117,12 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
   }, []);
   const insetPx = nestInsetPx(bandHeight);
 
-  // Only the ruler's tiles near the view exist, and the edge fades show
-  // when there's more track to either side.
+  // Only the ruler's tiles near the view exist.
   useEffect(() => {
     if (!scroller || !scale) return undefined;
     const update = () => {
       const next = tilesInView({ scrollLeft: scroller.scrollLeft, viewWidth: scale.viewWidth, contentWidth: width, tileWidth: TILE_PX });
       setTiles((before) => (before.first === next.first && before.last === next.last ? before : next));
-      const wrapper = wrapperRef.current;
-      if (wrapper) {
-        wrapper.toggleAttribute('data-more-left', scroller.scrollLeft > 4);
-        wrapper.toggleAttribute('data-more-right', scroller.scrollLeft + scale.viewWidth < width - 4);
-      }
     };
     update();
     return onScrollFrame(scroller, update);
@@ -375,26 +366,8 @@ const LoopTimeline = ({ view, controller, session, loops, selectedId, edit, draf
 
   return (
     <Box
-      ref={wrapperRef}
       position="relative"
       h="100%"
-      sx={{
-        // Fades at either edge while there's more track that way.
-        '&::before, &::after': {
-          content: '""',
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          width: `${EDGE_FADE_PX}px`,
-          pointerEvents: 'none',
-          opacity: 0,
-          transition: 'opacity 0.25s',
-          zIndex: 7,
-        },
-        '&::before': { left: 0, bgGradient: 'linear(to-r, m3.surface 20%, transparent)' },
-        '&::after': { right: 0, bgGradient: 'linear(to-l, m3.surface 20%, transparent)' },
-        '&[data-more-left]::before, &[data-more-right]::after': { opacity: 1 },
-      }}
     >
       <Box
         ref={view.scrollRef}
@@ -780,8 +753,7 @@ const LoopLabel = ({ name, color, isSelected }: { name: string; color: string; i
     data-loop-label
     display="block"
     position="sticky"
-    // Clear of the fade at the view's left edge (EDGE_FADE_PX).
-    left={`${EDGE_FADE_PX - 4}px`}
+    left="6px"
     w="fit-content"
     maxW="calc(100% - 12px)"
     mt="2px"
