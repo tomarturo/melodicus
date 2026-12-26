@@ -255,11 +255,7 @@ export const LoopCard = ({ id, color, name, icon = false, range, isSelected, onS
         onClick={onSelect}
       >
         <Box as="b" fontSize="16px" fontWeight="600" letterSpacing="-0.01em" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
-          {icon ? (
-            <Icon as={MusicNotesSimple} boxSize="18px" verticalAlign="-3px" mr="1" />
-          ) : (
-            <Box as="span" display="inline-block" boxSize="10px" borderRadius="m3.extraSmall" mr="7px" verticalAlign="1px" bg="var(--card-color)" />
-          )}
+          {icon && <Icon as={MusicNotesSimple} boxSize="18px" verticalAlign="-3px" mr="1" />}
           {name}
         </Box>
         <Flex as="span" align="center" gap="3px" fontSize="14px" color="m3.onSurfaceVariant" whiteSpace="nowrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>

@@ -30,7 +30,7 @@ import { onScrollFrame } from './onScrollFrame';
 import type { TimelineView } from './useTimelineView';
 
 /** A saved loop with the CSS colour it's drawn in. */
-/** A saved loop, with its family (loopFamilies) and that family's solid colour, for marks such as a card's square. */
+/** A saved loop, with its family (loopFamilies) and that family's solid colour, for marks such as the edit handles and a selected card's edge. */
 export type TimelineLoop = Section & { color: string; family: LoopFamily };
 
 interface LoopTimelineProps {
