@@ -146,9 +146,9 @@ test('a tap inside the selected loop seeks; outside it, goes back to Full track'
   expect(await playerTime(page)).toBeGreaterThan(74);
 });
 
-test('a new loop is the seconds just played; its end snaps to another loop’s edge; Save stores it', async ({ page }) => {
+test('a new loop starts at the playhead; its end snaps to another loop’s edge; Save stores it', async ({ page }) => {
   await openWith(page);
-  await page.evaluate(() => (window as unknown as { __fakeYt: { player: { seekTo(t: number): void } } }).__fakeYt.player.seekTo(70));
+  await page.evaluate(() => (window as unknown as { __fakeYt: { player: { seekTo(t: number): void } } }).__fakeYt.player.seekTo(62));
   await page.waitForTimeout(100);
   await page.getByRole('button', { name: 'New loop' }).click();
   await skipNaming(page);

@@ -163,8 +163,8 @@ export class LoopSession {
   }
 
   /**
-   * Opens a saved loop for editing, or, with no section, starts a new one: the
-   * seconds just played (see newLoopRange). Either way the draft plays from
+   * Opens a saved loop for editing, or, with no section, starts a new one at
+   * the playhead (see newLoopRange). Either way the draft plays from
    * its start. Does nothing for a new loop until the song's length is known.
    */
   openEdit(section?: Section) {

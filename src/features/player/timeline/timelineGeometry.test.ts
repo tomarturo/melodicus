@@ -210,12 +210,13 @@ describe('dragLoop', () => {
 });
 
 describe('newLoopRange', () => {
-  it('takes the eight seconds that ended at the playhead', () => {
-    expect(newLoopRange(74.04, 222)).toEqual({ start_time: 66, end_time: 74 });
+  it('takes the eight seconds that start at the playhead', () => {
+    expect(newLoopRange(74.04, 222)).toEqual({ start_time: 74, end_time: 82 });
+    expect(newLoopRange(0, 222)).toEqual({ start_time: 0, end_time: 8 });
   });
 
-  it('takes the opening seconds near the start, and the whole of a very short song', () => {
-    expect(newLoopRange(3, 222)).toEqual({ start_time: 0, end_time: 8 });
+  it('takes the closing seconds near the end, and the whole of a very short song', () => {
+    expect(newLoopRange(218, 222)).toEqual({ start_time: 214, end_time: 222 });
     expect(newLoopRange(2, 5)).toEqual({ start_time: 0, end_time: 5 });
   });
 

@@ -199,24 +199,24 @@ describe('LoopSession editing a saved loop', () => {
 });
 
 describe('LoopSession new loop', () => {
-  it('takes the seconds just played and plays them', () => {
+  it('starts at the playhead and plays from there', () => {
     session.select(part1);
     playTo(42.37);
     session.openEdit();
     expect(session.getState().edit).toEqual({
       sectionId: null,
-      draft: { name: '', start_time: 34.4, end_time: 42.4 },
-      original: { name: '', start_time: 34.4, end_time: 42.4 },
+      draft: { name: '', start_time: 42.4, end_time: 50.4 },
+      original: { name: '', start_time: 42.4, end_time: 50.4 },
       returnToId: 'p1',
     });
-    expect(controller.getState()).toMatchObject({ loop: { start: 34.4, end: 42.4 }, loopOrigin: null });
-    expect(controller.getTime()).toBe(34.4);
+    expect(controller.getState()).toMatchObject({ loop: { start: 42.4, end: 50.4 }, loopOrigin: null });
+    expect(controller.getTime()).toBe(42.4);
   });
 
-  it('uses the opening seconds near the start of the song', () => {
-    playTo(3);
+  it('uses the closing seconds near the end of the song', () => {
+    playTo(197);
     session.openEdit();
-    expect(session.getState().edit?.draft).toMatchObject({ start_time: 0, end_time: 8 });
+    expect(session.getState().edit?.draft).toMatchObject({ start_time: 192, end_time: 200 });
   });
 
   it('waits for the song’s length', () => {
@@ -252,7 +252,7 @@ describe('LoopSession new loop', () => {
     session.openEdit();
     session.renameDraft('  Bridge ');
     const stored = draftToSection(session.getState().edit!.draft);
-    expect(stored).toEqual({ name: 'Bridge', start_time: 52, end_time: 60 });
+    expect(stored).toEqual({ name: 'Bridge', start_time: 60, end_time: 68 });
     session.finishEdit({ id: 'new', ...stored });
     expect(session.getState()).toMatchObject({ selectedId: 'new', edit: null });
     expect(controller.getState().loopOrigin).toBe('new');
@@ -302,9 +302,9 @@ describe('LoopSession timeline taps and focus', () => {
     expect(session.getState().focus).toEqual({ seq: 2, target: null });
     playTo(60);
     session.openEdit();
-    expect(session.getState().focus).toEqual({ seq: 3, target: { start_time: 52, end_time: 60 } });
-    session.finishEdit({ id: 'new', name: null, start_time: 52, end_time: 61 });
-    expect(session.getState().focus).toEqual({ seq: 4, target: { start_time: 52, end_time: 61 } });
+    expect(session.getState().focus).toEqual({ seq: 3, target: { start_time: 60, end_time: 68 } });
+    session.finishEdit({ id: 'new', name: null, start_time: 60, end_time: 69 });
+    expect(session.getState().focus).toEqual({ seq: 4, target: { start_time: 60, end_time: 69 } });
   });
 
   it('finds a share link’s loop again by its bounds once the song is saved', () => {

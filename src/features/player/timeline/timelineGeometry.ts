@@ -23,7 +23,7 @@ export const MAX_VISIBLE_DEPTH = 2;
 const NEST_INSET_SHARE = 0.12;
 /** How near, on screen, a tap or a dragged edge has to be to count as on an edge or a loop. */
 export const NEAR_PX = 10;
-/** A new loop's length: the seconds just played. */
+/** A new loop's length, from the playhead on. */
 export const NEW_LOOP_SECONDS = 8;
 /** Zooming to a loop makes it about this share of the view's width. */
 const FIT_SHARE = 0.5;
@@ -337,14 +337,14 @@ export function dragLoop(
 // ─── New loops ────────────────────────────────────────────────────────────
 
 /**
- * A new loop: the NEW_LOOP_SECONDS just played, ending at the playhead (to the
- * tenth of a second). Near the start of the song it's the opening seconds
- * instead, and a song shorter than that gets the whole song.
+ * A new loop: NEW_LOOP_SECONDS starting at the playhead (to the tenth of a
+ * second). Near the end of the song it's the closing seconds instead, and a
+ * song shorter than that gets the whole song.
  */
 export function newLoopRange(playhead: number, duration: number): { start_time: number; end_time: number } {
   const span = Math.min(NEW_LOOP_SECONDS, duration);
-  const end = clamp(Math.round(playhead * 10) / 10, span, duration);
-  return { start_time: toMs(Math.max(0, end - span)), end_time: toMs(end) };
+  const start = clamp(Math.round(playhead * 10) / 10, 0, duration - span);
+  return { start_time: toMs(start), end_time: toMs(Math.min(duration, start + span)) };
 }
 
 // ─── Ruler and tiles ──────────────────────────────────────────────────────
