@@ -42,7 +42,7 @@ test('a share link opens with its loops showing, saving nothing until asked', as
 
   // Picking one plays it like any loop.
   await card(page, 'Solo, part 2').click();
-  await expect(page.locator('[aria-current="true"] b')).toHaveText('Solo, part 2');
+  await expect(page.locator('[aria-pressed="true"] b')).toHaveText('Solo, part 2');
 });
 
 test('Save song saves the song with all its loops, then goes away', async ({ page }) => {
@@ -103,7 +103,7 @@ test('moving one of the link’s loops saves the song with it moved', async ({ p
   expect(saved?.map(([name]) => name)).toEqual(['Intro', 'Solo, part 2']);
   expect(saved?.[1]?.[2]).toBe(46.5);
   // Still selected, now as the saved copy.
-  await expect(page.locator('[aria-current="true"] b')).toHaveText('Solo, part 2');
+  await expect(page.locator('[aria-pressed="true"] b')).toHaveText('Solo, part 2');
 });
 
 test('a new loop on a song from a link saves the song: the link’s loops and the new one', async ({ page }) => {

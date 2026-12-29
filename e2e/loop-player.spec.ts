@@ -61,13 +61,13 @@ const tapBlock = async (page: Page, id: string, x = 0.5, y = 0.5) => {
 };
 const playerTime = (page: Page) => page.evaluate(() => (window as unknown as { __fakeYt: { player: { now(): number } } }).__fakeYt.player.now());
 /** The selected card's name: Full track or a loop's. */
-const selected = (page: Page) => page.locator('[aria-current="true"] b');
+const selected = (page: Page) => page.locator('[aria-pressed="true"] b');
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A card's main button, which selects it. Its name starts with the loop's (the range follows). */
 const card = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(name)}`) });
-/** Opens a loop for editing: select its card, then its pencil. */
+/** Opens a loop for editing: select its card (unless it's selected: a tap would let go of it), then its pencil. */
 const editLoop = async (page: Page, name: string) => {
-  await card(page, name).click();
+  if ((await card(page, name).getAttribute('aria-pressed')) !== 'true') await card(page, name).click();
   await page.getByRole('button', { name: `Edit ${name}` }).click();
 };
 const savedHere = (page: Page) =>
@@ -302,6 +302,25 @@ test('nesting deeper than two levels: the timeline draws three at a time from th
   const bend = (await timeline.locator('[data-loop-id="h"]').boundingBox())!;
   await page.mouse.click(bend.x + bend.width / 2, bend.y + bend.height / 2);
   await expect(selected(page)).toHaveText('The bend');
+});
+
+test('the selected loop’s card tapped again lets go of the loop: the whole song, playback and the view left where they are', async ({ page }) => {
+  await openWith(page);
+  await card(page, 'Intro riff').click();
+  await expect(selected(page)).toHaveText('Intro riff');
+  await expect(card(page, 'Intro riff')).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => (window as unknown as { __fakeYt: { player: { seekTo(t: number): void } } }).__fakeYt.player.seekTo(12));
+  await page.waitForTimeout(100);
+
+  await card(page, 'Intro riff').click();
+  await expect(selected(page)).toHaveText('Full track');
+  await expect(card(page, 'Intro riff')).toHaveAttribute('aria-pressed', 'false');
+  // Playback stays put, and the timeline stays zoomed in on the riff.
+  expect(await playerTime(page)).toBeCloseTo(12, 0);
+  await expect(page.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+  // The playhead can go past the riff's end now.
+  const range = await page.evaluate(() => document.querySelector('[role="slider"][aria-label*="layhead"]')?.getAttribute('aria-valuemax'));
+  expect(Number(range)).toBeGreaterThan(16);
 });
 
 test('zoomed all the way out, a tap on the overview zooms in: onto the outermost loop there, which plays, or onto that point', async ({ page }) => {

@@ -289,6 +289,7 @@ const VideoPageContent = ({ videoId }: { videoId: string }) => {
             loopSession.selectFullTrack();
           }
         }}
+        onDeselectLoop={() => loopSession.selectFullTrack({ keepView: true })}
       />
     </Flex>
   );

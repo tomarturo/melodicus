@@ -52,6 +52,8 @@ interface LoopPlayerPageProps {
   onCancelEdit: () => void;
   onDeleteFromEdit: () => void;
   onSelectLoop: (section: Section | null) => void;
+  /** The selected loop let go of, from its card: the whole song, the timeline left where it is. */
+  onDeselectLoop: () => void;
 }
 
 /**
@@ -81,6 +83,7 @@ const LoopPlayerPage = ({
   onCancelEdit,
   onDeleteFromEdit,
   onSelectLoop,
+  onDeselectLoop,
 }: LoopPlayerPageProps) => {
   const [compact] = useMediaQuery(COMPACT_QUERY, { ssr: false });
   const [wide] = useMediaQuery(WIDE_QUERY, { ssr: false });
@@ -289,6 +292,7 @@ const LoopPlayerPage = ({
               selectedId={selectedId}
               duration={duration}
               onSelect={onSelectLoop}
+              onDeselect={onDeselectLoop}
               onEdit={(section) => session.openEdit(section)}
               onNew={startNewLoop}
               layout={wide ? 'grid' : 'row'}

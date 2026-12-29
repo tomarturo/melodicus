@@ -12,6 +12,8 @@ interface LoopCardsProps {
   selectedId: string | null;
   duration: number;
   onSelect: (section: Section | null) => void;
+  /** The selected loop's card tapped again: back to the whole song, the timeline left where it is. */
+  onDeselect: () => void;
   onEdit: (section: Section) => void;
   onNew: () => void;
   /**
@@ -28,7 +30,8 @@ const clock = (time: number) => formatClock(time, { tenths: Math.round(time * 10
 
 /**
  * The cards: Full track, then each loop. The selected card shows a pencil
- * that opens it for editing.
+ * that opens it for editing; tapped again, it lets go of its loop, for the
+ * whole song (toggle buttons: aria-pressed).
  *   - As a row (phones): a carousel of short cards that snaps to cards, with
  *     the + tile pinned at its end. A fade at the right edge shows while more
  *     cards are hidden. The loops are named on the timeline too, so the row
@@ -38,7 +41,7 @@ const clock = (time: number) => formatClock(time, { tenths: Math.round(time * 10
  *     rest), and scrolls past that, with a fade at the top or bottom while
  *     more are hidden that way.
  */
-const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layout }: LoopCardsProps) => {
+const LoopCards = ({ loops, selectedId, duration, onSelect, onDeselect, onEdit, onNew, layout }: LoopCardsProps) => {
   const isGrid = layout === 'grid';
   const scrollerRef = useRef<HTMLDivElement>(null);
   // Whether more cards are hidden before (above, in a grid) or after.
@@ -111,7 +114,7 @@ const LoopCards = ({ loops, selectedId, duration, onSelect, onEdit, onNew, layou
           name={loop.name || 'Unnamed'}
           range={[clock(loop.start_time), clock(loop.end_time)]}
           isSelected={loop.id === selectedId}
-          onSelect={() => onSelect(loop)}
+          onSelect={() => (loop.id === selectedId ? onDeselect() : onSelect(loop))}
           onEdit={() => onEdit(loop)}
         />
       ))}
@@ -252,7 +255,7 @@ export const LoopCard = ({ id, compact = false, color, name, icon = false, range
     >
       <chakra.button
         type="button"
-        aria-current={isSelected ? 'true' : undefined}
+        aria-pressed={isSelected}
         flex="1"
         minW="0"
         alignSelf="stretch"
